@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -31,7 +14,6 @@ import (
 )
 
 const (
-	// GoDirName - The directory to store the go compiler/toolchain files in
 	GoDirName = "go"
 
 	goPathDirName   = "gopath"
@@ -43,7 +25,6 @@ var (
 	setupLog = log.NamedLogger("assets", "setup")
 )
 
-// GetRootAppDir - Get the Phantom app dir, default is: ~/.phantom/
 func GetRootAppDir() string {
 	value := os.Getenv(envVarName)
 	var dir string
@@ -63,7 +44,6 @@ func GetRootAppDir() string {
 	return dir
 }
 
-// GetZigDir
 func GetZigDir() string {
 	zigDir, err := filepath.Abs(filepath.Join(GetRootAppDir(), zigDirName))
 	if err != nil {
@@ -73,7 +53,6 @@ func GetZigDir() string {
 	return zigDir
 }
 
-// GetChunkDataDir - Get the Phantom chunk data dir, default is: ~/.phantom/crack/chunks/
 func GetChunkDataDir() string {
 	chunkDir := filepath.Join(GetRootAppDir(), "crack", "chunks")
 	if _, err := os.Stat(chunkDir); os.IsNotExist(err) {
@@ -86,7 +65,6 @@ func GetChunkDataDir() string {
 	return chunkDir
 }
 
-// GetTrafficEncoderDir - Get the Phantom traffic encoder dir, default is: ~/.phantom/traffic-encoders/
 func GetTrafficEncoderDir() string {
 	trafficDir := filepath.Join(GetRootAppDir(), "traffic-encoders")
 	if _, err := os.Stat(trafficDir); os.IsNotExist(err) {
@@ -112,7 +90,6 @@ func saveAssetVersion(appDir string) {
 	fVer.Write([]byte(ver.GitCommit))
 }
 
-// Setup - Extract or create local assets
 func Setup(force bool, echo bool) {
 	appDir := GetRootAppDir()
 	localVer := assetVersion()
@@ -138,7 +115,6 @@ under certain conditions; type 'licenses' for details.`)
 	setupLog.Infof("Initialized english encoder with %d words", len(English()))
 }
 
-// English - Extracts the english dictionary for the english encoder
 func English() []string {
 	rawEnglish, err := assetsFs.ReadFile("fs/english.txt")
 	if err != nil {

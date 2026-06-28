@@ -97,8 +97,6 @@ func (l *wireGuardWrappedClientListener) syncPeersFromDB() error {
 	return l.dev.IpcSetOperation(bufio.NewReader(peerConfig))
 }
 
-// StartWGWrappedMtlsClientListener exposes the multiplayer mTLS listener only
-// inside a WireGuard tunnel while preserving the existing gRPC/mTLS auth stack.
 func StartWGWrappedMtlsClientListener(host string, port uint16) (*grpc.Server, net.Listener, error) {
 	mtlsLog.Infof("Starting gRPC/mtls listener on %s:%d inside WireGuard", host, port)
 

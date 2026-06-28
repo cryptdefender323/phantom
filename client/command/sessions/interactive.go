@@ -1,22 +1,5 @@
 package sessions
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -30,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// InteractiveCmd - Beacon only command to open an interactive session.
 func InteractiveCmd(cmd *cobra.Command, con *console.PhantomClient, _ []string) {
 	beacon := con.ActiveTarget.GetBeaconInteractive()
 	if beacon == nil {
@@ -44,7 +26,6 @@ func InteractiveCmd(cmd *cobra.Command, con *console.PhantomClient, _ []string) 
 		return
 	}
 
-	// Parse C2 Flags
 	c2s := []*clientpb.ImplantC2{}
 
 	mtlsC2F, _ := cmd.Flags().GetString("mtls")
@@ -95,7 +76,6 @@ func InteractiveCmd(cmd *cobra.Command, con *console.PhantomClient, _ []string) 
 	}
 	c2s = append(c2s, tcpPivotC2...)
 
-	// No flags, parse the current beacon's ActiveC2 instead
 	if len(c2s) == 0 {
 		con.PrintInfof("Using beacon's active C2 endpoint: %s\n", beacon.ActiveC2)
 		c2url, err := url.Parse(beacon.ActiveC2)

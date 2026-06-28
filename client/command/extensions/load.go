@@ -1,22 +1,5 @@
 package extensions
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -52,7 +35,6 @@ import (
 const (
 	defaultTimeout = 60
 
-	// ManifestFileName - Extension manifest file name.
 	ManifestFileName = "extension.json"
 )
 
@@ -106,7 +88,6 @@ type ExtCommand struct {
 	Manifest *ExtensionManifest
 }
 
-//type MultiManifest []*ExtensionManifest
 
 type extensionFile struct {
 	OS   string `json:"os"`
@@ -128,10 +109,8 @@ func (e *ExtCommand) getFileForTarget(targetOS string, targetArch string) (strin
 	for _, extFile := range e.Files {
 		if targetOS == extFile.OS && targetArch == extFile.Arch {
 			if e.Manifest.RootPath != "" {
-				// Use RootPath for temporarily loaded extensions
 				filePath = path.Join(e.Manifest.RootPath, extFile.Path)
 			} else {
-				// Fall back to extensions dir for installed extensions
 				filePath = path.Join(assets.GetExtensionsDir(), e.Manifest.Name, extFile.Path)
 			}
 			break
@@ -148,13 +127,9 @@ func (e *ExtCommand) getFileForTarget(targetOS string, targetArch string) (strin
 	return filePath, nil
 }
 
-// ExtensionLoadCmd - Temporarily installs an extension from a local directory into the client.
-// The extension must contain a valid manifest file. If commands from the extension
-// already exist, the user will be prompted to overwrite them.
 func ExtensionLoadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	dirPath := args[0]
 
-	// Add directory check
 	fileInfo, err := os.Stat(dirPath)
 	if err != nil || !fileInfo.IsDir() {
 		con.PrintErrorf("Path is not a directory: %s\n", dirPath)
@@ -165,7 +140,6 @@ func ExtensionLoadCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 	if err != nil {
 		return
 	}
-	// do not add if the command already exists
 	phantomMenu := con.App.Menu("implant")
 	for _, extCmd := range manifest.ExtCommand {
 		if CmdExists(extCmd.CommandName, phantomMenu.Command) {
@@ -181,11 +155,6 @@ func ExtensionLoadCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 	}
 }
 
-// LoadExtensionManifest loads and parses an extension manifest file from the given path.
-// It registers each command defined in the manifest into the loadedExtensions map
-// and registers the complete manifest into loadedManifests. A single manifest may
-// contain multiple extension commands. The manifest's RootPath is set to its containing
-// directory. Returns the parsed manifest and any errors encountered.
 func LoadExtensionManifest(manifestPath string) (*ExtensionManifest, error) {
 	data, err := os.ReadFile(manifestPath)
 	if err != nil {
@@ -207,13 +176,12 @@ func LoadExtensionManifest(manifestPath string) (*ExtensionManifest, error) {
 
 func convertOldManifest(old *ExtensionManifest_) *ExtensionManifest {
 	ret := &ExtensionManifest{
-		Name:            old.CommandName, //treating old command name as the manifest name to avoid weird chars mostly
+		Name:            old.CommandName,
 		Version:         old.Version,
 		ExtensionAuthor: old.ExtensionAuthor,
 		OriginalAuthor:  old.OriginalAuthor,
 		RepoURL:         old.RepoURL,
 		RootPath:        old.RootPath,
-		//only one command exists in the old manifest, so we can 'confidently' create it here
 		ExtCommand: []*ExtCommand{
 			{
 				CommandName: old.CommandName,
@@ -228,30 +196,24 @@ func convertOldManifest(old *ExtensionManifest_) *ExtensionManifest {
 		},
 	}
 
-	//Manifest ref is done in the parser that calls this
 
 	return ret
 }
 
-// parseExtensionManifest - Parse extension manifest from buffer (legacy, only parses one)
 func ParseExtensionManifest(data []byte) (*ExtensionManifest, error) {
 	extManifest := &ExtensionManifest{}
 	err := json.Unmarshal(data, &extManifest)
-	if err != nil || len(extManifest.ExtCommand) == 0 { //extensions must have at least one command to be sensible
-		//maybe it's an old manifest
+	if err != nil || len(extManifest.ExtCommand) == 0 {
 		if err != nil {
 			log.Printf("extension load error: %s", err)
 		}
 		oldmanifest := &ExtensionManifest_{}
 		err := json.Unmarshal(data, &oldmanifest)
 		if err != nil {
-			//nope, just broken
 			return nil, err
 		}
-		//yes, ok, lets jigger it to a new manifest
 		extManifest = convertOldManifest(oldmanifest)
 	}
-	//pass ref to manifest to each command and initialize output schema if applicable
 	for i := range extManifest.ExtCommand {
 		command := extManifest.ExtCommand[i]
 		command.Manifest = extManifest
@@ -299,13 +261,6 @@ func validManifest(manifest *ExtensionManifest) error {
 	return nil
 }
 
-// ExtensionRegisterCommand adds an extension command to the cobra command system.
-// It validates the extension's arguments, updates the loadedExtensions map, and
-// creates a cobra.Command with proper usage text, help documentation, and argument
-// handling. The command is added as a subcommand to the provided parent cobra.Command.
-// Arguments are displayed in the help text as uppercase, with optional args in square
-// brackets. The help text includes sections for command usage, description, and detailed
-// argument specifications.
 func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *console.PhantomClient) {
 	if errInvalidArgs := checkExtensionArgs(extCmd); errInvalidArgs != nil {
 		con.PrintErrorf("%s", errInvalidArgs.Error())
@@ -316,7 +271,6 @@ func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *conso
 
 	usage := strings.Builder{}
 	usage.WriteString(extCmd.CommandName)
-	//build usage including args
 	for _, arg := range extCmd.Arguments {
 		usage.WriteString(" ")
 		if arg.Optional {
@@ -328,8 +282,6 @@ func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *conso
 		}
 	}
 	longHelp := strings.Builder{}
-	//prepend the help value, because otherwise I don't see where it is meant to be shown
-	//build the command ref
 	longHelp.WriteString("[[.Bold]]Command:[[.Normal]]")
 	longHelp.WriteString(usage.String())
 	longHelp.WriteString("\n")
@@ -347,7 +299,6 @@ func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *conso
 	if len(extCmd.Arguments) > 0 {
 		longHelp.WriteString("[[.Bold]]Arguments:[[.Normal]]")
 	}
-	//if more than 0 args specified, describe each arg at the bottom of the long help text (incase the manifest doesn't include it)
 	for _, arg := range extCmd.Arguments {
 		longHelp.WriteString("\n\t")
 		optStr := ""
@@ -356,13 +307,11 @@ func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *conso
 		}
 		aType := arg.Type
 		if aType == "wstring" {
-			aType = "string" //avoid confusion, as this is mostly for telling operator what to shove into the args
+			aType = "string"
 		}
-		//idk how to make this look nice, tabs don't work especially good - maybe should use the table stuff other things do? Pls help.
 		longHelp.WriteString(fmt.Sprintf("%s (%s):\t%s%s", strings.ToUpper(arg.Name), aType, optStr, arg.Desc))
 	}
 
-	// Command
 	extensionCmd := &cobra.Command{
 		Use:   usage.String(),
 		Short: extCmd.Help,
@@ -374,14 +323,12 @@ func ExtensionRegisterCommand(extCmd *ExtCommand, cmd *cobra.Command, con *conso
 		Annotations: makeCommandPlatformFilters(extCmd),
 	}
 
-	// Flags
 	f := pflag.NewFlagSet(extCmd.CommandName, pflag.ContinueOnError)
 	f.BoolP("save", "s", false, "Save output to disk")
 	f.Int64P("timeout", "t", defaultTimeout, "command timeout in seconds")
 	extensionCmd.Flags().AddFlagSet(f)
 	extensionCmd.Flags().ParseErrorsWhitelist.UnknownFlags = true
 
-	// Completions
 	comps := carapace.Gen(extensionCmd)
 	makeExtensionArgCompleter(extCmd, cmd, comps)
 
@@ -395,7 +342,6 @@ func loadExtension(goos string, goarch string, checkCache bool, ext *ExtCommand,
 		return err
 	}
 
-	// Try to find the extension in the loaded extensions
 	if checkCache {
 		extList, err := con.Rpc.ListExtensions(context.Background(), &phantompb.ListExtensionsReq{
 			Request: con.ActiveTarget.Request(cmd),
@@ -409,48 +355,37 @@ func loadExtension(goos string, goarch string, checkCache bool, ext *ExtCommand,
 		}
 		extensionList = extList.Names
 	}
-	//extensionList contains all *implant* loaded extensions. Is a sha256 sum of the relevant file.
 
-	//get the file hash to compare against implant extensions later
 	toberunfilepath, err := ext.getFileForTarget(goos, goarch)
 	if err != nil {
 		return err
 	}
-	//we need to check the dependent if it's a bof
 	if ext.DependsOn != "" {
-		//verify extension is in loaded list
 		if extension, found := loadedExtensions[ext.DependsOn]; found {
 			toberunfilepath, err = extension.getFileForTarget(goos, goarch)
 			if err != nil {
 				return err
 			}
 		} else {
-			// handle error
 			return fmt.Errorf("attempted to load non-existing extension: %s", ext.DependsOn)
 		}
 	}
 
-	//todo, maybe cache these values somewhere
 	toberunfiledata, err := os.ReadFile(toberunfilepath)
 	if err != nil {
 		return err
 	}
 	if len(toberunfiledata) == 0 {
-		//read an empty file, bail out
 		return errors.New("read empty extension file content")
 	}
 	bd := sha256.Sum256(toberunfiledata)
 	toberunhash := hex.EncodeToString(bd[:])
 
 	for _, extName := range extensionList {
-		//check if extension we are trying to run (ext.CommandName or ext.DependsOn, for bofs) is already loaded
 		if extName == toberunhash {
-			//exists on the other side, exit early
 			return nil
 		}
 	}
-	// Extension not found, let's load it
-	// BOFs are not loaded by the DLL loader, but we need to load the loader (more load more good)
 	if ext.DependsOn != "" {
 		return loadDep(goos, goarch, ext.DependsOn, cmd, con)
 	}
@@ -465,17 +400,14 @@ func loadExtension(goos string, goarch string, checkCache bool, ext *ExtCommand,
 }
 
 func registerExtension(goos string, ext *ExtCommand, binData []byte, cmd *cobra.Command, con *console.PhantomClient) error {
-	//set extension name to a hash of the data to avoid loading more than one instance
 	bd := sha256.Sum256(binData)
 	name := hex.EncodeToString(bd[:])
 	sess, beac := con.ActiveTarget.GetInteractive()
 	ctrl := make(chan bool)
-	//first time run of an extension will require some waiting depending on the size
 	if sess != nil {
 		msg := fmt.Sprintf("Sending %s to implant ...", ext.CommandName)
 		con.SpinUntil(msg, ctrl)
 	}
-	//don't block if we are in beacon mode
 	if beac != nil && sess == nil {
 		go func() {
 			registerResp, err := con.Rpc.RegisterExtension(context.Background(), &phantompb.RegisterExtensionReq{
@@ -494,7 +426,6 @@ func registerExtension(goos string, ext *ExtCommand, binData []byte, cmd *cobra.
 		}()
 		return nil
 	}
-	//session mode (hopefully)
 	registerResp, err := con.Rpc.RegisterExtension(context.Background(), &phantompb.RegisterExtensionReq{
 		Name:    name,
 		Data:    binData,
@@ -569,22 +500,15 @@ func runExtensionCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 
 	isBOF := filepath.Ext(binPath) == ".o"
 
-	// BOFs (Beacon Object Files) are a specific kind of extensions
-	// that require another extension (a COFF loader) to be present.
-	// BOFs also have strongly typed arguments that need to be parsed in the proper way.
-	// This block will pack both the BOF data and its arguments into a single buffer that
-	// the loader will extract and load.
 	if isBOF {
-		// Beacon Object File -- requires a COFF loader
 		extensionArgs, err = getBOFArgs(cmd, args, binPath, ext)
 		if err != nil {
 			con.PrintErrorf("BOF args error: %s\n", err)
 			return
 		}
 		extName = ext.DependsOn
-		entryPoint = loadedExtensions[extName].Entrypoint // should exist at this point
+		entryPoint = loadedExtensions[extName].Entrypoint
 	} else {
-		// Regular DLL - Just join the arguments with spaces
 		if len(args) > 0 {
 			extensionArgs = []byte(strings.Join(args, " "))
 		} else {
@@ -604,7 +528,6 @@ func runExtensionCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	bd := sha256.Sum256(extdata)
 	name := hex.EncodeToString(bd[:])
 	if isBOF {
-		//if we are using a bof, we are actually calling the coffloader extension - so get the file from dep ref and use that shasum
 
 		if extension, found := loadedExtensions[ext.DependsOn]; found {
 			dep, err := extension.getFileForTarget(goos, goarch)
@@ -624,7 +547,6 @@ func runExtensionCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 			bd = sha256.Sum256(depdata)
 			name = hex.EncodeToString(bd[:])
 		} else {
-			// handle error
 			con.PrintErrorf("attempted to load non-existing extension: %s", ext.DependsOn)
 			return
 		}
@@ -658,7 +580,6 @@ func runExtensionCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	}
 }
 
-// PrintExtOutput - Print the ext execution output.
 func PrintExtOutput(extName string, commandName string, outputSchema *packages.OutputSchema, callExtension *phantompb.CallExtension, con *console.PhantomClient) {
 	if extName == commandName {
 		con.PrintInfof("Successfully executed %s\n", extName)
@@ -669,7 +590,6 @@ func PrintExtOutput(extName string, commandName string, outputSchema *packages.O
 		if outputSchema == nil {
 			con.PrintInfof("Got output:\n%s", callExtension.Output)
 		} else {
-			// Get output schema
 			schema := packages.GetNewPackageOutput(outputSchema.Name)
 			if schema != nil {
 				ingestErr := schema.IngestData(callExtension.Output, outputSchema.Columns(), outputSchema.GroupBy)
@@ -696,7 +616,6 @@ func getBOFArgs(cmd *cobra.Command, args []string, binPath string, ext *ExtComma
 		return nil, err
 	}
 
-	// Now build the extension's argument buffer
 	extensionArgsBuffer := core.BOFArgsBuffer{
 		Buffer: new(bytes.Buffer),
 	}
@@ -723,7 +642,6 @@ func getBOFArgs(cmd *cobra.Command, args []string, binPath string, ext *ExtComma
 	return extensionArgs, nil
 }
 
-// CmdExists - checks if a command exists.
 func CmdExists(name string, cmd *cobra.Command) bool {
 	for _, c := range cmd.Commands() {
 		if name == c.Name() {
@@ -733,7 +651,6 @@ func CmdExists(name string, cmd *cobra.Command) bool {
 	return false
 }
 
-// makeExtensionArgParser builds the valid positional arguments cobra handler for the extension.
 func checkExtensionArgs(extCmd *ExtCommand) error {
 	if 0 < len(extCmd.Arguments) {
 		for _, arg := range extCmd.Arguments {
@@ -749,21 +666,15 @@ func checkExtensionArgs(extCmd *ExtCommand) error {
 	return nil
 }
 
-// makeExtensionArgCompleter builds the positional and dash arguments completer for the extension.
-// It provides completion for:
-// 1. Positional arguments (before --)
-// 2. Flag-style arguments after -- (e.g., --process, --shellcode)
 func makeExtensionArgCompleter(extCmd *ExtCommand, _ *cobra.Command, comps *carapace.Carapace) {
 	var actions []carapace.Action
 
 	for _, arg := range extCmd.Arguments {
 		var action carapace.Action
 
-		// If choices are defined, use them for completion
 		if len(arg.Choices) > 0 {
 			action = carapace.ActionValues(arg.Choices...).Tag("choices")
 		} else {
-			// Fall back to type-based completion
 			switch arg.Type {
 			case "file":
 				action = carapace.ActionFiles().Tag("extension data")
@@ -782,21 +693,14 @@ func makeExtensionArgCompleter(extCmd *ExtCommand, _ *cobra.Command, comps *cara
 
 	comps.PositionalCompletion(actions...)
 
-	// Add dash completion for flag-style arguments after --
-	// The extension arguments are parsed as flags (--name value) by argparser.go
 	if len(extCmd.Arguments) > 0 {
-		// Pre-build the flag completions at registration time (not in a callback)
-		// This ensures the values are captured correctly
 		flagCompletion := makeExtensionFlagNameCompletion(extCmd)
 
-		// Build value completions for each argument type
 		valueCompletions := make(map[string]carapace.Action)
 		for _, arg := range extCmd.Arguments {
-			// If choices are defined, use them for completion
 			if len(arg.Choices) > 0 {
 				valueCompletions[arg.Name] = carapace.ActionValues(arg.Choices...).Tag("choices")
 			} else {
-				// Fall back to type-based completion
 				switch arg.Type {
 				case "file":
 					valueCompletions[arg.Name] = carapace.ActionFiles().Tag("file path")
@@ -806,15 +710,12 @@ func makeExtensionArgCompleter(extCmd *ExtCommand, _ *cobra.Command, comps *cara
 			}
 		}
 
-		// Use DashAnyCompletion with a smart action that determines context
 		comps.DashAnyCompletion(
 			carapace.ActionCallback(func(c carapace.Context) carapace.Action {
-				// If typing a flag (starts with -)
 				if strings.HasPrefix(c.Value, "-") {
 					return flagCompletion
 				}
 
-				// If previous arg was a flag, complete its value
 				if len(c.Args) > 0 {
 					lastArg := c.Args[len(c.Args)-1]
 					if strings.HasPrefix(lastArg, "-") {
@@ -825,14 +726,12 @@ func makeExtensionArgCompleter(extCmd *ExtCommand, _ *cobra.Command, comps *cara
 					}
 				}
 
-				// Default: show flag names
 				return flagCompletion
 			}),
 		)
 	}
 }
 
-// makeExtensionFlagNameCompletion creates completion for flag names
 func makeExtensionFlagNameCompletion(extCmd *ExtCommand) carapace.Action {
 	var results []string
 
@@ -855,7 +754,6 @@ func makeCommandPlatformFilters(extCmd *ExtCommand) map[string]string {
 
 	var all []string
 
-	// Only add filters for architectures when there OS matters.
 	for _, file := range extCmd.Files {
 		filtersOS[file.OS] = true
 

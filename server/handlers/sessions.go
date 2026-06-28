@@ -1,26 +1,5 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	------------------------------------------------------------------------
-
-	WARNING: These functions can be invoked by remote implants without user interaction
-
-*/
 
 import (
 	"context"
@@ -58,10 +37,9 @@ func registerSessionHandler(implantConn *core.ImplantConnection, data []byte) *p
 
 	session := core.NewSession(implantConn)
 
-	// Parse Register UUID
 	sessionUUID, err := uuid.Parse(register.Uuid)
 	if err != nil {
-		sessionUUID = uuid.New() // Generate Random UUID
+		sessionUUID = uuid.New()
 	}
 	session.Name = register.Name
 	session.Hostname = register.Hostname
@@ -105,8 +83,6 @@ func auditLogSession(session *core.Session, register *phantompb.Register) {
 	}
 }
 
-// The handler mutex prevents a send on a closed channel, without it
-// two handlers calls may race when a tunnel is quickly created and closed.
 func tunnelDataHandler(implantConn *core.ImplantConnection, data []byte) *phantompb.Envelope {
 	session := core.Sessions.FromImplantConnection(implantConn)
 	if session == nil {
@@ -127,7 +103,6 @@ func tunnelDataHandler(implantConn *core.ImplantConnection, data []byte) *phanto
 		sessionHandlerLog.Warnf("Warning: Session %s attempted to send data on reverse tunnel it did not own", session.ID)
 	} else if rtunnel == nil && tunnelData.CreateReverse == true {
 		createReverseTunnelHandler(implantConn, data)
-		//RTunnelDataHandler(tunnelData, rtunnel, implantConn)
 	} else {
 		tunnel := core.Tunnels.Get(tunnelData.TunnelID)
 		if tunnel != nil {
@@ -202,10 +177,6 @@ func socksDataHandler(implantConn *core.ImplantConnection, data []byte) *phantom
 	socksData := &phantompb.SocksData{}
 
 	proto.Unmarshal(data, socksData)
-	//if socksData.CloseConn{
-	//	core.SocksTunnels.Close(socksData.TunnelID)
-	//	return nil
-	//}
 	sessionHandlerLog.Debugf("socksDataHandler: %d bytes: %v", len(socksData.Data), socksData.Data)
 	socksTunnel := core.SocksTunnels.Get(socksData.TunnelID)
 	if socksTunnel != nil {
@@ -237,7 +208,6 @@ func createReverseTunnelHandler(implantConn *core.ImplantConnection, data []byte
 	ctx, cancelContext := context.WithCancel(context.Background())
 
 	dst, err := defaultDialer.DialContext(ctx, "tcp", remoteAddress)
-	//dst, err := net.Dial("tcp", remoteAddress)
 	if err != nil {
 		tunnelClose, _ := proto.Marshal(&phantompb.TunnelData{
 			Closed:   true,
@@ -252,20 +222,14 @@ func createReverseTunnelHandler(implantConn *core.ImplantConnection, data []byte
 	}
 
 	if conn, ok := dst.(*net.TCPConn); ok {
-		// {{if .Config.Debug}}
-		//log.Printf("[portfwd] Configuring keep alive")
-		// {{end}}
 		conn.SetKeepAlive(true)
-		// TODO: Make KeepAlive configurable
 		conn.SetKeepAlivePeriod(1000 * time.Second)
 	}
 
 	tunnel := rtunnels.NewRTunnel(req.TunnelID, session.ID, dst, dst)
 	rtunnels.AddRTunnel(tunnel)
 	cleanup := func(reason error) {
-		// {{if .Config.Debug}}
 		sessionHandlerLog.Infof("[portfwd] Closing tunnel %d (%s)", tunnel.ID, reason)
-		// {{end}}
 		tunnel := rtunnels.GetRTunnel(tunnel.ID)
 		rtunnels.RemoveRTunnel(tunnel.ID)
 		dst.Close()
@@ -277,56 +241,34 @@ func createReverseTunnelHandler(implantConn *core.ImplantConnection, data []byte
 			tun:  tunnel,
 			conn: implantConn,
 		}
-		// portfwd only uses one reader, hence the tunnel.Readers[0]
 		n, err := io.Copy(tWriter, tunnel.Readers[0])
-		_ = n // avoid not used compiler error if debug mode is disabled
-		// {{if .Config.Debug}}
+		_ = n
 		sessionHandlerLog.Infof("[tunnel] Tunnel done, wrote %v bytes", n)
-		// {{end}}
 
 		cleanup(err)
 	}()
 
 	tunnelDataCache.Add(tunnel.ID, req.Sequence, req)
 
-	// NOTE: The read/write semantics can be a little mind boggling, just remember we're reading
-	// from the server and writing to the tunnel's reader (e.g. stdout), so that's why ReadSequence
-	// is used here whereas WriteSequence is used for data written back to the server
 
-	// Go through cache and write all sequential data to the reader
 	for recv, ok := tunnelDataCache.Get(tunnel.ID, tunnel.ReadSequence()); ok; recv, ok = tunnelDataCache.Get(tunnel.ID, tunnel.ReadSequence()) {
-		// {{if .Config.Debug}}
-		//sessionHandlerLog.Infof("[tunnel] Write %d bytes to tunnel %d (read seq: %d)", len(recv.Data), recv.TunnelID, recv.Sequence)
-		// {{end}}
 		tunnel.Writer.Write(recv.Data)
 
-		// Delete the entry we just wrote from the cache
 		tunnelDataCache.DeleteSeq(tunnel.ID, tunnel.ReadSequence())
-		tunnel.IncReadSequence() // Increment sequence counter
+		tunnel.IncReadSequence()
 
-		// {{if .Config.Debug}}
-		//sessionHandlerLog.Infof("[message just received] %v", tunnelData)
-		// {{end}}
 	}
 
-	//If cache is building up it probably means a msg was lost and the server is currently hung waiting for it.
-	//Send a Resend packet to have the msg resent from the cache
 	if tunnelDataCache.Len(tunnel.ID) > 3 {
 		data, err := proto.Marshal(&phantompb.TunnelData{
-			Sequence: tunnel.WriteSequence(), // The tunnel write sequence
+			Sequence: tunnel.WriteSequence(),
 			Ack:      tunnel.ReadSequence(),
 			Resend:   true,
 			TunnelID: tunnel.ID,
 			Data:     []byte{},
 		})
 		if err != nil {
-			// {{if .Config.Debug}}
-			//sessionHandlerLog.Infof("[shell] Failed to marshal protobuf %s", err)
-			// {{end}}
 		} else {
-			// {{if .Config.Debug}}
-			//sessionHandlerLog.Infof("[tunnel] Requesting resend of tunnelData seq: %d", tunnel.ReadSequence())
-			// {{end}}
 			implantConn.RequestResend(data)
 		}
 	}
@@ -335,58 +277,29 @@ func createReverseTunnelHandler(implantConn *core.ImplantConnection, data []byte
 
 func RTunnelDataHandler(tunnelData *phantompb.TunnelData, tunnel *rtunnels.RTunnel, connection *core.ImplantConnection) {
 
-	// Since we have no guarantees that we will receive tunnel data in the correct order, we need
-	// to ensure we write the data back to the reader in the correct order. The server will ensure
-	// that TunnelData protobuf objects are numbered in the correct order using the Sequence property.
-	// Similarly we ensure that any data we write-back to the server is also numbered correctly. To
-	// reassemble the data, we just dump it into the cache and then advance the writer until we no longer
-	// have sequential data. So we can receive `n` number of incorrectly ordered Protobuf objects and
-	// correctly write them back to the reader.
 
-	// {{if .Config.Debug}}
-	//sessionHandlerLog.Infof("[tunnel] Cache tunnel %d (seq: %d)", tunnel.ID, tunnelData.Sequence)
-	// {{end}}
 
 	tunnelDataCache.Add(tunnel.ID, tunnelData.Sequence, tunnelData)
 
-	// NOTE: The read/write semantics can be a little mind boggling, just remember we're reading
-	// from the server and writing to the tunnel's reader (e.g. stdout), so that's why ReadSequence
-	// is used here whereas WriteSequence is used for data written back to the server
 
-	// Go through cache and write all sequential data to the reader
 	for recv, ok := tunnelDataCache.Get(tunnel.ID, tunnel.ReadSequence()); ok; recv, ok = tunnelDataCache.Get(tunnel.ID, tunnel.ReadSequence()) {
-		// {{if .Config.Debug}}
-		//sessionHandlerLog.Infof("[tunnel] Write %d bytes to tunnel %d (read seq: %d)", len(recv.Data), recv.TunnelID, recv.Sequence)
-		// {{end}}
 		tunnel.Writer.Write(recv.Data)
 
-		// Delete the entry we just wrote from the cache
 		tunnelDataCache.DeleteSeq(tunnel.ID, tunnel.ReadSequence())
-		tunnel.IncReadSequence() // Increment sequence counter
+		tunnel.IncReadSequence()
 
-		// {{if .Config.Debug}}
-		//sessionHandlerLog.Infof("[message just received] %v", tunnelData)
-		// {{end}}
 	}
 
-	//If cache is building up it probably means a msg was lost and the server is currently hung waiting for it.
-	//Send a Resend packet to have the msg resent from the cache
 	if tunnelDataCache.Len(tunnel.ID) > 3 {
 		data, err := proto.Marshal(&phantompb.TunnelData{
-			Sequence: tunnel.WriteSequence(), // The tunnel write sequence
+			Sequence: tunnel.WriteSequence(),
 			Ack:      tunnel.ReadSequence(),
 			Resend:   true,
 			TunnelID: tunnel.ID,
 			Data:     []byte{},
 		})
 		if err != nil {
-			// {{if .Config.Debug}}
-			//sessionHandlerLog.Infof("[shell] Failed to marshal protobuf %s", err)
-			// {{end}}
 		} else {
-			// {{if .Config.Debug}}
-			//sessionHandlerLog.Infof("[tunnel] Requesting resend of tunnelData seq: %d", tunnel.ReadSequence())
-			// {{end}}
 			connection.RequestResend(data)
 		}
 	}

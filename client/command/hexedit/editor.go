@@ -71,7 +71,6 @@ const (
 )
 
 func modifiedStyle() lipgloss.Style {
-	// Read from the global console theme so theme.yaml changes are reflected.
 	return console.StyleWarning
 }
 

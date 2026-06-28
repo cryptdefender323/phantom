@@ -1,21 +1,5 @@
 package filesystem
 
-/*
-	Copyright (C) 2023 b0yd
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -33,7 +17,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// MemfilesListCmd - List memfiles.
 func MemfilesListCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -62,14 +45,12 @@ func MemfilesListCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	}
 }
 
-// PrintMemfiles - Display an phantompb.Ls object.
 func PrintMemfiles(ls *phantompb.Ls, con *console.PhantomClient) {
 	if ls.Response != nil && ls.Response.Err != "" {
 		con.PrintErrorf("%s\n", ls.Response.Err)
 		return
 	}
 
-	// Generate metadata to print with the path
 	numberOfFiles := len(ls.Files)
 	var totalSize int64 = 0
 	var pathInfo string

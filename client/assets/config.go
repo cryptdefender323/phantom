@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/sha256"
@@ -30,11 +13,9 @@ import (
 )
 
 const (
-	// ConfigDirName - Directory name containing config files
 	ConfigDirName = "configs"
 )
 
-// ClientWGConfig - Optional WireGuard wrapper configuration for multiplayer.
 type ClientWGConfig struct {
 	ServerPubKey     string `json:"server_pub_key"`
 	ClientPrivateKey string `json:"client_private_key"`
@@ -43,9 +24,8 @@ type ClientWGConfig struct {
 	ServerIP         string `json:"server_ip"`
 }
 
-// ClientConfig - Client JSON config
 type ClientConfig struct {
-	Operator      string          `json:"operator"` // This value is actually ignored for the most part (cert CN is used instead)
+	Operator      string          `json:"operator"`
 	LHost         string          `json:"lhost"`
 	LPort         int             `json:"lport"`
 	Token         string          `json:"token"`
@@ -55,7 +35,6 @@ type ClientConfig struct {
 	WG            *ClientWGConfig `json:"wg,omitempty"`
 }
 
-// GetConfigDir - Returns the path to the config dir
 func GetConfigDir() string {
 	rootDir, _ := filepath.Abs(GetRootAppDir())
 	dir := filepath.Join(rootDir, ConfigDirName)
@@ -68,7 +47,6 @@ func GetConfigDir() string {
 	return dir
 }
 
-// GetConfigs - Returns a list of available configs
 func GetConfigs() map[string]*ClientConfig {
 	configDir := GetConfigDir()
 	configFiles, err := os.ReadDir(configDir)
@@ -80,7 +58,6 @@ func GetConfigs() map[string]*ClientConfig {
 	confs := map[string]*ClientConfig{}
 	for _, confFile := range configFiles {
 		confFilePath := filepath.Join(configDir, confFile.Name())
-		// log.Printf("Parsing config %s", confFilePath)
 
 		conf, err := ReadConfig(confFilePath)
 		if err != nil {
@@ -92,7 +69,6 @@ func GetConfigs() map[string]*ClientConfig {
 	return confs
 }
 
-// ReadConfig - Load config into struct
 func ReadConfig(confFilePath string) (*ClientConfig, error) {
 	confFile, err := os.Open(confFilePath)
 	if err != nil {
@@ -114,7 +90,6 @@ func ReadConfig(confFilePath string) (*ClientConfig, error) {
 	return conf, nil
 }
 
-// SaveConfig - Save a config to disk
 func SaveConfig(config *ClientConfig) error {
 	if config.LHost == "" || config.Operator == "" {
 		return errors.New("empty config")

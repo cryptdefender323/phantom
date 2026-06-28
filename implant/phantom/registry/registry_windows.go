@@ -6,9 +6,7 @@ import (
 	"math/rand"
 	"os"
 
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 	"strings"
 
 	"github.com/cryptdefender3232/phantom/implant/phantom/priv"
@@ -51,7 +49,6 @@ func openKey(hostname string, hive string, path string, access uint32) (*registr
 	return &key, nil
 }
 
-// ReadKey reads a registry key value and returns it as a string
 func ReadKey(hostname string, hive string, path string, key string) (string, error) {
 	var (
 		buf    []byte
@@ -60,9 +57,7 @@ func ReadKey(hostname string, hive string, path string, key string) (string, err
 
 	k, err := openKey(hostname, hive, path, registry.QUERY_VALUE)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("could not open key %s: %s\n", path, err.Error())
-		// {{end}}
 		return "", err
 	}
 
@@ -105,16 +100,10 @@ func ReadKey(hostname string, hive string, path string, key string) (string, err
 	return result, nil
 }
 
-// WriteKey writes a value to an existing key.
-// If the key does not exists, it gets created.
-// If the key exists and the new type is different than the existing one,
-// the new type overrides the old one.
 func WriteKey(hostname string, hive string, path string, key string, value interface{}) error {
 	k, err := openKey(hostname, hive, path, registry.QUERY_VALUE|registry.SET_VALUE|registry.WRITE)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("could not open key %s: %s\n", path, err.Error())
-		// {{end}}
 		return err
 	}
 
@@ -134,15 +123,10 @@ func WriteKey(hostname string, hive string, path string, key string, value inter
 	return err
 }
 
-// DeleteKey removes an existing key or value.
-// Removing a value takes precident over removing a key.
-// If neither exists, an error is returned.
 func DeleteKey(hostname string, hive string, path string, key string) error {
 	k, err := openKey(hostname, hive, path, registry.SET_VALUE)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("could not open key %s: %s\n", path, err.Error())
-		// {{end}}
 		return err
 	}
 
@@ -154,7 +138,6 @@ func DeleteKey(hostname string, hive string, path string, key string) error {
 	return err
 }
 
-// ListSubKeys returns all the subkeys for the provided path
 func ListSubKeys(hostname string, hive string, path string) (results []string, err error) {
 	k, err := openKey(hostname, hive, path, registry.READ|registry.RESOURCE_LIST|registry.FULL_RESOURCE_DESCRIPTOR)
 	if err != nil {
@@ -167,7 +150,6 @@ func ListSubKeys(hostname string, hive string, path string) (results []string, e
 	return k.ReadSubKeyNames(int(kInfo.SubKeyCount))
 }
 
-// ListValues returns all the value names for a subkey path
 func ListValues(hostname string, hive string, path string) (results []string, err error) {
 	k, err := openKey(hostname, hive, path, registry.READ|registry.RESOURCE_LIST|registry.FULL_RESOURCE_DESCRIPTOR)
 	if err != nil {
@@ -180,7 +162,6 @@ func ListValues(hostname string, hive string, path string) (results []string, er
 	return k.ReadValueNames(int(kInfo.ValueCount))
 }
 
-// CreateSubKey creates a new subkey
 func CreateSubKey(hostname string, hive string, path string, keyName string) error {
 	k, err := openKey(hostname, hive, path, registry.ALL_ACCESS)
 	if err != nil {
@@ -199,37 +180,19 @@ func generateTempFileName() string {
 	return string(randomBytes) + ".tmp"
 }
 
-// ReadHive dumps the content of a registry hive into a single binary blob
 func ReadHive(requestedRootHive string, requestedHive string) ([]byte, error) {
-	// In order to dump a hive, we need the SeBackupPrivilege privilege
 	err := priv.SePrivEnable("SeBackupPrivilege")
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Println("SePrivEnable failed:", err)
-		// {{end}}
 		return nil, err
 	}
 
-	/*
-		Create a random file name to output the hive to.
-		The system call to dump registry information (RegSaveKeyW)
-		only accepts a file name as an output location, as opposed to a
-		buffer. So we will output the result of the system call, read the
-		resulting file into memory, then delete the file.
-	*/
 
-	/*
-		We have to make sure the file we ask RegSaveKeyW to output does not exist
-		because if it does, the call will fail.
-		Keep generating and checking file names until we find one that does not exist.
-	*/
 	var tempFileName string
 	for {
 		tempFileName = fmt.Sprintf("%s\\%s", os.TempDir(), generateTempFileName())
 		if _, err := os.Stat(tempFileName); errors.Is(err, os.ErrNotExist) {
-			// {{if .Config.Debug}}
 			log.Printf("Going to output hive data to %s", tempFileName)
-			// {{end}}
 			break
 		}
 	}
@@ -241,34 +204,25 @@ func ReadHive(requestedRootHive string, requestedHive string) ([]byte, error) {
 	hiveHandle, err := openKey("", requestedRootHive, requestedHive, registry.READ)
 
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("Could not open %s\\%s: %v", requestedRootHive, requestedHive, err)
-		// {{end}}
 		return nil, err
 	}
 	defer hiveHandle.Close()
 
 	err = syscalls.RegSaveKeyW(windows.Handle(*hiveHandle), tempFileNamePtr, nil)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("Could not save %s\\%s to %s: %v", requestedRootHive, requestedHive, tempFileName, err)
-		// {{end}}
 		return nil, err
 	}
 
 	data, err := os.ReadFile(tempFileName)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("Could not open temp file: %v", err)
-		// {{end}}
 		return nil, err
 	}
 	err = os.Remove(tempFileName)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("Could not delete temp file: %v", err)
-		// {{end}}
-		// No reason to throw away the data if we cannot delete the file
 		return data, err
 	}
 

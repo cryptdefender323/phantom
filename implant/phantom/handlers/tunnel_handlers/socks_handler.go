@@ -1,28 +1,9 @@
 package tunnel_handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"errors"
 	"net"
@@ -42,8 +23,8 @@ const (
 )
 
 type socksTunnelPool struct {
-	tunnels      *sync.Map // map[uint64]chan []byte
-	lastActivity *sync.Map // map[uint64]time.Time
+	tunnels      *sync.Map
+	lastActivity *sync.Map
 }
 
 var socksTunnels = socksTunnelPool{
@@ -53,7 +34,6 @@ var socksTunnels = socksTunnelPool{
 
 var socksServer *socks5.Server
 
-// Initialize socks server
 func init() {
 	socksServer = socks5.NewServer()
 	socksTunnels.startCleanupMonitor()
@@ -63,14 +43,11 @@ func SocksReqHandler(envelope *phantompb.Envelope, connection *transports.Connec
 	socksData := &phantompb.SocksData{}
 	err := proto.Unmarshal(envelope.Data, socksData)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("[socks] Failed to unmarshal protobuf %s", err)
-		// {{end}}
 		return
 	}
-	time.Sleep(10 * time.Millisecond) // Necessary delay
+	time.Sleep(10 * time.Millisecond)
 
-	// Check early to see if this is a close request from server
 	if socksData.CloseConn {
 		if tunnel, ok := socksTunnels.tunnels.LoadAndDelete(socksData.TunnelID); ok {
 			if ch, ok := tunnel.(chan []byte); ok {
@@ -85,12 +62,9 @@ func SocksReqHandler(envelope *phantompb.Envelope, connection *transports.Connec
 		return
 	}
 
-	// Record activity as soon as we get data for this tunnel
 	socksTunnels.recordActivity(socksData.TunnelID)
 
-	// {{if .Config.Debug}}
 	log.Printf("[socks] User to Client to (server to implant) Data Sequence %d, Data Size %d\n", socksData.Sequence, len(socksData.Data))
-	// {{end}}
 
 	if socksData.Username != "" && socksData.Password != "" {
 		cred := socks5.StaticCredentials{
@@ -102,26 +76,19 @@ func SocksReqHandler(envelope *phantompb.Envelope, connection *transports.Connec
 		)
 	}
 
-	// {{if .Config.Debug}}
 	log.Printf("[socks] Server: %v", socksServer)
-	// {{end}}
 
-	// init tunnel
 	if tunnel, ok := socksTunnels.tunnels.Load(socksData.TunnelID); !ok {
-		tunnelChan := make(chan []byte, 100) // Buffered channel for 100 messages
+		tunnelChan := make(chan []byte, 100)
 		socksTunnels.tunnels.Store(socksData.TunnelID, tunnelChan)
 		tunnelChan <- socksData.Data
 		err := socksServer.ServeConn(&socks{stream: socksData, conn: connection})
 		if err != nil {
-			// {{if .Config.Debug}}
 			log.Printf("[socks] Failed to serve connection: %v", err)
-			// {{end}}
-			// Cleanup on serve failure
 			socksTunnels.tunnels.Delete(socksData.TunnelID)
 			return
 		}
 	} else {
-		// Will block when channel is full
 		tunnel.(chan []byte) <- socksData.Data
 	}
 }
@@ -131,12 +98,11 @@ var _ net.Conn = &socks{}
 type socks struct {
 	stream *phantompb.SocksData
 	conn   *transports.Connection
-	// mux      sync.Mutex
 	Sequence uint64
 }
 
 func (s *socks) Read(b []byte) (n int, err error) {
-	time.Sleep(10 * time.Millisecond) // Necessary delay
+	time.Sleep(10 * time.Millisecond)
 
 	channel, ok := socksTunnels.tunnels.Load(s.stream.TunnelID)
 	if !ok {
@@ -149,7 +115,7 @@ func (s *socks) Read(b []byte) (n int, err error) {
 }
 
 func (s *socks) Write(b []byte) (n int, err error) {
-	time.Sleep(10 * time.Millisecond) // Necessary delay
+	time.Sleep(10 * time.Millisecond)
 
 	socksTunnels.recordActivity(s.stream.TunnelID)
 	data, err := proto.Marshal(&phantompb.SocksData{
@@ -160,9 +126,7 @@ func (s *socks) Write(b []byte) (n int, err error) {
 	if !s.conn.IsOpen {
 		return 0, err
 	}
-	// {{if .Config.Debug}}
 	log.Printf("[socks] (implant to Server) to Client to User Data Sequence %d, Data Size %d Data %v\n", atomic.LoadUint64(&s.Sequence), len(b), b)
-	// {{end}}
 	s.conn.Send <- &phantompb.Envelope{
 		Type: phantompb.MsgSocksData,
 		Data: data,
@@ -173,7 +137,7 @@ func (s *socks) Write(b []byte) (n int, err error) {
 }
 
 func (s *socks) Close() error {
-	time.Sleep(10 * time.Millisecond) // Necessary delay
+	time.Sleep(10 * time.Millisecond)
 
 	channel, ok := socksTunnels.tunnels.LoadAndDelete(s.stream.TunnelID)
 	if !ok {
@@ -181,7 +145,6 @@ func (s *socks) Close() error {
 	}
 	close(channel.(chan []byte))
 
-	// Signal to server that we need to close this tunnel
 	data, err := proto.Marshal(&phantompb.SocksData{
 		TunnelID:  s.stream.TunnelID,
 		CloseConn: true,
@@ -207,17 +170,14 @@ func (c *socks) RemoteAddr() net.Addr {
 	}
 }
 
-// TODO impl
 func (c *socks) SetDeadline(t time.Time) error {
 	return nil
 }
 
-// TODO impl
 func (c *socks) SetReadDeadline(t time.Time) error {
 	return nil
 }
 
-// TODO impl
 func (c *socks) SetWriteDeadline(t time.Time) error {
 	return nil
 }
@@ -226,7 +186,6 @@ func (s *socksTunnelPool) recordActivity(tunnelID uint64) {
 	s.lastActivity.Store(tunnelID, time.Now())
 }
 
-// Periodically check for inactive tunnels and clean up
 func (s *socksTunnelPool) startCleanupMonitor() {
 	go func() {
 		ticker := time.NewTicker(inactivityCheckInterval)
@@ -237,14 +196,12 @@ func (s *socksTunnelPool) startCleanupMonitor() {
 				tunnelID := key.(uint64)
 				lastActivityI, exists := s.lastActivity.Load(tunnelID)
 				if !exists {
-					// If no activity record exists, create one
 					s.recordActivity(tunnelID)
 					return true
 				}
 
 				lastActivity := lastActivityI.(time.Time)
 				if time.Since(lastActivity) > inactivityTimeout {
-					// Clean up the inactive tunnel
 					if ch, ok := value.(chan []byte); ok {
 						close(ch)
 					}

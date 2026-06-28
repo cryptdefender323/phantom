@@ -6,8 +6,6 @@ import (
 )
 
 func TestXorDynamicRoundTripAutoTerms(t *testing.T) {
-	// Ensure splitExplicitTerms() returns false by making the would-be key terminator
-	// (key[len-3]) present in candidateKey.
 	coreKey := []byte{0x11, 0x22, 0x33, 0x44, 0x55, 0x11, 0x77, 0x88}
 	payload := bytes.Repeat([]byte{0x00}, 64)
 

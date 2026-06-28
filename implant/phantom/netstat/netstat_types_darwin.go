@@ -24,7 +24,7 @@ type In6Addr struct {
 
 type InAddr4in6 struct {
 	Pad32 [3]uint32
-	Addr4 [4]byte /* in_addr */
+	Addr4 [4]byte
 }
 
 type XSockbuf struct {
@@ -85,8 +85,6 @@ type Xinpcb64 struct {
 	Pad_cgo_1       [1]byte
 	Inp_dependfaddr [16]byte
 	Inp_dependladdr [16]byte
-	// Inp_depend4	_Ctype_struct___3
-	// Inp_depend6	_Ctype_struct___4
 	Xi_socket XSocket64
 	Pad_cgo_2 [8]byte
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	beaconsCmd := &cobra.Command{
 		Use:     consts.BeaconsStr,
@@ -81,7 +80,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{beaconsCmd}
 }
 
-// BeaconIDCompleter completes beacon IDs
 func BeaconIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		return carapace.ActionValuesDescribed(beaconCompletionPairs(con)...).Tag("beacons")

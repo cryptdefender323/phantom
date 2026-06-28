@@ -13,8 +13,6 @@ import (
 	"syscall"
 )
 
-// UnixProcess is an implementation of Process
-// that contains Unix-specific fields and information.
 type UnixProcess struct {
 	pid     int
 	ppid    int
@@ -28,22 +26,18 @@ type UnixProcess struct {
 	owner  string
 }
 
-// Pid returns the process identifier
 func (p *UnixProcess) Pid() int {
 	return p.pid
 }
 
-// PPid returns the parent process identifier
 func (p *UnixProcess) PPid() int {
 	return p.ppid
 }
 
-// Executable returns the process name
 func (p *UnixProcess) Executable() string {
 	return p.binary
 }
 
-// Owner returns the username the process belongs to
 func (p *UnixProcess) Owner() string {
 	return p.owner
 }
@@ -78,7 +72,6 @@ func getProcessOwner(pid int) (string, error) {
 	}
 	usr, err := user.LookupId(fmt.Sprintf("%d", uid))
 	if err != nil {
-		// return the UID in case LookupId fails
 		return fmt.Sprintf("%d", uid), nil
 	}
 	return usr.Username, err
@@ -126,7 +119,6 @@ func getProcessArchitecture(pid int) (string, error) {
 	return "", err
 }
 
-// Refresh reloads all the data associated with this process.
 func (p *UnixProcess) Refresh() error {
 	statPath := fmt.Sprintf("/proc/%d/stat", p.pid)
 	dataBytes, err := os.ReadFile(statPath)
@@ -134,13 +126,11 @@ func (p *UnixProcess) Refresh() error {
 		return err
 	}
 
-	// First, parse out the image name
 	data := string(dataBytes)
 	binStart := strings.IndexRune(data, '(') + 1
 	binEnd := strings.IndexRune(data[binStart:], ')')
 	p.binary = data[binStart : binStart+binEnd]
 
-	// Move past the image name and start parsing the rest
 	data = data[binStart+binEnd+2:]
 	_, err = fmt.Sscanf(data,
 		"%c %d %d %d",
@@ -183,17 +173,13 @@ func processes(fullInfo bool) ([]Process, error) {
 		}
 
 		for _, fi := range fis {
-			// We only care about directories, since all pids are dirs
 			if !fi.IsDir() {
 				continue
 			}
-			// We only care if the name starts with a numeric
 			name := fi.Name()
 			if name[0] < '0' || name[0] > '9' {
 				continue
 			}
-			// From this point forward, any errors we just ignore, because
-			// it might simply be that the process doesn't exist anymore.
 			pid, err := strconv.ParseInt(name, 10, 0)
 			if err != nil {
 				continue

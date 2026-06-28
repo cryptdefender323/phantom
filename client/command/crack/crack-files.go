@@ -1,22 +1,5 @@
 package crack
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -34,7 +17,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CrackWordlistsCmd - Manage GPU cracking stations.
 func CrackWordlistsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	wordlists, err := con.Rpc.CrackFilesList(context.Background(), &clientpb.CrackFile{Type: clientpb.CrackFileType_WORDLIST})
 	if err != nil {
@@ -54,7 +36,6 @@ func CrackWordlistsCmd(cmd *cobra.Command, con *console.PhantomClient, args []st
 	}
 }
 
-// CrackRulesCmd - Manage GPU cracking stations.
 func CrackRulesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	rules, err := con.Rpc.CrackFilesList(context.Background(), &clientpb.CrackFile{Type: clientpb.CrackFileType_RULES})
 	if err != nil {
@@ -74,7 +55,6 @@ func CrackRulesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string
 	}
 }
 
-// CrackHcstat2Cmd - Manage GPU cracking stations.
 func CrackHcstat2Cmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	hcstat2, err := con.Rpc.CrackFilesList(context.Background(), &clientpb.CrackFile{Type: clientpb.CrackFileType_MARKOV_HCSTAT2})
 	if err != nil {
@@ -161,7 +141,6 @@ func PrintCrackFilesByType(crackFiles *clientpb.CrackFiles, con *console.Phantom
 	)
 }
 
-// CrackWordlistsAddCmd - Manage GPU cracking stations.
 func CrackWordlistsAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	name, _ := cmd.Flags().GetString("name")
 
@@ -205,7 +184,6 @@ func CrackWordlistsAddCmd(cmd *cobra.Command, con *console.PhantomClient, args [
 	addCrackFile(wordlist, crackFile, con)
 }
 
-// CrackRulesAddCmd - add a rules file.
 func CrackRulesAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	name, _ := cmd.Flags().GetString("name")
 
@@ -249,7 +227,6 @@ func CrackRulesAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 	addCrackFile(rules, crackFile, con)
 }
 
-// CrackHcstat2AddCmd - add a hcstat2 file.
 func CrackHcstat2AddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	name, _ := cmd.Flags().GetString("name")
 
@@ -297,7 +274,7 @@ func addCrackFile(localFile *os.File, crackFile *clientpb.CrackFile, con *consol
 	digest := sha256.New()
 	wordlistReader := io.TeeReader(localFile, digest)
 
-	chunks := make(chan []byte, 1) // Chunks are in-memory!
+	chunks := make(chan []byte, 1)
 
 	var chunkReaderErr error
 	go func() {
@@ -356,7 +333,7 @@ func chunkReader(wordlistReader io.Reader, chunkSize int64, chunks chan []byte) 
 	defer tmpFile.Close()
 	compressor, _ := zstd.NewWriter(tmpFile, zstd.WithEncoderLevel(zstd.SpeedBetterCompression))
 	for {
-		readBuf := make([]byte, 32*1024*1024) // 32MB
+		readBuf := make([]byte, 32*1024*1024)
 		readN, readErr := wordlistReader.Read(readBuf)
 		if readErr != nil && readErr != io.EOF {
 			return err
@@ -401,7 +378,6 @@ func readChunkAt(tmpFile *os.File, offset int64, chunkSize int64) ([]byte, error
 	return chunkBuf[:n], nil
 }
 
-// CrackWordlistsRmCmd - Manage GPU cracking stations.
 func CrackWordlistsRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var wordlistName string
 	if len(args) > 0 {
@@ -435,7 +411,6 @@ func CrackWordlistsRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []
 	}
 }
 
-// CrackRulesRmCmd - Manage GPU cracking stations.
 func CrackRulesRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var rulesName string
 	if len(args) > 0 {
@@ -469,7 +444,6 @@ func CrackRulesRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	}
 }
 
-// CrackHcstat2RmCmd - remove a hcstat2 file.
 func CrackHcstat2RmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var hcstat2Name string
 	if len(args) > 0 {

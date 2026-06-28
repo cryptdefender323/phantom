@@ -89,7 +89,6 @@ func TestMTLSSocketReadEnvelopeRejectsUnsupportedAlgorithm(t *testing.T) {
 	})
 	mtlsImplantSigKeyCache.Store(keyID, pub)
 
-	// Flip to HashEdDSA (or any non-EdDSA value), should be rejected.
 	binary.LittleEndian.PutUint16(frame[:2], minisign.HashEdDSA)
 
 	srv, cli := net.Pipe()
@@ -149,7 +148,6 @@ func TestMTLSSocketReadEnvelopeRejectsInvalidSignature(t *testing.T) {
 	})
 	mtlsImplantSigKeyCache.Store(keyID, pub)
 
-	// Corrupt a signature byte.
 	frame[10] ^= 0xff
 
 	srv, cli := net.Pipe()
@@ -181,7 +179,6 @@ func TestMTLSSocketReadEnvelopeRejectsTamperedMessage(t *testing.T) {
 	})
 	mtlsImplantSigKeyCache.Store(keyID, pub)
 
-	// Flip a byte in the protobuf payload after signing.
 	dataOffset := minisign.RawSigSize + 4
 	frame[dataOffset] ^= 0x01
 
@@ -213,7 +210,6 @@ func TestMTLSSocketReadEnvelopeRejectsWrongKeyID(t *testing.T) {
 		Data: []byte("hello"),
 	})
 
-	// Swap the key ID to a different cached public key (signature won't match).
 	wrongPub, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("generate ed25519 key: %v", err)
@@ -279,7 +275,6 @@ func TestMTLSImplantReadEnvelopeRejectsInvalidServerSignature(t *testing.T) {
 		Data: []byte("hello"),
 	})
 
-	// Corrupt a signature byte.
 	frame[10] ^= 0xff
 
 	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
@@ -310,7 +305,6 @@ func TestMTLSImplantReadEnvelopeRejectsWrongServerKeyID(t *testing.T) {
 		Data: []byte("hello"),
 	})
 
-	// Flip key ID bytes.
 	frame[2] ^= 0xff
 
 	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
@@ -325,7 +319,6 @@ func TestMTLSImplantReadEnvelopeRejectsAlgorithmDowngradeTrick(t *testing.T) {
 		Data: []byte("hello"),
 	})
 
-	// Change algorithm to HashEdDSA without changing the signature; verification must fail.
 	binary.LittleEndian.PutUint16(frame[:2], minisign.HashEdDSA)
 
 	_, err := implantMTLS.ReadEnvelope(bytes.NewReader(frame))
@@ -340,7 +333,6 @@ func TestMTLSImplantReadEnvelopeRejectsTamperedServerMessage(t *testing.T) {
 		Data: []byte("hello"),
 	})
 
-	// Flip a byte in the protobuf payload after signing.
 	dataOffset := minisign.RawSigSize + 4
 	frame[dataOffset] ^= 0x01
 

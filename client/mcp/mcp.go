@@ -18,7 +18,6 @@ var (
 	ErrNotRunning     = errors.New("mcp server not running")
 )
 
-// Status describes the running state of the MCP server.
 type Status struct {
 	Running        bool
 	StartedAt      time.Time
@@ -56,17 +55,14 @@ func newManager() *mcpManager {
 
 var defaultManager = newManager()
 
-// GetStatus returns the current MCP server state.
 func GetStatus() Status {
 	return defaultManager.status()
 }
 
-// Start launches the MCP server using the provided configuration.
 func Start(cfg Config, rpc rpcpb.PhantomRPCClient) error {
 	return defaultManager.start(cfg, rpc)
 }
 
-// ServeStdio runs the MCP server over stdio using the provided configuration.
 func ServeStdio(cfg Config, rpc rpcpb.PhantomRPCClient) error {
 	cfg = cfg.WithDefaults()
 	if err := cfg.Validate(); err != nil {
@@ -88,7 +84,6 @@ func ServeStdio(cfg Config, rpc rpcpb.PhantomRPCClient) error {
 	return err
 }
 
-// Stop shuts down the MCP server.
 func Stop(ctx context.Context) error {
 	return defaultManager.stop(ctx)
 }

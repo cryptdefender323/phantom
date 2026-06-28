@@ -114,7 +114,6 @@ func TestAllLoot(t *testing.T) {
 		t.Fatalf("Expected all loot length of 3, but got %d", len(allLoot.Loot))
 	}
 
-	// Cleanup
 	for _, loot := range allLoot.Loot {
 		err = lootStore.Rm(loot.ID)
 		if err != nil {
@@ -148,7 +147,6 @@ func TestAllLootOf(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Cleanup
 	for _, loot := range lootStore.All().Loot {
 		err = lootStore.Rm(loot.ID)
 		if err != nil {

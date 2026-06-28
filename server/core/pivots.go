@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"sync"
@@ -33,10 +16,9 @@ const (
 )
 
 var (
-	PivotSessions = &sync.Map{} // ID -> Pivot
+	PivotSessions = &sync.Map{}
 )
 
-// Pivot - Wraps an ImplantConnection
 type Pivot struct {
 	ID                   string
 	OriginID             int64
@@ -46,8 +28,6 @@ type Pivot struct {
 	Peers                []*phantompb.PivotPeer
 }
 
-// Start - Starts the pivot send loop which forwards envelopes from the pivot ImplantConnection
-// to the ImmediateImplantConnection (the closest peer in the chain)
 func (p *Pivot) Start() {
 	go func() {
 		defer func() {
@@ -81,7 +61,6 @@ func (p *Pivot) Start() {
 	}()
 }
 
-// NewPivotSession - Creates a new pivot session
 func NewPivotSession(chain []*phantompb.PivotPeer) *Pivot {
 	id, _ := uuid.NewV4()
 	return &Pivot{
@@ -90,17 +69,14 @@ func NewPivotSession(chain []*phantompb.PivotPeer) *Pivot {
 	}
 }
 
-// PivotGraphEntry - A single entry in the pivot graph
 type PivotGraphEntry struct {
 	PeerID    int64
 	SessionID string
 	Name      string
 
-	// PeerID -> Child
 	Children map[int64]*PivotGraphEntry
 }
 
-// ToProtobuf - Recursively converts the pivot graph to protobuf
 func (e *PivotGraphEntry) ToProtobuf() *clientpb.PivotGraphEntry {
 	children := []*clientpb.PivotGraphEntry{}
 	for _, child := range e.Children {
@@ -114,14 +90,12 @@ func (e *PivotGraphEntry) ToProtobuf() *clientpb.PivotGraphEntry {
 	}
 }
 
-// Insert - Inserts a pivot into the graph, if it doesn't yet exist
 func (e *PivotGraphEntry) Insert(input *PivotGraphEntry) {
 	if _, ok := e.Children[input.PeerID]; !ok {
 		e.Children[input.PeerID] = input
 	}
 }
 
-// FindEntryByPeerID - Finds a pivot graph entry by peer ID, recursively
 func (e *PivotGraphEntry) FindEntryByPeerID(peerID int64) *PivotGraphEntry {
 	if e.PeerID == peerID {
 		return e
@@ -135,7 +109,6 @@ func (e *PivotGraphEntry) FindEntryByPeerID(peerID int64) *PivotGraphEntry {
 	return nil
 }
 
-// AllChildren - Flat list of all children (including children of children)
 func (e *PivotGraphEntry) AllChildren() []*PivotGraphEntry {
 	children := []*PivotGraphEntry{}
 	coreLog.Debugf("parent: %v", e)
@@ -160,11 +133,9 @@ func findAllChildrenByPeerID(peerID int64) []*PivotGraphEntry {
 	return children
 }
 
-// PivotGraph - Creates a graph structure of sessions/pivots
 func PivotGraph() []*PivotGraphEntry {
 	graph := []*PivotGraphEntry{}
 
-	// Any non-pivot session will be top-level
 	for _, session := range Sessions.All() {
 		if session.Connection.Transport == PivotTransportName {
 			continue
@@ -183,14 +154,7 @@ func PivotGraph() []*PivotGraphEntry {
 	return graph
 }
 
-// Remember that the origin index zero, and we only want this "entry"s immediate children
-// the peers list will look something like this, where 2 is the parent of both 3, and 4
-// 1
-// 2,1
-// 3,2,1
-// 4,2,1
 func insertImmediateChildren(entry *PivotGraphEntry, depth int) {
-	// Iterate over pivots and insert them into the graph
 	PivotSessions.Range(func(key, value interface{}) bool {
 		pivot := value.(*Pivot)
 		if len(pivot.Peers) != depth+1 {
@@ -215,7 +179,6 @@ func insertImmediateChildren(entry *PivotGraphEntry, depth int) {
 		return true
 	})
 
-	// Recurse over children
 	for _, child := range entry.Children {
 		insertImmediateChildren(child, depth+1)
 	}

@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -54,7 +37,6 @@ func HeadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string, head
 		fetchBytes = true
 		fetchSize, _ = cmd.Flags().GetInt64("bytes")
 		if fetchSize < 0 {
-			// Cannot fetch a negative number of bytes
 			con.PrintErrorf("The number of bytes specified must be positive.")
 			return
 		}
@@ -67,7 +49,6 @@ func HeadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string, head
 		fetchBytes = false
 		fetchSize, _ = cmd.Flags().GetInt64("lines")
 		if fetchSize < 0 {
-			// Cannot fetch a negative number of lines
 			con.PrintErrorf("The number of lines specified must be positive.")
 			return
 		}
@@ -81,7 +62,6 @@ func HeadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string, head
 	ctrl := make(chan bool)
 	con.SpinUntil(fmt.Sprintf("Retrieving %d %s from %s ...", fetchSize, operationName, filePath), ctrl)
 
-	// A tail is a negative head
 	if !head {
 		fetchSize *= -1
 	}

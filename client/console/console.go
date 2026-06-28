@@ -1,22 +1,5 @@
 package console
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -58,13 +41,11 @@ const (
 )
 
 const (
-	// Terminal control sequences (not "styling").
 	Clearln = "\r\x1b[2K"
 	UpN     = "\033[%dA"
 	DownN   = "\033[%dB"
 )
 
-// Observer - A function to call when the sessions changes.
 type (
 	Observer           func(*clientpb.Session, *clientpb.Beacon)
 	BeaconTaskCallback func(*clientpb.BeaconTask)
@@ -106,17 +87,12 @@ type PhantomClient struct {
 	logCommandHookApplied  bool
 	suppressedEventNotifs  atomic.Int32
 
-	// These writers are always safe to use (never error); the underlying stream
-	// can be swapped on server switch to avoid breaking io.MultiWriter/io.Copy.
 	jsonRemoteWriter      *optionalRemoteWriter
 	asciicastRemoteWriter *optionalRemoteWriter
 	jsonRemoteStream      rpcpb.PhantomRPC_ClientLogClient
 	asciicastRemoteStream rpcpb.PhantomRPC_ClientLogClient
 }
 
-// NewConsole creates the phantom client (and console), creating menus and prompts.
-// The returned console does neither have commands nor a working RPC connection yet,
-// thus has not started monitoring any server events, or started the application.
 func NewConsole(isServer bool) *PhantomClient {
 	assets.Setup(false, false)
 	_ = theme.LoadAndSetCurrentTheme()
@@ -136,35 +112,28 @@ func NewConsole(isServer bool) *PhantomClient {
 		Settings:                 settings,
 		connWg:                   &sync.WaitGroup{},
 	}
-	// Ensure logging never panics even if console logs are disabled.
 	con.jsonHandler = slog.NewJSONHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug})
 
-	// The active target needs access to the console
-	// to automatically switch between command menus.
 	con.ActiveTarget.con = con
 
-	// Readline-shell (edition) settings
 	if settings.VimMode {
 		con.App.Shell().Config.Set("editing-mode", "vi")
 	}
 
-	// Global console settings
 	con.App.NewlineBefore = true
 	con.App.NewlineAfter = true
 
-	// Server menu.
 	server := con.App.Menu(consts.ServerMenu)
 	server.Short = "Server commands"
 	server.Prompt().Primary = con.GetPrompt
-	server.AddInterrupt(readline.ErrInterrupt, con.exitConsole) // Ctrl-C
+	server.AddInterrupt(readline.ErrInterrupt, con.exitConsole)
 
 	server.AddHistorySourceFile("server history", filepath.Join(assets.GetRootAppDir(), "history"))
 
-	// Implant menu.
 	phantom := con.App.NewMenu(consts.ImplantMenu)
 	phantom.Short = "Implant commands"
 	phantom.Prompt().Primary = con.GetPrompt
-	phantom.AddInterrupt(io.EOF, con.exitImplantMenu) // Ctrl-D
+	phantom.AddInterrupt(io.EOF, con.exitImplantMenu)
 
 	con.App.SetPrintLogo(func(_ *console.Console) {
 		con.PrintLogo()
@@ -173,25 +142,17 @@ func NewConsole(isServer bool) *PhantomClient {
 	return con
 }
 
-// Init requires a working RPC connection to the phantom server, and 2 different sets of commands.
-// If run is true, the console application is started, making this call blocking. Otherwise, commands and
-// RPC connection are bound to the console (making the console ready to run), but the console does not start.
 func StartClient(con *PhantomClient, rpc rpcpb.PhantomRPCClient, grpcConn *grpc.ClientConn, details *ConnectionDetails, serverCmds, phantomCmds console.Commands, run bool, rcScript string) error {
 	con.IsCLI = !run
 	con.serverCmds = serverCmds
 	con.phantomCmds = phantomCmds
 
-	// The console application needs to query the terminal for cursor positions
-	// when asynchronously printing logs (that is, when no command is running).
-	// If ran from a system shell, however, those queries will block because
-	// the system shell is in control of stdin. So just use the classic Printf.
 	if con.IsCLI {
 		con.printf = fmt.Printf
 	} else {
 		con.printf = con.App.TransientPrintf
 	}
 
-	// Bind commands to the app
 	server := con.App.Menu(consts.ServerMenu)
 	server.SetCommands(serverCmds)
 
@@ -200,16 +161,12 @@ func StartClient(con *PhantomClient, rpc rpcpb.PhantomRPCClient, grpcConn *grpc.
 
 	con.applyConnectionHooksOnce()
 
-	// console logger
 	if con.Settings.ConsoleLogs {
-		// Classic logs
 		consoleLog := getConsoleLogFile()
 		con.ensureJSONRemoteWriter()
 		con.setupLogger(consoleLog, con.jsonRemoteWriter)
 		defer consoleLog.Close()
 
-		// Ascii cast sessions (complete terminal interface) are only useful
-		// for the interactive console. In CLI mode they would clobber stdout.
 		if !con.IsCLI {
 			asciicastLog := getConsoleAsciicastFile()
 			defer asciicastLog.Close()
@@ -272,7 +229,6 @@ func (con *PhantomClient) runRCLine(serverCmds, phantomCmds console.Commands, li
 
 	menu := con.App.ActiveMenu()
 	if menu != nil {
-		// Reset per line to avoid stale roots when rc scripts switch menus.
 		menu.Command = nil
 	}
 
@@ -359,7 +315,6 @@ func (con *PhantomClient) startEventLoop(ctx context.Context, rpc rpcpb.PhantomR
 
 		go con.triggerEventListeners(event)
 
-		// Trigger event based on type
 		switch event.EventType {
 
 		case consts.CanaryEvent:
@@ -460,7 +415,6 @@ func (con *PhantomClient) startEventLoop(ctx context.Context, rpc rpcpb.PhantomR
 	}
 }
 
-// CreateEventListener - creates a new event listener and returns its ID.
 func (con *PhantomClient) CreateEventListener() (string, <-chan *clientpb.Event) {
 	listener := make(chan *clientpb.Event, 100)
 	listenerID, _ := uuid.NewV4()
@@ -468,7 +422,6 @@ func (con *PhantomClient) CreateEventListener() (string, <-chan *clientpb.Event)
 	return listenerID.String(), listener
 }
 
-// SuppressEventNotifications redirects console event messages to local listeners instead of stdout.
 func (con *PhantomClient) SuppressEventNotifications() func() {
 	if con == nil {
 		return func() {}
@@ -528,7 +481,6 @@ func (con *PhantomClient) emitConsoleNotification(level string, emphasized bool,
 	}
 }
 
-// RemoveEventListener - removes an event listener given its id.
 func (con *PhantomClient) RemoveEventListener(listenerID string) {
 	value, ok := con.EventListeners.LoadAndDelete(listenerID)
 	if ok {
@@ -539,7 +491,7 @@ func (con *PhantomClient) RemoveEventListener(listenerID string) {
 func (con *PhantomClient) triggerEventListeners(event *clientpb.Event) {
 	con.EventListeners.Range(func(key, value interface{}) bool {
 		listener := value.(chan *clientpb.Event)
-		listener <- event // Do not block while sending the event to the listener
+		listener <- event
 		return true
 	})
 }
@@ -550,8 +502,6 @@ func (con *PhantomClient) triggerReactions(event *clientpb.Event) {
 		return
 	}
 
-	// We need some special handling for SessionOpenedEvent to
-	// set the new session as the active session
 	currentActiveSession, currentActiveBeacon := con.ActiveTarget.Get()
 	defer func() {
 		con.ActiveTarget.Set(currentActiveSession, currentActiveBeacon)
@@ -581,7 +531,6 @@ func (con *PhantomClient) triggerReactions(event *clientpb.Event) {
 	}
 }
 
-// triggerBeaconTaskCallback - Triggers the callback for a beacon task.
 func (con *PhantomClient) triggerBeaconTaskCallback(data []byte) {
 	task := &clientpb.BeaconTask{}
 	err := proto.Unmarshal(data, task)
@@ -593,9 +542,6 @@ func (con *PhantomClient) triggerBeaconTaskCallback(data []byte) {
 	defer cancel()
 	beacon, _ := con.Rpc.GetBeacon(ctx, &clientpb.Beacon{ID: task.BeaconID})
 
-	// If the callback is not in our map then we don't do anything, the beacon task
-	// was either issued by another operator in multiplayer mode or the client process
-	// was restarted between the time the task was created and when the server got the result
 	con.BeaconTaskCallbacksMutex.Lock()
 	defer con.BeaconTaskCallbacksMutex.Unlock()
 	if callback, ok := con.BeaconTaskCallbacks[task.ID]; ok {
@@ -650,7 +596,6 @@ func (con *PhantomClient) GetPrompt() string {
 			prompt = StyleBold.Render("[server]") + " " + prompt
 		}
 	} else if promptStyle != assets.PromptStyleBasic {
-		// phantom-client only: optionally include operator/host context.
 		if details, _, ok := con.CurrentConnection(); ok && details != nil && details.Config != nil {
 			operator := strings.TrimSpace(details.Config.Operator)
 			host := strings.TrimSpace(details.Config.LHost)
@@ -687,7 +632,6 @@ func (con *PhantomClient) GetPrompt() string {
 }
 
 func (con *PhantomClient) PrintLogo() {
-	// Always show a logo even if the server connection is transiently unavailable.
 	logo := asciiLogos[util.Intn(len(asciiLogos))]
 	fmt.Println(strings.ReplaceAll(logo.Render(), "\n", "\r\n"))
 	fmt.Println("All operators stay " + abilities[util.Intn(len(abilities))] + "\r")
@@ -775,7 +719,6 @@ func (con *PhantomClient) GetSession(arg string) *clientpb.Session {
 	return nil
 }
 
-// GetSessionsByName - Return all sessions for an Implant by name.
 func (con *PhantomClient) GetSessionsByName(name string) []*clientpb.Session {
 	sessions, err := con.Rpc.GetSessions(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -791,8 +734,6 @@ func (con *PhantomClient) GetSessionsByName(name string) []*clientpb.Session {
 	return matched
 }
 
-// GetActiveSessionConfig - Get the active sessions's config
-// TODO: Switch to query config based on ConfigID.
 func (con *PhantomClient) GetActiveSessionConfig() *clientpb.ImplantConfig {
 	session := con.ActiveTarget.GetSession()
 	if session == nil {
@@ -816,9 +757,6 @@ func (con *PhantomClient) GetActiveSessionConfig() *clientpb.ImplantConfig {
 		IsSharedLib:         true,
 		C2:                  c2s,
 	}
-	/* If this config will be used to build an implant,
-	we need to make sure to include the correct transport
-	for the build */
 	switch session.Transport {
 	case "mtls":
 		config.IncludeMTLS = true
@@ -863,9 +801,6 @@ func (con *PhantomClient) GetActiveBeaconConfig() *clientpb.ImplantConfig {
 		IsSharedLib:         true,
 		C2:                  c2s,
 	}
-	/* If this config will be used to build an implant,
-	we need to make sure to include the correct transport
-	for the build */
 	switch beacon.Transport {
 	case "mtls":
 		config.IncludeMTLS = true
@@ -883,7 +818,6 @@ func (con *PhantomClient) GetActiveBeaconConfig() *clientpb.ImplantConfig {
 	return config
 }
 
-// exitConsole prompts the user for confirmation to exit the console.
 func (c *PhantomClient) exitConsole(_ *console.Console) {
 	reader := bufio.NewReader(os.Stdin)
 	fmt.Print("Confirm exit (Y/y, Ctrl-C): ")
@@ -896,7 +830,6 @@ func (c *PhantomClient) exitConsole(_ *console.Console) {
 	}
 }
 
-// exitImplantMenu uses the background command to detach from the implant menu.
 func (c *PhantomClient) exitImplantMenu(_ *console.Console) {
 	root := c.App.Menu(consts.ImplantMenu).Command
 	root.SetArgs([]string{"background"})
@@ -907,7 +840,6 @@ func (con *PhantomClient) SpinUntil(message string, ctrl chan bool) {
 	go spin.Until(os.Stdout, message, ctrl)
 }
 
-// FormatDateDelta - Generate formatted date string of the time delta between then and now.
 func (con *PhantomClient) FormatDateDelta(t time.Time, includeDate bool, color bool) string {
 	nextTime := t.Format(time.UnixDate)
 
@@ -935,7 +867,6 @@ func (con *PhantomClient) FormatDateDelta(t time.Time, includeDate bool, color b
 	return interval
 }
 
-// GrpcContext - Generate a context for a GRPC request, if no grumble context or an invalid flag is provided 60 seconds is used instead.
 func (con *PhantomClient) GrpcContext(cmd *cobra.Command) (context.Context, context.CancelFunc) {
 	if cmd == nil {
 		return context.WithTimeout(context.Background(), 60*time.Second)
@@ -949,9 +880,6 @@ func (con *PhantomClient) GrpcContext(cmd *cobra.Command) (context.Context, cont
 	return context.WithTimeout(context.Background(), timeout)
 }
 
-//
-// -------------------------- [ Active Target ] --------------------------
-//
 
 type ActiveTarget struct {
 	session    *clientpb.Session
@@ -961,7 +889,6 @@ type ActiveTarget struct {
 	con        *PhantomClient
 }
 
-// GetSessionInteractive - Get the active target(s).
 func (s *ActiveTarget) GetInteractive() (*clientpb.Session, *clientpb.Beacon) {
 	if s.session == nil && s.beacon == nil {
 		fmt.Print(Warn + "Please select a session or beacon via `use`\n")
@@ -970,12 +897,10 @@ func (s *ActiveTarget) GetInteractive() (*clientpb.Session, *clientpb.Beacon) {
 	return s.session, s.beacon
 }
 
-// GetSessionInteractive - Get the active target(s).
 func (s *ActiveTarget) Get() (*clientpb.Session, *clientpb.Beacon) {
 	return s.session, s.beacon
 }
 
-// GetSessionInteractive - GetSessionInteractive the active session.
 func (s *ActiveTarget) GetSessionInteractive() *clientpb.Session {
 	if s.session == nil {
 		fmt.Print(Warn + "Please select a session via `use`\n")
@@ -984,12 +909,10 @@ func (s *ActiveTarget) GetSessionInteractive() *clientpb.Session {
 	return s.session
 }
 
-// GetSession - Same as GetSession() but doesn't print a warning.
 func (s *ActiveTarget) GetSession() *clientpb.Session {
 	return s.session
 }
 
-// GetBeaconInteractive - Get beacon interactive the active session.
 func (s *ActiveTarget) GetBeaconInteractive() *clientpb.Beacon {
 	if s.beacon == nil {
 		fmt.Print(Warn + "Please select a beacon via `use`\n")
@@ -998,22 +921,18 @@ func (s *ActiveTarget) GetBeaconInteractive() *clientpb.Beacon {
 	return s.beacon
 }
 
-// GetBeacon - Same as GetBeacon() but doesn't print a warning.
 func (s *ActiveTarget) GetBeacon() *clientpb.Beacon {
 	return s.beacon
 }
 
-// IsSession - Is the current target a session?
 func (s *ActiveTarget) IsSession() bool {
 	return s.session != nil
 }
 
-// IsBeacon - Is the current target a beacon?
 func (s *ActiveTarget) IsBeacon() bool {
 	return s.beacon != nil
 }
 
-// AddObserver - Observers to notify when the active session changes
 func (s *ActiveTarget) AddObserver(observer Observer) int {
 	s.observerID++
 	s.observers[s.observerID] = observer
@@ -1029,7 +948,6 @@ func (s *ActiveTarget) Request(cmd *cobra.Command) *commonpb.Request {
 		return nil
 	}
 
-	// One less than the gRPC timeout so that the server should timeout first
 	timeOutF := int64(defaultTimeout) - 1
 	if cmd != nil {
 		timeOutF, _ = cmd.Flags().GetInt64("timeout")
@@ -1050,7 +968,6 @@ func (s *ActiveTarget) Request(cmd *cobra.Command) *commonpb.Request {
 	return req
 }
 
-// Set - Change the active session.
 func (s *ActiveTarget) Set(session *clientpb.Session, beacon *clientpb.Beacon) {
 	if session != nil && beacon != nil {
 		s.con.PrintErrorf("cannot set both an active beacon and an active session")
@@ -1059,7 +976,6 @@ func (s *ActiveTarget) Set(session *clientpb.Session, beacon *clientpb.Beacon) {
 
 	defer s.con.ExposeCommands()
 
-	// Backgrounding
 	if session == nil && beacon == nil {
 		s.session = nil
 		s.beacon = nil
@@ -1071,7 +987,6 @@ func (s *ActiveTarget) Set(session *clientpb.Session, beacon *clientpb.Beacon) {
 			return
 		}
 
-		// Switch back to server menu.
 		if s.con.App.ActiveMenu().Name() == consts.ImplantMenu {
 			s.con.App.SwitchMenu(consts.ServerMenu)
 		}
@@ -1079,7 +994,6 @@ func (s *ActiveTarget) Set(session *clientpb.Session, beacon *clientpb.Beacon) {
 		return
 	}
 
-	// Foreground
 	if session != nil {
 		s.session = session
 		s.beacon = nil
@@ -1098,13 +1012,11 @@ func (s *ActiveTarget) Set(session *clientpb.Session, beacon *clientpb.Beacon) {
 		return
 	}
 
-	// Update menus, prompts and commands
 	if s.con.App.ActiveMenu().Name() != consts.ImplantMenu {
 		s.con.App.SwitchMenu(consts.ImplantMenu)
 	}
 }
 
-// Background - Background the active session.
 func (s *ActiveTarget) Background() {
 	defer s.con.App.ShowCommands()
 
@@ -1114,13 +1026,11 @@ func (s *ActiveTarget) Background() {
 		observer(nil, nil)
 	}
 
-	// Switch back to server menu.
 	if !s.con.IsCLI && s.con.App.ActiveMenu().Name() == consts.ImplantMenu {
 		s.con.App.SwitchMenu(consts.ServerMenu)
 	}
 }
 
-// GetHostUUID - Get the Host's UUID (ID in the database)
 func (s *ActiveTarget) GetHostUUID() string {
 	if s.IsSession() {
 		return s.session.UUID
@@ -1131,8 +1041,6 @@ func (s *ActiveTarget) GetHostUUID() string {
 	return ""
 }
 
-// Expose or hide commands if the active target does support them (or not).
-// Ex; hide Windows commands on Linux implants, Wireguard tools on HTTP C2, etc.
 func (con *PhantomClient) ExposeCommands() {
 	con.App.ShowCommands()
 
@@ -1142,18 +1050,15 @@ func (con *PhantomClient) ExposeCommands() {
 
 	filters := make([]string, 0)
 
-	// Target type.
 	switch {
 	case con.ActiveTarget.session != nil:
 		session := con.ActiveTarget.session
 		filters = append(filters, consts.BeaconCmdsFilter)
 
-		// Operating system
 		if session.OS != "windows" {
 			filters = append(filters, consts.WindowsCmdsFilter)
 		}
 
-		// C2 stack
 		if session.Transport != "wg" {
 			filters = append(filters, consts.WireguardCmdsFilter)
 		}
@@ -1162,18 +1067,15 @@ func (con *PhantomClient) ExposeCommands() {
 		beacon := con.ActiveTarget.beacon
 		filters = append(filters, consts.SessionCmdsFilter)
 
-		// Operating system
 		if beacon.OS != "windows" {
 			filters = append(filters, consts.WindowsCmdsFilter)
 		}
 
-		// C2 stack
 		if beacon.Transport != "wg" {
 			filters = append(filters, consts.WireguardCmdsFilter)
 		}
 	}
 
-	// Use all defined filters.
 	con.App.HideCommands(filters...)
 }
 

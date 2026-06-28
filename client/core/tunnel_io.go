@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -26,7 +9,6 @@ import (
 	"sync"
 )
 
-// TunnelIO - Duplex data tunnel, compatible with both io.ReadWriter
 type TunnelIO struct {
 	ID        uint64
 	SessionID string
@@ -38,7 +20,6 @@ type TunnelIO struct {
 	mutex  *sync.RWMutex
 }
 
-// NewTunnelIO - Single entry point for creating instance of new TunnelIO
 func NewTunnelIO(tunnelID uint64, sessionID string) *TunnelIO {
 	log.Printf("New tunnel!: %d", tunnelID)
 
@@ -52,14 +33,12 @@ func NewTunnelIO(tunnelID uint64, sessionID string) *TunnelIO {
 	}
 }
 
-// Write - Writer method for interface
 func (tun *TunnelIO) Write(data []byte) (int, error) {
 	if !tun.IsOpen() {
 		log.Printf("Warning: Write on closed tunnel %d", tun.ID)
 		return 0, io.EOF
 	}
 
-	// This is necessary to avoid any race conditions on thay byte array
 	dataCopy := make([]byte, len(data))
 	n := copy(dataCopy, data)
 
@@ -71,7 +50,6 @@ func (tun *TunnelIO) Write(data []byte) (int, error) {
 	return n, nil
 }
 
-// Read - Reader method for interface
 func (tun *TunnelIO) Read(data []byte) (int, error) {
 	recvData, ok := <-tun.Recv
 	if !ok {
@@ -87,7 +65,6 @@ func (tun *TunnelIO) Read(data []byte) (int, error) {
 	return n, nil
 }
 
-// Close - Close tunnel IO operations
 func (tun *TunnelIO) Close() error {
 	tun.mutex.Lock()
 	defer tun.mutex.Unlock()
@@ -95,7 +72,6 @@ func (tun *TunnelIO) Close() error {
 	if !tun.isOpen {
 		log.Printf("Warning: Close on closed tunnel %d", tun.ID)
 
-		// I guess we can ignore it and don't return any error
 		return nil
 	}
 
@@ -131,7 +107,6 @@ func (tun *TunnelIO) Open() error {
 	return nil
 }
 
-// RecvData - safe way to send data to internal Recv channel. Blocking.
 func (tun *TunnelIO) RecvData(data []byte) error {
 	tun.mutex.Lock()
 	defer tun.mutex.Unlock()

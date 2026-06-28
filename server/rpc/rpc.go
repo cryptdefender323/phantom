@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -49,14 +32,10 @@ const (
 	minTimeout = time.Duration(30 * time.Second)
 )
 
-// Server - gRPC server
 type Server struct {
-	// Magical methods to break backwards compatibility
-	// Here be dragons: https://github.com/grpc/grpc-go/issues/3794
 	rpcpb.UnimplementedPhantomRPCServer
 }
 
-// GenericRequest - Generic request interface to use with generic handlers
 type GenericRequest interface {
 	Reset()
 	String() string
@@ -66,7 +45,6 @@ type GenericRequest interface {
 	GetRequest() *commonpb.Request
 }
 
-// GenericResponse - Generic response interface to use with generic handlers
 type GenericResponse interface {
 	Reset()
 	String() string
@@ -76,14 +54,12 @@ type GenericResponse interface {
 	GetResponse() *commonpb.Response
 }
 
-// NewServer - Create new server instance
 func NewServer() *Server {
 	core.StartEventAutomation()
 	notifications.Start()
 	return &Server{}
 }
 
-// GetVersion - Get the server version
 func (rpc *Server) GetVersion(ctx context.Context, _ *commonpb.Empty) (*clientpb.Version, error) {
 	dirty := version.GitDirty != ""
 	semVer := version.SemanticVersion()
@@ -100,7 +76,6 @@ func (rpc *Server) GetVersion(ctx context.Context, _ *commonpb.Empty) (*clientpb
 	}, nil
 }
 
-// GenericHandler - Pass the request to the Phantom/Session
 func (rpc *Server) GenericHandler(req GenericRequest, resp GenericResponse) error {
 	var err error
 	request := req.GetRequest()
@@ -112,7 +87,6 @@ func (rpc *Server) GenericHandler(req GenericRequest, resp GenericResponse) erro
 		return rpcError(err)
 	}
 
-	// Sync request
 	session := core.Sessions.Get(request.SessionID)
 	if session == nil {
 		return ErrInvalidSessionID
@@ -134,10 +108,7 @@ func (rpc *Server) GenericHandler(req GenericRequest, resp GenericResponse) erro
 	return rpcError(rpc.getError(resp))
 }
 
-// asyncGenericHandler - Generic handler for async request/response's for beacon tasks
 func (rpc *Server) asyncGenericHandler(req GenericRequest, resp GenericResponse) error {
-	// VERY VERBOSE
-	// rpcLog.Debugf("Async Generic Handler: %#v", req)
 	request := req.GetRequest()
 	if request == nil {
 		return ErrMissingRequestField
@@ -149,7 +120,6 @@ func (rpc *Server) asyncGenericHandler(req GenericRequest, resp GenericResponse)
 		return ErrInvalidBeaconID
 	}
 
-	// Overwrite unused implant fields before re-serializing
 	request.SessionID = ""
 	request.BeaconID = ""
 	reqData, err := proto.Marshal(req)
@@ -198,7 +168,6 @@ func (rpc *Server) getClientCommonName(ctx context.Context) string {
 	return ""
 }
 
-// getTimeout - Get the specified timeout from the request or the default
 func (rpc *Server) getTimeout(req GenericRequest) time.Duration {
 	timeout := req.GetRequest().Timeout
 	if time.Duration(timeout) < time.Second {
@@ -207,7 +176,6 @@ func (rpc *Server) getTimeout(req GenericRequest) time.Duration {
 	return time.Duration(timeout)
 }
 
-// getError - Check an implant's response for Err and convert it to an `error` type
 func (rpc *Server) getError(resp GenericResponse) error {
 	respHeader := resp.GetResponse()
 	if respHeader != nil && respHeader.Err != "" {

@@ -12,7 +12,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the 'extensions' command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	extensionCmd := &cobra.Command{
 		Use:     consts.ExtensionsStr,
@@ -70,7 +69,7 @@ func PhantomCommands(con *console.PhantomClient) []*cobra.Command {
 		Short:       "Manage extensions",
 		Long:        help.GetHelpFor([]string{consts.ExtensionsStr}),
 		GroupID:     consts.InfoHelpGroup,
-		Annotations: flags.RestrictTargets(consts.SessionCmdsFilter), // restrict to session targets since we cannot `list` "loaded" extensions from beacon mode
+		Annotations: flags.RestrictTargets(consts.SessionCmdsFilter),
 	}
 
 	listCmd := &cobra.Command{

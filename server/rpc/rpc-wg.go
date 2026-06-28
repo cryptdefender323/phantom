@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// GenerateWGClientConfig - Generate a client config for a WG interface
 func (rpc *Server) GenerateWGClientConfig(ctx context.Context, _ *commonpb.Empty) (*clientpb.WGClientConfig, error) {
 	clientIP, privkey, pubkey, err := generate.GenerateUniqueWGPeerKeys()
 	if err != nil {
@@ -34,7 +33,6 @@ func (rpc *Server) GenerateWGClientConfig(ctx context.Context, _ *commonpb.Empty
 	return resp, nil
 }
 
-// WGStartPortForward - Start a port forward
 func (rpc *Server) WGStartPortForward(ctx context.Context, req *phantompb.WGPortForwardStartReq) (*phantompb.WGPortForward, error) {
 	resp := &phantompb.WGPortForward{}
 	err := rpc.GenericHandler(req, resp)
@@ -44,7 +42,6 @@ func (rpc *Server) WGStartPortForward(ctx context.Context, req *phantompb.WGPort
 	return resp, nil
 }
 
-// WGStopPortForward - Stop a port forward
 func (rpc *Server) WGStopPortForward(ctx context.Context, req *phantompb.WGPortForwardStopReq) (*phantompb.WGPortForward, error) {
 	resp := &phantompb.WGPortForward{}
 	err := rpc.GenericHandler(req, resp)
@@ -54,7 +51,6 @@ func (rpc *Server) WGStopPortForward(ctx context.Context, req *phantompb.WGPortF
 	return resp, nil
 }
 
-// WGAddForwarder - Add a TCP forwarder
 func (rpc *Server) WGStartSocks(ctx context.Context, req *phantompb.WGSocksStartReq) (*phantompb.WGSocks, error) {
 	resp := &phantompb.WGSocks{}
 	err := rpc.GenericHandler(req, resp)
@@ -64,7 +60,6 @@ func (rpc *Server) WGStartSocks(ctx context.Context, req *phantompb.WGSocksStart
 	return resp, nil
 }
 
-// WGStopForwarder - Stop a TCP forwarder
 func (rpc *Server) WGStopSocks(ctx context.Context, req *phantompb.WGSocksStopReq) (*phantompb.WGSocks, error) {
 	resp := &phantompb.WGSocks{}
 	err := rpc.GenericHandler(req, resp)
@@ -83,7 +78,6 @@ func (rpc *Server) WGListSocksServers(ctx context.Context, req *phantompb.WGSock
 	return resp, nil
 }
 
-// WGAddForwarder - List wireguard forwarders
 func (rpc *Server) WGListForwarders(ctx context.Context, req *phantompb.WGTCPForwardersReq) (*phantompb.WGTCPForwarders, error) {
 	resp := &phantompb.WGTCPForwarders{}
 	err := rpc.GenericHandler(req, resp)

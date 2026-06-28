@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -35,7 +18,6 @@ const (
 	DefaultMacOSVer      = "10_15_7"
 )
 
-// HttpC2Config -
 type HttpC2Config struct {
 	ID        uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt time.Time `gorm:"->;<-:create;"`
@@ -66,7 +48,6 @@ func (h *HttpC2Config) ToProtobuf() *clientpb.HTTPC2Config {
 	}
 }
 
-// HttpC2ServerConfig - HTTP C2 Server Configuration
 type HttpC2ServerConfig struct {
 	ID             uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ConfigID uuid.UUID `gorm:"type:uuid;"`
@@ -98,7 +79,6 @@ func (h *HttpC2ServerConfig) ToProtobuf() *clientpb.HTTPC2ServerConfig {
 	}
 }
 
-// HttpC2ImplantConfig - HTTP C2 Implant Configuration
 type HttpC2ImplantConfig struct {
 	ID             uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ConfigID uuid.UUID `gorm:"type:uuid;"`
@@ -110,18 +90,14 @@ type HttpC2ImplantConfig struct {
 	ExtraURLParameters []HttpC2URLParameter
 	Headers            []HttpC2Header
 
-	// File/Path Generation subset size of the http config to select during generation
-	// see randomSample function
 	MaxFileGen int32
 	MinFileGen int32
 	MaxPathGen int32
 	MinPathGen int32
 
-	// implant configuration for path length
 	MaxPathLength int32
 	MinPathLength int32
 
-	// gorm doesn not support string arrays apparently
 	Extensions string
 
 	PathSegments     []HttpC2PathSegment
@@ -168,11 +144,7 @@ func (h *HttpC2ImplantConfig) ToProtobuf() *clientpb.HTTPC2ImplantConfig {
 	}
 }
 
-//
-// >>> Sub-Models <<<
-//
 
-// HttpC2Cookie - HTTP C2 Cookie (server only)
 type HttpC2Cookie struct {
 	ID                   uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ServerConfigID uuid.UUID `gorm:"type:uuid;"`
@@ -192,7 +164,6 @@ func (h *HttpC2Cookie) ToProtobuf() *clientpb.HTTPC2Cookie {
 	}
 }
 
-// HttpC2Header - HTTP C2 Header (server and implant)
 type HttpC2Header struct {
 	ID                    uuid.UUID  `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ServerConfigID  *uuid.UUID `gorm:"type:uuid;"`
@@ -219,15 +190,14 @@ func (h *HttpC2Header) ToProtobuf() *clientpb.HTTPC2Header {
 	}
 }
 
-// HttpC2URLParameter - Extra URL parameters (implant only)
 type HttpC2URLParameter struct {
 	ID                    uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ImplantConfigID uuid.UUID `gorm:"type:uuid;"`
 
-	Method      string // HTTP Method
-	Name        string // Name of URL parameter, must be 3+ characters
-	Value       string // Value of the URL parameter
-	Probability int32  // 0 - 100
+	Method      string
+	Name        string
+	Value       string
+	Probability int32
 }
 
 func (h *HttpC2URLParameter) BeforeCreate(tx *gorm.DB) (err error) {
@@ -245,13 +215,12 @@ func (h *HttpC2URLParameter) ToProtobuf() *clientpb.HTTPC2URLParameter {
 	}
 }
 
-// HttpC2PathSegment - Represents a list of file/path URL segments (implant only)
 type HttpC2PathSegment struct {
 	ID                    uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HttpC2ImplantConfigID uuid.UUID `gorm:"type:uuid;"`
 
 	IsFile      bool
-	SegmentType int32 // Poll, Session, Close
+	SegmentType int32
 	Value       string
 }
 
@@ -268,11 +237,9 @@ func (h *HttpC2PathSegment) ToProtobuf() *clientpb.HTTPC2PathSegment {
 	}
 }
 
-// HTTPC2ConfigFromProtobuf - Create a native config struct from Protobuf
 func HTTPC2ConfigFromProtobuf(pbHttpC2Config *clientpb.HTTPC2Config) *HttpC2Config {
 	cfg := &HttpC2Config{}
 
-	// Server Config
 	serverHeaders := []HttpC2Header{}
 	for _, header := range pbHttpC2Config.ServerConfig.Headers {
 		serverHeaders = append(serverHeaders, HttpC2Header{
@@ -296,7 +263,6 @@ func HTTPC2ConfigFromProtobuf(pbHttpC2Config *clientpb.HTTPC2Config) *HttpC2Conf
 		Cookies:              cookies,
 	}
 
-	// Implant Config
 	params := []HttpC2URLParameter{}
 	for _, param := range pbHttpC2Config.ImplantConfig.ExtraURLParameters {
 		params = append(params, HttpC2URLParameter{
@@ -344,14 +310,11 @@ func HTTPC2ConfigFromProtobuf(pbHttpC2Config *clientpb.HTTPC2Config) *HttpC2Conf
 		NonceMode:          pbHttpC2Config.ImplantConfig.NonceMode,
 	}
 
-	// C2 Config
 	cfg.Name = pbHttpC2Config.Name
 
 	return cfg
 }
 
-// RandomImplantConfig - Randomly generate a new implant config from the parent config,
-// this is the primary configuration used by the implant generation.
 func RandomizeImplantConfig(h *clientpb.HTTPC2ImplantConfig, goos string, goarch string) *clientpb.HTTPC2ImplantConfig {
 	return &clientpb.HTTPC2ImplantConfig{
 
@@ -375,7 +338,6 @@ func RandomizeImplantConfig(h *clientpb.HTTPC2ImplantConfig, goos string, goarch
 	}
 }
 
-// GenerateUserAgent - Generate a user-agent depending on OS/Arch
 func GenerateUserAgent(goos string, goarch string, userAgent string, baseVer int32, macOsVer string) string {
 	return generateChromeUserAgent(goos, goarch, userAgent, baseVer, macOsVer)
 }
@@ -398,7 +360,7 @@ func generateChromeUserAgent(goos string, goarch string, userAgent string, baseV
 		case "darwin":
 			switch goarch {
 			case "arm64":
-				fallthrough // https://source.chromium.org/chromium/chromium/src/+/master:third_party/blink/renderer/core/frame/navigator_id.cc;l=76
+				fallthrough
 			case "amd64":
 				return fmt.Sprintf("Mozilla/5.0 (Macintosh; Intel Mac OS X %s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s Safari/537.36", MacOSVer(macOsVer), ChromeVer(baseVer))
 			}
@@ -408,11 +370,9 @@ func generateChromeUserAgent(goos string, goarch string, userAgent string, baseV
 		return userAgent
 	}
 
-	// Default is a generic Windows/Chrome
 	return fmt.Sprintf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s Safari/537.36", ChromeVer(baseVer))
 }
 
-// ChromeVer - Generate a random Chrome user-agent
 func ChromeVer(baseVer int32) string {
 	chromeVer := baseVer
 	if chromeVer == 0 {

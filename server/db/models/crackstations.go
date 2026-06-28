@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"math"
@@ -27,22 +10,18 @@ import (
 	"gorm.io/gorm"
 )
 
-// Crackstation - History of crackstation jobs
 type Crackstation struct {
-	// ID = crackstation name
 	ID         uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt  time.Time `gorm:"->;<-:create;"`
 	Tasks      []CrackTask
 	Benchmarks []Benchmark
 }
 
-// BeforeCreate - GORM hook
 func (c *Crackstation) BeforeCreate(tx *gorm.DB) (err error) {
 	c.CreatedAt = time.Now()
 	return nil
 }
 
-// Benchmark - Performance information about the crackstation
 type Benchmark struct {
 	ID             uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt      time.Time `gorm:"->;<-:create;"`
@@ -51,7 +30,6 @@ type Benchmark struct {
 	PerSecondRate  uint64
 }
 
-// BeforeCreate - GORM hook
 func (b *Benchmark) BeforeCreate(tx *gorm.DB) (err error) {
 	b.ID, err = uuid.NewV4()
 	if err != nil {
@@ -61,7 +39,6 @@ func (b *Benchmark) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// CrackFile - Performance information about the crackstation
 type CrackFile struct {
 	ID               uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt        time.Time `gorm:"->;<-:create;"`
@@ -76,7 +53,6 @@ type CrackFile struct {
 	Chunks []CrackFileChunk
 }
 
-// BeforeCreate - GORM hook
 func (c *CrackFile) BeforeCreate(tx *gorm.DB) (err error) {
 	c.ID, err = uuid.NewV4()
 	if err != nil {
@@ -111,14 +87,12 @@ func (c *CrackFile) ToProtobuf() *clientpb.CrackFile {
 	}
 }
 
-// CrackFileChunk - Performance information about the crackstation
 type CrackFileChunk struct {
 	ID          uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CrackFileID uuid.UUID `gorm:"type:uuid;"`
 	N           uint32
 }
 
-// BeforeCreate - GORM hook
 func (c *CrackFileChunk) BeforeCreate(tx *gorm.DB) (err error) {
 	c.ID, err = uuid.NewV4()
 	if err != nil {
@@ -134,9 +108,6 @@ func (c *CrackFileChunk) ToProtobuf() *clientpb.CrackFileChunk {
 	}
 }
 
-// CrackJob - A crack job is a collection of one or more crack tasks, the
-// crack job contains the parent command, whose keyspace may get broken
-// up into multiple crack tasks and distributed to multiple crackstations
 type CrackJob struct {
 	ID           uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt    time.Time `gorm:"->;<-:create;"`
@@ -145,7 +116,7 @@ type CrackJob struct {
 	ResultFileID string
 	Tasks        []CrackTask
 
-	Command CrackCommand // Parent command
+	Command CrackCommand
 }
 
 func (c *CrackJob) Status() clientpb.CrackJobStatus {
@@ -163,7 +134,6 @@ func (c *CrackJob) Status() clientpb.CrackJobStatus {
 	return clientpb.CrackJobStatus_COMPLETED
 }
 
-// BeforeCreate - GORM hook
 func (c *CrackJob) BeforeCreate(tx *gorm.DB) (err error) {
 	if c.ID == uuid.Nil {
 		c.ID, err = uuid.NewV4()
@@ -220,7 +190,6 @@ func (CrackJob) FromProtobuf(c *clientpb.CrackJob) *CrackJob {
 	return job
 }
 
-// CrackTask - An individual chunk of a job sent to a specific crackstation
 type CrackTask struct {
 	ID             uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CrackJobID     uuid.UUID `gorm:"type:uuid;"`
@@ -250,7 +219,6 @@ func (CrackTask) FromProtobuf(c *clientpb.CrackTask) *CrackTask {
 	return task
 }
 
-// BeforeCreate - GORM hook
 func (c *CrackTask) BeforeCreate(tx *gorm.DB) (err error) {
 	c.ID, err = uuid.NewV4()
 	if err != nil {
@@ -266,7 +234,6 @@ type CrackCommand struct {
 	CrackTaskID uuid.UUID `gorm:"type:uuid;"`
 	CrackJobID  uuid.UUID `gorm:"type:uuid;"`
 
-	// FLAGS
 	AttackMode             int32
 	HashType               int32
 	Hashes                 []string `gorm:"type:text"`
@@ -284,7 +251,6 @@ type CrackCommand struct {
 	KeepGuessing           bool
 	SelfTestDisable        bool
 	Loopback               bool
-	// MarkovHcstat2          []byte
 	MarkovDisable   bool
 	MarkovClassic   bool
 	MarkovInverse   bool
@@ -293,8 +259,6 @@ type CrackCommand struct {
 	Session         string
 	Restore         bool
 	RestoreDisable  bool
-	// RestoreFile            []byte
-	// --outfile FILE (28)
 	OutfileFormat          []int32 `gorm:"type:integer[]"`
 	OutfileAutohexDisable  bool
 	OutfileCheckTimer      uint32
@@ -307,21 +271,12 @@ type CrackCommand struct {
 	Remove                 bool
 	RemoveTimer            uint32
 	PotfileDisable         bool
-	// Potfile                []byte
 	EncodingFrom int32
 	EncodingTo   int32
 	DebugMode    uint32
-	// --debug-file FILE (45)
-	// --induction-dir DIR (46)
-	// --outfile-check-dir DIR (47)
 	LogfileDisable        bool
 	HccapxMessagePair     uint32
 	NonceErrorCorrections uint32
-	// KeyboardLayoutMapping []byte
-	// --truecrypt-keyfiles FILE (52)
-	// --veracrypt-keyfiles FILE (53)
-	// --veracrypt-pim-start PIM (54)
-	// --veracrypt-pim-stop PIM (55)
 	Benchmark    bool
 	BenchmarkAll bool
 	SpeedOnly    bool
@@ -332,7 +287,6 @@ type CrackCommand struct {
 	CPUAffinity  []uint32 `gorm:"type:integer[]"`
 	HookThreads  uint32
 	HashInfo     bool
-	// --example-hashes (66)
 	BackendIgnoreCUDA     bool
 	BackendIgnoreHip      bool
 	BackendIgnoreMetal    bool
@@ -354,9 +308,6 @@ type CrackCommand struct {
 	Skip                  uint64
 	Limit                 uint64
 	Keyspace              bool
-	// --rule-left (88)
-	// --rule-right (89)
-	// RulesFile             []byte
 	GenerateRules         uint32
 	GenerateRulesFunMin   uint32
 	GenerateRulesFunMax   uint32
@@ -382,7 +333,6 @@ type CrackCommand struct {
 	BrainSessionWhitelist string
 }
 
-// BeforeCreate - GORM hook
 func (c *CrackCommand) BeforeCreate(tx *gorm.DB) (err error) {
 	c.ID, err = uuid.NewV4()
 	if err != nil {
@@ -397,8 +347,6 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.AttackMode = clientpb.CrackAttackMode(c.AttackMode)
 	cmd.HashType = clientpb.HashType(c.HashType)
 	cmd.Hashes = c.Hashes
-	// --version
-	// --help
 	cmd.Quiet = c.Quiet
 	cmd.HexCharset = c.HexCharset
 	cmd.HexSalt = c.HexSalt
@@ -413,7 +361,6 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.KeepGuessing = c.KeepGuessing
 	cmd.SelfTestDisable = c.SelfTestDisable
 	cmd.Loopback = c.Loopback
-	// cmd.MarkovHcstat2 = c.MarkovHcstat2
 	cmd.MarkovDisable = c.MarkovDisable
 	cmd.MarkovClassic = c.MarkovClassic
 	cmd.MarkovInverse = c.MarkovInverse
@@ -422,8 +369,6 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.Session = c.Session
 	cmd.Restore = c.Restore
 	cmd.RestoreDisable = c.RestoreDisable
-	// cmd.RestoreFile = c.RestoreFile
-	// --outfile FILE (28)
 	cmd.OutfileFormat = []clientpb.CrackOutfileFormat{}
 	for _, f := range c.OutfileFormat {
 		cmd.OutfileFormat = append(cmd.OutfileFormat, clientpb.CrackOutfileFormat(f))
@@ -439,21 +384,12 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.Remove = c.Remove
 	cmd.RemoveTimer = c.RemoveTimer
 	cmd.PotfileDisable = c.PotfileDisable
-	// cmd.Potfile = c.Potfile
 	cmd.EncodingFrom = clientpb.CrackEncoding(c.EncodingFrom)
 	cmd.EncodingTo = clientpb.CrackEncoding(c.EncodingTo)
 	cmd.DebugMode = c.DebugMode
-	// --debug-file FILE (45)
-	// --induction-dir DIR (46)
-	// --outfile-check-dir DIR (47)
 	cmd.LogfileDisable = c.LogfileDisable
 	cmd.HccapxMessagePair = c.HccapxMessagePair
 	cmd.NonceErrorCorrections = c.NonceErrorCorrections
-	// cmd.KeyboardLayoutMapping = c.KeyboardLayoutMapping
-	// --truecrypt-keyfiles FILE (52)
-	// --veracrypt-keyfiles FILE (53)
-	// --veracrypt-pim-start PIM (54)
-	// --veracrypt-pim-stop PIM (55)
 	cmd.Benchmark = c.Benchmark
 	cmd.BenchmarkAll = c.BenchmarkAll
 	cmd.SpeedOnly = c.SpeedOnly
@@ -464,7 +400,6 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.CPUAffinity = c.CPUAffinity
 	cmd.HookThreads = c.HookThreads
 	cmd.HashInfo = c.HashInfo
-	// --example-hashes (66)
 	cmd.BackendIgnoreCUDA = c.BackendIgnoreCUDA
 	cmd.BackendIgnoreHip = c.BackendIgnoreHip
 	cmd.BackendIgnoreMetal = c.BackendIgnoreMetal
@@ -486,9 +421,6 @@ func (c *CrackCommand) ToProtobuf() *clientpb.CrackCommand {
 	cmd.Skip = c.Skip
 	cmd.Limit = c.Limit
 	cmd.Keyspace = c.Keyspace
-	// --rule-left (88)
-	// --rule-right (89)
-	// cmd.RulesFile = c.RulesFile
 	cmd.GenerateRules = c.GenerateRules
 	cmd.GenerateRulesFunMin = c.GenerateRulesFunMin
 	cmd.GenerateRulesFunMax = c.GenerateRulesFunMax
@@ -520,8 +452,6 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.AttackMode = int32(c.AttackMode)
 	cmd.HashType = int32(c.HashType)
 	cmd.Hashes = c.Hashes
-	// --version
-	// --help
 	cmd.Quiet = c.Quiet
 	cmd.HexCharset = c.HexCharset
 	cmd.HexSalt = c.HexSalt
@@ -536,7 +466,6 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.KeepGuessing = c.KeepGuessing
 	cmd.SelfTestDisable = c.SelfTestDisable
 	cmd.Loopback = c.Loopback
-	// cmd.MarkovHcstat2 = c.MarkovHcstat2
 	cmd.MarkovDisable = c.MarkovDisable
 	cmd.MarkovClassic = c.MarkovClassic
 	cmd.MarkovInverse = c.MarkovInverse
@@ -545,8 +474,6 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.Session = c.Session
 	cmd.Restore = c.Restore
 	cmd.RestoreDisable = c.RestoreDisable
-	// cmd.RestoreFile = c.RestoreFile
-	// --outfile FILE (28)
 	cmd.OutfileFormat = []int32{}
 	for _, f := range c.OutfileFormat {
 		cmd.OutfileFormat = append(cmd.OutfileFormat, int32(f))
@@ -562,21 +489,12 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.Remove = c.Remove
 	cmd.RemoveTimer = c.RemoveTimer
 	cmd.PotfileDisable = c.PotfileDisable
-	// cmd.Potfile = c.Potfile
 	cmd.EncodingFrom = int32(c.EncodingFrom)
 	cmd.EncodingTo = int32(c.EncodingTo)
 	cmd.DebugMode = c.DebugMode
-	// --debug-file FILE (45)
-	// --induction-dir DIR (46)
-	// --outfile-check-dir DIR (47)
 	cmd.LogfileDisable = c.LogfileDisable
 	cmd.HccapxMessagePair = c.HccapxMessagePair
 	cmd.NonceErrorCorrections = c.NonceErrorCorrections
-	// cmd.KeyboardLayoutMapping = c.KeyboardLayoutMapping
-	// --truecrypt-keyfiles FILE (52)
-	// --veracrypt-keyfiles FILE (53)
-	// --veracrypt-pim-start PIM (54)
-	// --veracrypt-pim-stop PIM (55)
 	cmd.Benchmark = c.Benchmark
 	cmd.BenchmarkAll = c.BenchmarkAll
 	cmd.SpeedOnly = c.SpeedOnly
@@ -587,7 +505,6 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.CPUAffinity = c.CPUAffinity
 	cmd.HookThreads = c.HookThreads
 	cmd.HashInfo = c.HashInfo
-	// --example-hashes (66)
 	cmd.BackendIgnoreCUDA = c.BackendIgnoreCUDA
 	cmd.BackendIgnoreHip = c.BackendIgnoreHip
 	cmd.BackendIgnoreMetal = c.BackendIgnoreMetal
@@ -609,9 +526,6 @@ func (CrackCommand) FromProtobuf(c *clientpb.CrackCommand) *CrackCommand {
 	cmd.Skip = c.Skip
 	cmd.Limit = c.Limit
 	cmd.Keyspace = c.Keyspace
-	// --rule-left (88)
-	// --rule-right (89)
-	// cmd.RulesFile = c.RulesFile
 	cmd.GenerateRules = c.GenerateRules
 	cmd.GenerateRulesFunMin = c.GenerateRulesFunMin
 	cmd.GenerateRulesFunMax = c.GenerateRulesFunMax

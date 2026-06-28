@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -54,7 +37,6 @@ type UpdateIdentifier struct {
 	Name string
 }
 
-// ArmoryUpdateCmd - Update all installed extensions/aliases
 func ArmoryUpdateCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var selectedUpdates []UpdateIdentifier
 	var err error
@@ -70,19 +52,15 @@ func ArmoryUpdateCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		return
 	}
 
-	// Find PK for the armory name
 	armoryPK := getArmoryPublicKey(armoryName)
 
-	// If the armory with the name is not found, print a warning
 	if cmd.Flags().Changed("armory") && armoryPK == "" {
 		con.PrintWarnf("Could not find a configured armory named %q - searching all configured armories\n\n", armoryName)
 	}
 
-	// Check packages for updates
 	aliasUpdates := checkForAliasUpdates(armoryPK)
 	extUpdates := checkForExtensionUpdates(armoryPK)
 
-	// Display a table of results
 	if len(aliasUpdates) > 0 || len(extUpdates) > 0 {
 		updateKeys := sortUpdateIdentifiers(aliasUpdates, extUpdates)
 		displayAvailableUpdates(con, updateKeys, aliasUpdates, extUpdates)
@@ -112,7 +90,6 @@ func ArmoryUpdateCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 			updatedPackage, err := getPackageForCommand(update.Name, armoryPK, aliasVersionInfo.NewVersion)
 			if err != nil {
 				con.PrintErrorf("Could not get update package for alias %s: %s\n", update.Name, err)
-				// Keep going because other packages might not encounter errors
 				continue
 			}
 			err = installAliasPackage(updatedPackage, false, clientConfig, con)
@@ -152,13 +129,6 @@ func checkForAliasUpdates(armoryPK string) map[string]VersionInformation {
 			continue
 		}
 		for _, latestAlias := range cachedAliases {
-			/*
-				We used to check if the version identifiers were different between the installed version and the
-				version in the armory. This worked when we had one armory, but with multiple potential armories,
-				we have to have some type of versioning. We do not have an official versioning scheme for packages,
-				so we will rely on the author of the package incrementing the version identifier somehow to determine
-				if a package is newer.
-			*/
 			if latestAlias.CommandName == localManifest.CommandName && latestAlias.Version > localManifest.Version {
 				if latestAlias.ArmoryPK == armoryPK || armoryPK == "" {
 					results[localManifest.CommandName] = VersionInformation{
@@ -175,7 +145,6 @@ func checkForAliasUpdates(armoryPK string) map[string]VersionInformation {
 
 func checkForExtensionUpdates(armoryPK string) map[string]VersionInformation {
 	_, cachedExtensions := packageManifestsInCache()
-	// Return a map of extension name to minimum version to install
 	results := make(map[string]VersionInformation)
 	for _, extManifestPath := range assets.GetInstalledExtensionManifests() {
 		data, err := os.ReadFile(extManifestPath)
@@ -187,13 +156,6 @@ func checkForExtensionUpdates(armoryPK string) map[string]VersionInformation {
 			continue
 		}
 		for _, latestExt := range cachedExtensions {
-			/*
-				We used to check if the version identifiers were different between the installed version and the
-				version in the armory. This worked when we had one armory, but with multiple potential armories,
-				we have to have some type of versioning. We do not have an official versioning scheme for packages,
-				so we will rely on the author of the package incrementing the version identifier somehow to determine
-				if a package is newer.
-			*/
 			if latestExt.Name == localManifest.Name && latestExt.Version > localManifest.Version {
 				if latestExt.ArmoryPK == armoryPK || armoryPK == "" {
 					results[localManifest.Name] = VersionInformation{
@@ -210,12 +172,6 @@ func checkForExtensionUpdates(armoryPK string) map[string]VersionInformation {
 }
 
 func sortUpdateIdentifiers(aliasUpdates, extensionUpdates map[string]VersionInformation) []UpdateIdentifier {
-	/*
-		This function helps us keep updates straight when the user chooses from them. Just in case
-		an alias and an extension exist with the same name, we cannot simply combine the two maps.
-
-		We will assume that no two aliases and no two extensions have the same name.
-	*/
 
 	result := []UpdateIdentifier{}
 

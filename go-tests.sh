@@ -1,20 +1,8 @@
 #!/bin/bash
 
-# Phantom Implant Framework
-# Copyright (C) 2019  Bishop Fox
 
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
 
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 set -u
 set -o pipefail
@@ -47,8 +35,6 @@ cleanup() {
 	local status=$?
 	trap - EXIT INT TERM
 
-	# Some long-running tests (notably in server/generate) may still have child
-	# build processes touching files under the temp root when cleanup starts.
 	if command -v pkill >/dev/null 2>&1; then
 		pkill -TERM -P $$ 2>/dev/null || true
 		pkill -TERM -f "$TEST_TMP_ROOT" 2>/dev/null || true
@@ -76,7 +62,7 @@ trap cleanup EXIT INT TERM
 
 export PHANTOM_ROOT_DIR="$TEST_TMP_ROOT/phantom"
 export PHANTOM_CLIENT_DIR="$TEST_TMP_ROOT/phantom-client"
-export PHANTOM_CLIENT_ROOT_DIR="$PHANTOM_CLIENT_DIR" # legacy compatibility
+export PHANTOM_CLIENT_ROOT_DIR="$PHANTOM_CLIENT_DIR"
 export HOME="$TEST_TMP_ROOT/home"
 export XDG_CONFIG_HOME="$TEST_TMP_ROOT/xdg-config"
 export XDG_CACHE_HOME="$TEST_TMP_ROOT/xdg-cache"
@@ -174,7 +160,6 @@ for test_dir in "${TEST_DIRS[@]}"; do
 	pkg="./$test_dir"
 	case "$pkg" in
 	./server/c2 | ./server/generate)
-		# handled separately below
 		;;
 	./client/*)
 		CLIENT_TEST_PKGS+=("$pkg")
@@ -188,7 +173,6 @@ for test_dir in "${TEST_DIRS[@]}"; do
 	esac
 done
 
-## Client
 for pkg in "${CLIENT_TEST_PKGS[@]}"; do
 	if should_skip_package "$pkg" "client,$TAGS"; then
 		continue
@@ -196,7 +180,6 @@ for pkg in "${CLIENT_TEST_PKGS[@]}"; do
 	run_test_cmd "$pkg" go test -tags="client,$TAGS" "$pkg" || exit 1
 done
 
-## Implant
 for pkg in "${IMPLANT_TEST_PKGS[@]}"; do
 	if should_skip_package "$pkg"; then
 		continue
@@ -204,7 +187,6 @@ for pkg in "${IMPLANT_TEST_PKGS[@]}"; do
 	run_test_cmd "$pkg" go test "$pkg" || exit 1
 done
 
-## Server + Util
 for pkg in "${SERVER_UTIL_TEST_PKGS[@]}"; do
 	if should_skip_package "$pkg" "server,$TAGS"; then
 		continue
@@ -222,7 +204,6 @@ for pkg in "${SERVER_UTIL_TEST_PKGS[@]}"; do
 	esac
 done
 
-## Server c2 (unit + e2e)
 run_test_cmd "./server/c2" go test -tags="server,$TAGS" ./server/c2 || exit 1
 if [ "$UNIT_ONLY" -eq 1 ]; then
 	echo
@@ -232,11 +213,8 @@ else
 	run_test_cmd "./server/c2 (e2e dns)" go test -tags="server,$TAGS,phantom_e2e" ./server/c2 -run 'TestDNS_' -count=1 || exit 1
 fi
 
-## Server generate
 if [ "$SKIP_GENERATE" -eq 0 ]; then
 	export GOPROXY=off
-	# Generate tests are memory intensive (garble/c-shared cross-builds). Keep
-	# parallelism conservative by default to avoid OOM kills on smaller systems.
 	GENERATE_GOMAXPROCS="${PHANTOM_GENERATE_GOMAXPROCS:-2}"
 	GENERATE_GO_P="${PHANTOM_GENERATE_GO_P:-1}"
 	GENERATE_TEST_PARALLEL="${PHANTOM_GENERATE_TEST_PARALLEL:-1}"

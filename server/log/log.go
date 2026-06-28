@@ -1,22 +1,5 @@
 package log
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -35,13 +18,10 @@ const (
 )
 
 var (
-	// RootLoggerName - Root logger name, contains all log data
 	RootLoggerName = "root"
-	// RootLogger - Root Logger
 	RootLogger = rootLogger()
 )
 
-// NamedLogger - Returns a logger wrapped with pkg/stream fields
 func NamedLogger(pkg, stream string) *logrus.Entry {
 	return RootLogger.WithFields(logrus.Fields{
 		"pkg":    pkg,
@@ -49,7 +29,6 @@ func NamedLogger(pkg, stream string) *logrus.Entry {
 	})
 }
 
-// GetRootAppDir - Get the Phantom app dir, default is: ~/.phantom/
 func GetRootAppDir() string {
 
 	value := os.Getenv(envVarName)
@@ -71,7 +50,6 @@ func GetRootAppDir() string {
 	return dir
 }
 
-// GetLogDir - Return the log dir
 func GetLogDir() string {
 	rootDir := GetRootAppDir()
 	if _, err := os.Stat(rootDir); os.IsNotExist(err) {
@@ -90,7 +68,6 @@ func GetLogDir() string {
 	return logDir
 }
 
-// RootLogger - Returns the root logger
 func rootLogger() *logrus.Logger {
 	rootLogger := logrus.New()
 	rootLogger.Formatter = &logrus.JSONFormatter{}
@@ -106,7 +83,6 @@ func rootLogger() *logrus.Logger {
 	return rootLogger
 }
 
-// RootLogger - Returns the root logger
 func txtLogger() *logrus.Logger {
 	txtLogger := logrus.New()
 	txtLogger.Formatter = &logrus.TextFormatter{
@@ -123,13 +99,11 @@ func txtLogger() *logrus.Logger {
 	return txtLogger
 }
 
-// TxtHook - Hook in a textual version of the logs
 type TxtHook struct {
 	Name   string
 	logger *logrus.Logger
 }
 
-// NewTxtHook - returns a new txt hook
 func NewTxtHook(name string) *TxtHook {
 	hook := &TxtHook{
 		Name:   name,
@@ -138,13 +112,11 @@ func NewTxtHook(name string) *TxtHook {
 	return hook
 }
 
-// Fire - Implements the fire method of the Logrus hook
 func (hook *TxtHook) Fire(entry *logrus.Entry) error {
 	if hook.logger == nil {
 		return errors.New("no txt logger")
 	}
 
-	// Determine the caller (filename/line number)
 	srcFile := "<no caller>"
 	if entry.HasCaller() {
 		phantomIndex := strings.Index(entry.Caller.File, "phantom")
@@ -172,12 +144,10 @@ func (hook *TxtHook) Fire(entry *logrus.Entry) error {
 	return nil
 }
 
-// Levels - Hook all levels
 func (hook *TxtHook) Levels() []logrus.Level {
 	return logrus.AllLevels
 }
 
-// RootLogger - Returns the root logger
 func stdoutLogger() *logrus.Logger {
 	txtLogger := logrus.New()
 	txtLogger.Formatter = &logrus.TextFormatter{
@@ -189,13 +159,11 @@ func stdoutLogger() *logrus.Logger {
 	return txtLogger
 }
 
-// TxtHook - Hook in a textual version of the logs
 type StdoutHook struct {
 	Name   string
 	logger *logrus.Logger
 }
 
-// NewTxtHook - returns a new txt hook
 func NewStdoutHook(name string) *StdoutHook {
 	hook := &StdoutHook{
 		Name:   name,
@@ -204,13 +172,11 @@ func NewStdoutHook(name string) *StdoutHook {
 	return hook
 }
 
-// Fire - Implements the fire method of the Logrus hook
 func (hook *StdoutHook) Fire(entry *logrus.Entry) error {
 	if hook.logger == nil {
 		return errors.New("no txt logger")
 	}
 
-	// Determine the caller (filename/line number)
 	srcFile := "<no caller>"
 	if entry.HasCaller() {
 		phantomIndex := strings.Index(entry.Caller.File, "phantom")
@@ -238,12 +204,10 @@ func (hook *StdoutHook) Fire(entry *logrus.Entry) error {
 	return nil
 }
 
-// Levels - Hook all levels
 func (hook *StdoutHook) Levels() []logrus.Level {
 	return logrus.AllLevels
 }
 
-// LevelFrom - returns level from int
 func LevelFrom(level int) logrus.Level {
 	switch level {
 	case 0:

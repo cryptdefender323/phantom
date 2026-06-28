@@ -1,22 +1,5 @@
 package cli
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -37,15 +20,12 @@ func implantCmd(con *console.PhantomClient) *cobra.Command {
 	cmd := makeCommands()
 	cmd.Use = constants.ImplantMenu
 
-	// Flags
 	implantFlags := pflag.NewFlagSet(constants.ImplantMenu, pflag.ContinueOnError)
 	implantFlags.StringP("use", "s", "", "interact with a session")
 	cmd.Flags().AddFlagSet(implantFlags)
 
-	// Pre-runners (console setup, connection, etc)
 	cmd.PersistentPreRunE, cmd.PersistentPostRunE = makeRunners(cmd, con)
 
-	// Completions
 	makeCompleters(cmd, con)
 
 	return cmd
@@ -54,12 +34,9 @@ func implantCmd(con *console.PhantomClient) *cobra.Command {
 func makeRunners(implantCmd *cobra.Command, con *console.PhantomClient) (pre, post func(cmd *cobra.Command, args []string) error) {
 	startConsole, closeConsole := consoleRunnerCmd(con, false)
 
-	// The pre-run function connects to the server and sets up a "fake" console,
-	// so we can have access to active sessions/beacons, and other stuff needed.
 	pre = func(_ *cobra.Command, args []string) error {
 		startConsole(implantCmd, args)
 
-		// Set the active target.
 		target, _ := implantCmd.Flags().GetString("use")
 		if target == "" {
 			return errors.New("no target implant to run command on")
@@ -83,7 +60,6 @@ func makeCompleters(cmd *cobra.Command, con *console.PhantomClient) {
 		cmd.PersistentPreRunE(cmd, args)
 	})
 
-	// Bind completers to flags (wrap them to use the same pre-runners)
 	command.BindFlagCompletions(cmd, func(comp *carapace.ActionMap) {
 		(*comp)["use"] = carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 			cmd.PersistentPreRunE(cmd, c.Args)

@@ -1,22 +1,5 @@
 package wireguard
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -29,7 +12,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// WGPortFwdRmCmd - Remove a WireGuard port forward.
 func WGPortFwdRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {
@@ -65,7 +47,6 @@ func WGPortFwdRmCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 	}
 }
 
-// PortfwdIDCompleter completes IDs of WireGuard remote portforwarders.
 func PortfwdIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		results := make([]string, 0)

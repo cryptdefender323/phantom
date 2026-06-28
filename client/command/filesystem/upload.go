@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"archive/tar"
@@ -40,75 +23,43 @@ import (
 )
 
 func determineDirPathFilter(targetPath string) (string, string) {
-	// The filter
 	filter := ""
 
-	// The path the filter applies to
 	path := ""
 
-	/*
-		Check to see if the remote path is a filter or contains a filter.
-		If the path passes the test to be a filter, then it is a filter
-		because paths are not valid filters.
-	*/
 	if targetPath != "." {
 
-		// Check if the path contains a filter
-		// Test on a standardized version of the path (change any \ to /)
 		testPath := strings.Replace(targetPath, "\\", "/", -1)
-		/*
-			Cannot use the path or filepath libraries because the OS
-			of the client does not necessarily match the OS of the
-			implant
-		*/
 		lastSeparatorOccurrence := strings.LastIndex(testPath, "/")
 
 		if lastSeparatorOccurrence == -1 {
-			// Then this is only a filter
 			filter = targetPath
 			path = "."
 		} else {
-			// Then we need to test for a filter on the end of the string
 
-			// The indices should be the same because we did not change the length of the string
 			path = targetPath[:lastSeparatorOccurrence+1]
 			filter = targetPath[lastSeparatorOccurrence+1:]
 		}
 	} else {
 		path = targetPath
-		// filter remains blank
 	}
 
 	return path, filter
 }
 
 func standarizeArchiveFileName(path string, uploadPathSpecified string) string {
-	// Change all backslashes to forward slashes
 	var standardFilePath string = strings.ReplaceAll(path, "\\", "/")
 	var standardUploadPath string = strings.ReplaceAll(uploadPathSpecified, "\\", "/")
 
-	/*
-		Remove the volume / root from the directory
-		path. This makes it so that files on the
-		system where the archive is extracted to
-		will not be clobbered.
-
-		Tried with filepath.VolumeName, but that function
-		does not work reliably with Windows paths
-	*/
 	if strings.HasPrefix(standardFilePath, "//") {
-		// If this a UNC path, filepath.Rel is not going to work
 		return standardFilePath[2:]
 	} else {
 		beginningOfUploadPath, _, _ := strings.Cut(standardUploadPath, "/")
 		if index := strings.Index(standardFilePath, beginningOfUploadPath); index != -1 {
-			// Add a / in front to make the specified upload path the root
 			standardFilePath = "/" + standardFilePath[index:]
 		}
-		// Calculate a path relative to the root
 		pathParts := strings.SplitN(standardFilePath, "/", 2)
 		if len(pathParts) < 2 {
-			// Then something is wrong with this path
 			return standardFilePath
 		}
 
@@ -116,16 +67,8 @@ func standarizeArchiveFileName(path string, uploadPathSpecified string) string {
 		fileRelPath := pathParts[1]
 
 		if basePath == "" {
-			// If base path is blank, that means it started with / and / is the root
 			return fileRelPath
 		} else {
-			/*
-				Then this is almost certainly Windows, and we will set the archive up
-				so that it preserves the path but without the colon.
-				Something like:
-				c/windows/system32/file.whatever
-				Colons are not legal in Windows filenames, so let's get rid of them.
-			*/
 			basePath = strings.ReplaceAll(basePath, ":", "")
 			basePath = strings.ToLower(basePath)
 			return basePath + "/" + fileRelPath
@@ -140,15 +83,6 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 	var buffer bytes.Buffer
 	tarWriter := tar.NewWriter(&buffer)
 
-	/*
-		Build the list of files to include in the archive.
-
-		Walking the directory can take a long time and do a lot of unnecessary work
-		if we do not need to recurse through subdirectories.
-
-		If we are not recursing, then read the directory without worrying about
-		subdirectories.
-	*/
 	if !recurse {
 		testPath := strings.ReplaceAll(sourcePath, "\\", "/")
 		directory, err := os.Open(sourcePath)
@@ -176,11 +110,9 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 		filepath.WalkDir(sourcePath, func(file string, d os.DirEntry, err error) error {
 			filePath := strings.ReplaceAll(file, "\\", "/")
 			if sourceFilter != "" {
-				// Normalize paths
 				testPath := strings.ReplaceAll(filepath.Dir(file), "\\", "/") + "/"
 				match, matchErr := matcher.Match(testPath+sourceFilter, filePath)
 				if !match || matchErr != nil {
-					// If there is an error, it is because the filter is bad, so it is not a match
 					return nil
 				}
 				matchingFiles = append(matchingFiles, file)
@@ -196,7 +128,6 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 	for _, file := range matchingFiles {
 		fi, err := os.Stat(file)
 		if err != nil {
-			// Cannot get info on the file, so skip it
 			unreadableFiles += 1
 			continue
 		}
@@ -207,7 +138,6 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 			fileName = fi.Name()
 		}
 
-		// If the file is a SymLink replace fileInfo and path with the symlink destination.
 		if fi.Mode()&os.ModeSymlink == os.ModeSymlink {
 			file, err = filepath.EvalSymlinks(file)
 			if err != nil {
@@ -227,13 +157,10 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 			unreadableFiles += 1
 			continue
 		}
-		// Keep the symlink file path for the header name.
 		header.Name = filepath.ToSlash(fileName)
-		// Check that we can open the file before we try to write it to the archive
 		if !fi.IsDir() {
 			data, err := os.Open(file)
 			if err != nil {
-				// Skip this file and do not write it to the archive.
 				unreadableFiles += 1
 				continue
 			}
@@ -263,7 +190,6 @@ func tarDirectory(sourcePath string, pathAsSpecified string, sourceFilter string
 	return buffer.Bytes(), readFiles, unreadableFiles, nil
 }
 
-// UploadCmd - Upload a file to the remote system
 func UploadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	readFiles := 0
 	unreadableFiles := 0
@@ -302,7 +228,6 @@ func UploadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 
 	dst := remotePath
 
-	// Get information on the source - is it a directory?
 	srcPath, srcFilter := determineDirPathFilter(src)
 	sourceInfomation, err := os.Stat(src)
 
@@ -316,7 +241,6 @@ func UploadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			// Check to see if src ends with a filter
 			sourceInfomation, err = os.Stat(srcPath)
 			if errors.Is(err, fs.ErrNotExist) {
 				con.PrintErrorf("The source %s does not exist.\n", src)
@@ -332,14 +256,12 @@ func UploadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 		}
 	}
 
-	// If we still do not have information about the source at this point, bail.
 	if sourceInfomation == nil {
 		con.PrintErrorf("Could not get information about the upload source %s\n", src)
 		return
 	}
 
 	if sourceInfomation.IsDir() {
-		// tar the directory and send it over
 		uploadData, readFiles, unreadableFiles, err = tarDirectory(srcPath, localPath, srcFilter, recurse, preserve)
 		if err != nil {
 			con.PrintErrorf("%s\n", err)
@@ -421,7 +343,6 @@ func UploadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintUpload - Print the result of the upload command.
 func PrintUpload(upload *phantompb.Upload, con *console.PhantomClient) {
 	if upload.Response != nil && upload.Response.Err != "" {
 		con.PrintErrorf("%s\n", upload.Response.Err)

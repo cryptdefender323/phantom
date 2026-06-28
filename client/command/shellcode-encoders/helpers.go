@@ -49,7 +49,6 @@ func fetchShellcodeEncoderMap(con *console.PhantomClient) (*clientpb.ShellcodeEn
 	return con.Rpc.ShellcodeEncoderMap(grpcCtx, &commonpb.Empty{})
 }
 
-// ShellcodeEncoderNameCompleter returns available encoder names with supported arches.
 func ShellcodeEncoderNameCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		encoderMap, err := fetchShellcodeEncoderMap(con)
@@ -85,7 +84,6 @@ func ShellcodeEncoderNameCompleter(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// ShellcodeEncoderArchCompleter returns available architectures.
 func ShellcodeEncoderArchCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		encoderMap, err := fetchShellcodeEncoderMap(con)

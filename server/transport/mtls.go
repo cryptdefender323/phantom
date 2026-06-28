@@ -1,22 +1,5 @@
 package transport
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/tls"
@@ -41,7 +24,6 @@ const (
 	mb = kb * 1024
 	gb = mb * 1024
 
-	// ServerMaxMessageSize - Server-side max GRPC message size
 	ServerMaxMessageSize = 2 * gb
 )
 
@@ -49,7 +31,6 @@ var (
 	mtlsLog = log.NamedLogger("transport", "mtls")
 )
 
-// StartMtlsClientListener - Start a mutual TLS listener
 func StartMtlsClientListener(host string, port uint16) (*grpc.Server, net.Listener, error) {
 	mtlsLog.Infof("Starting gRPC/mtls  listener on %s:%d", host, port)
 	ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, port))
@@ -66,9 +47,6 @@ func StartMtlsClientListener(host string, port uint16) (*grpc.Server, net.Listen
 	return grpcServer, ln, nil
 }
 
-// StartMtlsClientServer serves the authenticated multiplayer gRPC server on an
-// existing listener. This is primarily useful for tests that need the full mTLS
-// + auth stack without opening a real TCP socket.
 func StartMtlsClientServer(ln net.Listener) (*grpc.Server, error) {
 	if ln == nil {
 		return nil, errors.New("listener is required")
@@ -110,15 +88,11 @@ func isExpectedGRPCServerExit(err error) bool {
 		return true
 	}
 
-	// The gVisor-backed listener used by the WireGuard multiplayer transport can
-	// surface this accept error during normal shutdown on Windows.
 	errString := err.Error()
 	return strings.Contains(errString, "use of closed network connection") ||
 		strings.Contains(errString, "endpoint is in invalid state")
 }
 
-// getOperatorServerTLSConfig - Generate the TLS configuration, we do now allow the end user
-// to specify any TLS parameters, we choose sensible defaults instead
 func getOperatorServerTLSConfig(host string) *tls.Config {
 	caCertPtr, _, err := certs.GetCertificateAuthority(certs.OperatorCA)
 	if err != nil {

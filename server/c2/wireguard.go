@@ -1,22 +1,5 @@
 package c2
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -48,7 +31,7 @@ import (
 
 var (
 	wgLog = log.NamedLogger("c2", "wg")
-	tunIP = certs.C2WireGuardServerIP // Don't let user configure this for now
+	tunIP = certs.C2WireGuardServerIP
 )
 
 const (
@@ -59,16 +42,12 @@ var (
 	wgYamuxPrefaceBytes = []byte(wgYamuxPreface)
 )
 
-// StartWGListener - First creates an inet.af network stack.
-// then creates a Wireguard device/interface and applies configuration.
-// Go routines are spun up to handle key exchange connections, as well
-// as c2 comms connections.
 func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uint16) (net.Listener, *device.Device, *bytes.Buffer, error) {
 	wgLog.Infof("Starting Wireguard listener on port: %d", port)
 
 	tun, tNet, err := netstack.CreateNetTUN(
 		[]netip.Addr{netip.MustParseAddr(tunIP)},
-		[]netip.Addr{netip.MustParseAddr("127.0.0.1")}, // We don't use DNS in the WG listener. Yet.
+		[]netip.Addr{netip.MustParseAddr("127.0.0.1")},
 		1420,
 	)
 	if err != nil {
@@ -82,7 +61,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 		return nil, nil, nil, err
 	}
 
-	// Allow netstack to listen on the ports we need
 	if err := tNet.AllowTCPPort(tunIPAddr, netstackPort); err != nil {
 		wgLog.Errorf("AllowTCPPort failed for netstackPort: %v", err)
 		return nil, nil, nil, err
@@ -93,7 +71,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 		return nil, nil, nil, err
 	}
 
-	// Get existing server wg keys
 	privateKey, _, err := certs.GetWGServerKeys()
 
 	if err != nil {
@@ -104,10 +81,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 		}
 	}
 
-	// This is currently set to silence all logs from the wg device
-	// Set this to device.LogLevelVerbose when debugging for verbose logs
-	// We should probably set this to LogLevelError and figure out how to
-	// redirect the logs from stdout
 	dev := device.NewDevice(tun, conn.NewDefaultBind(), device.NewLogger(device.LogLevelSilent, "[c2/wg] "))
 
 	wgConf := bytes.NewBuffer(nil)
@@ -135,7 +108,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 		fmt.Fprintf(wgConf, "allowed_ip=%s/32\n", tunPeerIP)
 	}
 
-	// Set wg device config
 	if err := dev.IpcSetOperation(bufio.NewReader(wgConf)); err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to apply wireguard interface config (%d valid peer entries): %w", validPeerCount, err)
 	}
@@ -146,7 +118,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 		return nil, nil, nil, err
 	}
 
-	// Open up key exchange TCP socket
 	keyExchangeListener, err := tNet.ListenTCP(&net.TCPAddr{IP: net.ParseIP(tunIP), Port: int(keyExchangeListenPort)})
 	if err != nil {
 		wgLog.Errorf("Failed to setup up wg key exchange listener: %v", err)
@@ -155,7 +126,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 	wgLog.Printf("Successfully setup up wg key exchange listener")
 	go acceptKeyExchangeConnection(keyExchangeListener)
 
-	// Open up c2 commincation listener TCP socket
 	listener, err := tNet.ListenTCP(&net.TCPAddr{IP: net.ParseIP(tunIP), Port: int(netstackPort)})
 	if err != nil {
 		wgLog.Errorf("Failed to setup up wg phantom listener: %v", err)
@@ -166,7 +136,6 @@ func StartWGListener(port uint16, netstackPort uint16, keyExchangeListenPort uin
 	return listener, dev, wgConf, nil
 }
 
-// acceptKeyExchangeConnection - accept connections to key exchange socket
 func acceptKeyExchangeConnection(ln net.Listener) {
 	defer recoverAndLogPanic(wgLog.Errorf, "wireguard acceptKeyExchangeConnection")
 
@@ -186,9 +155,6 @@ func acceptKeyExchangeConnection(ln net.Listener) {
 	}
 }
 
-// handleKeyExchangeConnection - Retrieve current wg server pub key.
-// Generate new implant wg keys. Generate new unique IP for implant.
-// Write all retrieved data to socket connection.
 func handleKeyExchangeConnection(conn net.Conn) {
 	defer recoverAndLogPanic(wgLog.Errorf, "wireguard handleKeyExchangeConnection")
 
@@ -387,9 +353,6 @@ func handleWGPhantomConnectionYamux(conn net.Conn, implantConn *core.ImplantConn
 	<-done
 }
 
-// socketWGWriteEnvelope - Writes a message to the wireguard socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
 func socketWGWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) error {
 	data, err := proto.Marshal(envelope)
 	if err != nil {
@@ -397,8 +360,6 @@ func socketWGWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) er
 		return err
 	}
 
-	// Prepend a fixed-length raw minisign signature (binary) so the implant can
-	// verify messages independent of the WireGuard layer.
 	rawSig := minisign.SignRawBuf(*serverCrypto.MinisignServerPrivateKey(), data)
 	if _, err := connection.Write(rawSig[:]); err != nil {
 		return err
@@ -418,13 +379,10 @@ func socketWGWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) er
 	return nil
 }
 
-// socketWGReadEnvelope - Reads a message from the wireguard connection using length prefix framing
-// returns messageType, message, and error
 func socketWGReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 	rawSigBuf := make([]byte, minisign.RawSigSize)
 
-	// Read the first four bytes to determine data length
-	dataLengthBuf := make([]byte, 4) // Size of uint32
+	dataLengthBuf := make([]byte, 4)
 
 	n, err := io.ReadFull(connection, rawSigBuf)
 	if err != nil || n != len(rawSigBuf) {
@@ -441,9 +399,7 @@ func socketWGReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
 
 	if dataLength <= 0 || ServerMaxMessageSize < dataLength {
-		// {{if .Config.Debug}}
 		wgLog.Errorf("[wireguard] read error: %s\n", err)
-		// {{end}}
 		return nil, errors.New("[wireguard] zero data length")
 	}
 
@@ -468,7 +424,6 @@ func socketWGReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 		return nil, errors.New("[wireguard] invalid signature")
 	}
 
-	// Unmarshal the protobuf envelope
 	envelope := &phantompb.Envelope{}
 	err = proto.Unmarshal(dataBuf, envelope)
 	if err != nil {

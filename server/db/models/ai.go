@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"time"
@@ -26,7 +9,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// AIConversation - A server-side AI conversation thread.
 type AIConversation struct {
 	ID                           uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt                    time.Time `gorm:"->;<-:create;"`
@@ -51,7 +33,6 @@ type AIConversation struct {
 	Messages []AIConversationMessage `gorm:"foreignKey:ConversationID;constraint:OnDelete:CASCADE;"`
 }
 
-// BeforeCreate - GORM hook.
 func (a *AIConversation) BeforeCreate(tx *gorm.DB) (err error) {
 	a.ID, err = uuid.NewV4()
 	if err != nil {
@@ -63,7 +44,6 @@ func (a *AIConversation) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ToProtobuf - Convert to protobuf.
 func (a *AIConversation) ToProtobuf() *clientpb.AIConversation {
 	messages := make([]*clientpb.AIConversationMessage, 0, len(a.Messages))
 	for _, message := range a.Messages {
@@ -96,7 +76,6 @@ func (a *AIConversation) ToProtobuf() *clientpb.AIConversation {
 	}
 }
 
-// AIConversationFromProtobuf - Convert a protobuf conversation to a model.
 func AIConversationFromProtobuf(pbConversation *clientpb.AIConversation) *AIConversation {
 	if pbConversation == nil {
 		return &AIConversation{}
@@ -138,7 +117,6 @@ func aiContextWindowUsageToProtobuf(inputTokens, outputTokens, totalTokens, wind
 	}
 }
 
-// AIConversationMessage - A single message stored within a conversation.
 type AIConversationMessage struct {
 	ID                uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	ConversationID    uuid.UUID `gorm:"type:uuid;index"`
@@ -165,7 +143,6 @@ type AIConversationMessage struct {
 	IncludeInContext  *bool
 }
 
-// BeforeCreate - GORM hook.
 func (a *AIConversationMessage) BeforeCreate(tx *gorm.DB) (err error) {
 	a.ID, err = uuid.NewV4()
 	if err != nil {
@@ -177,7 +154,6 @@ func (a *AIConversationMessage) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ToProtobuf - Convert to protobuf.
 func (a *AIConversationMessage) ToProtobuf() *clientpb.AIConversationMessage {
 	return &clientpb.AIConversationMessage{
 		ID:                a.ID.String(),
@@ -206,7 +182,6 @@ func (a *AIConversationMessage) ToProtobuf() *clientpb.AIConversationMessage {
 	}
 }
 
-// AIConversationMessageFromProtobuf - Convert a protobuf message to a model.
 func AIConversationMessageFromProtobuf(pbMessage *clientpb.AIConversationMessage) *AIConversationMessage {
 	if pbMessage == nil {
 		return &AIConversationMessage{}

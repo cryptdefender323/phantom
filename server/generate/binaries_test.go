@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -63,7 +46,6 @@ func cleanupGeneratedArtifacts(t *testing.T, outputPath string) {
 
 func TestPhantomExecutableWindows(t *testing.T) {
 
-	// Wireguard C2
 	wireguardExe(t, "windows", "amd64", false, false)
 	wireguardExe(t, "windows", "arm64", false, false)
 	wireguardExe(t, "windows", "386", false, false)
@@ -71,7 +53,6 @@ func TestPhantomExecutableWindows(t *testing.T) {
 	wireguardExe(t, "windows", "arm64", false, true)
 	wireguardExe(t, "windows", "386", false, true)
 
-	// Wireguard beacon
 	wireguardExe(t, "windows", "amd64", true, false)
 	wireguardExe(t, "windows", "arm64", true, false)
 	wireguardExe(t, "windows", "386", true, false)
@@ -79,40 +60,31 @@ func TestPhantomExecutableWindows(t *testing.T) {
 	wireguardExe(t, "windows", "arm64", true, true)
 	wireguardExe(t, "windows", "386", true, true)
 
-	// mTLS C2
 	mtlsExe(t, "windows", "amd64", false, false)
 	mtlsExe(t, "windows", "386", false, false)
 	mtlsExe(t, "windows", "amd64", false, true)
 	mtlsExe(t, "windows", "386", false, true)
-	// mTLS Beacon
 	mtlsExe(t, "windows", "amd64", true, false)
 	mtlsExe(t, "windows", "386", true, false)
 	mtlsExe(t, "windows", "amd64", true, true)
 	mtlsExe(t, "windows", "386", true, true)
 
-	// DNS C2
 	dnsExe(t, "windows", "amd64", false, false)
 	dnsExe(t, "windows", "amd64", false, true)
-	// DNS Beacon
 	dnsExe(t, "windows", "amd64", true, false)
 	dnsExe(t, "windows", "amd64", true, true)
 
-	// HTTP C2
 	httpExe(t, "windows", "amd64", false, false)
 	httpExe(t, "windows", "amd64", false, true)
-	// HTTP Beacon
 	httpExe(t, "windows", "amd64", true, false)
 	httpExe(t, "windows", "amd64", true, true)
 
-	// PIVOT TCP C2
 	tcpPivotExe(t, "windows", "amd64", false)
 	tcpPivotExe(t, "windows", "amd64", true)
 
-	// Named Pipe C2
 	namedPipeExe(t, "windows", "amd64", false)
 	namedPipeExe(t, "windows", "amd64", true)
 
-	// Multiple C2s
 	multiExe(t, "windows", "amd64", false, true)
 	multiExe(t, "windows", "amd64", false, false)
 	multiExe(t, "windows", "arm64", false, true)
@@ -120,7 +92,6 @@ func TestPhantomExecutableWindows(t *testing.T) {
 	multiExe(t, "windows", "386", false, false)
 	multiExe(t, "windows", "386", false, false)
 
-	// Multiple Beacons
 	multiExe(t, "windows", "amd64", true, true)
 	multiExe(t, "windows", "amd64", true, false)
 	multiExe(t, "windows", "arm64", true, true)
@@ -128,41 +99,34 @@ func TestPhantomExecutableWindows(t *testing.T) {
 	multiExe(t, "windows", "386", true, false)
 	multiExe(t, "windows", "386", true, false)
 
-	// Service
 	multiWindowsService(t, "windows", "amd64", false, true)
 	multiWindowsService(t, "windows", "amd64", false, false)
 }
 
 func TestPhantomSharedLibWindows(t *testing.T) {
-	// amd64
 	multiLibrary(t, "windows", "amd64", true)
 	multiLibrary(t, "windows", "amd64", false)
 
-	// arm64
 	multiLibrary(t, "windows", "arm64", true)
 	multiLibrary(t, "windows", "arm64", false)
 
-	// 386
 	multiLibrary(t, "windows", "386", true)
 	multiLibrary(t, "windows", "386", false)
 }
 
 func TestPhantomExecutableLinux(t *testing.T) {
-	// amd64
 	multiExe(t, "linux", "amd64", false, true)
 	multiExe(t, "linux", "amd64", false, false)
 	multiExe(t, "linux", "amd64", true, true)
 	multiExe(t, "linux", "amd64", true, false)
 	tcpPivotExe(t, "linux", "amd64", false)
 
-	// arm64
 	multiExe(t, "linux", "arm64", false, true)
 	multiExe(t, "linux", "arm64", false, false)
 	multiExe(t, "linux", "arm64", true, true)
 	multiExe(t, "linux", "arm64", true, false)
 	tcpPivotExe(t, "linux", "arm64", false)
 
-	// 386
 	multiExe(t, "linux", "386", false, true)
 	multiExe(t, "linux", "386", false, false)
 	multiExe(t, "linux", "386", true, true)
@@ -171,28 +135,23 @@ func TestPhantomExecutableLinux(t *testing.T) {
 }
 
 func TestPhantomSharedLibraryLinux(t *testing.T) {
-	// amd64
 	multiLibrary(t, "linux", "amd64", true)
 	multiLibrary(t, "linux", "amd64", false)
 
-	// arm64
 	multiLibrary(t, "linux", "arm64", true)
 	multiLibrary(t, "linux", "arm64", false)
 
-	// 386
 	multiLibrary(t, "linux", "386", true)
 	multiLibrary(t, "linux", "386", false)
 }
 
 func TestPhantomExecutableDarwin(t *testing.T) {
-	// amd64
 	multiExe(t, "darwin", "amd64", false, true)
 	multiExe(t, "darwin", "amd64", false, false)
 	multiExe(t, "darwin", "amd64", true, true)
 	multiExe(t, "darwin", "amd64", true, false)
 	tcpPivotExe(t, "darwin", "amd64", false)
 
-	// arm64
 	multiExe(t, "darwin", "arm64", false, true)
 	multiExe(t, "darwin", "arm64", false, false)
 	multiExe(t, "darwin", "arm64", true, true)
@@ -212,7 +171,6 @@ func TestPhantomDefaultBuild(t *testing.T) {
 }
 
 func TestSymbolObfuscation(t *testing.T) {
-	// Supported platforms
 	symbolObfuscation(t, "windows", "amd64")
 	symbolObfuscation(t, "windows", "arm64")
 	symbolObfuscation(t, "linux", "amd64")
@@ -221,19 +179,16 @@ func TestSymbolObfuscation(t *testing.T) {
 	symbolObfuscation(t, "darwin", "amd64")
 	symbolObfuscation(t, "darwin", "arm64")
 
-	// Test an "unsupported" platform
 	symbolObfuscation(t, "freebsd", "amd64")
 }
 
 func TestTrafficEncoders(t *testing.T) {
-	// Supported platforms
 	trafficEncodersExecutable(t, "windows", "amd64")
 	trafficEncodersExecutable(t, "linux", "amd64")
 	trafficEncodersExecutable(t, "linux", "386")
 	trafficEncodersExecutable(t, "darwin", "amd64")
 	trafficEncodersExecutable(t, "darwin", "arm64")
 
-	// Test an "unsupported" platform
 	trafficEncodersExecutable(t, "freebsd", "amd64")
 }
 
@@ -422,7 +377,6 @@ func multiWindowsService(t *testing.T, goos string, goarch string, beacon bool, 
 	cleanupGeneratedArtifacts(t, binPath)
 }
 
-// Pivots do not support beacon mode
 func tcpPivotExe(t *testing.T, goos string, goarch string, debug bool) {
 	t.Logf("[tcppivot] EXE %s/%s - debug: %v", goos, goarch, debug)
 	name := fmt.Sprintf("tcpPivot_test%d", nonce)

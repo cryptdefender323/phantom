@@ -1,22 +1,5 @@
 package db
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -34,7 +17,6 @@ var (
 	clientLog = log.NamedLogger("db", "client")
 )
 
-// newDBClient - Initialize the db client
 func newDBClient() *gorm.DB {
 	dbConfig := configs.GetDatabaseConfig()
 
@@ -50,7 +32,6 @@ func newDBClient() *gorm.DB {
 		panic(fmt.Sprintf("Unknown DB Dialect: '%s'", dbConfig.Dialect))
 	}
 
-	// We cannot pass all of these into AutoMigrate at once because if one fails, subsequent models will not be created
 	var allDBModels []interface{} = append(make([]interface{}, 0),
 		&models.AIConversation{},
 		&models.AIConversationMessage{},
@@ -118,19 +99,15 @@ func newDBClient() *gorm.DB {
 		}
 	}
 
-	// Get generic database object sql.DB to use its functions
 	sqlDB, err := dbClient.DB()
 	if err != nil {
 		clientLog.Error(err)
 	}
 
-	// SetMaxIdleConns sets the maximum number of connections in the idle connection pool.
 	sqlDB.SetMaxIdleConns(dbConfig.MaxIdleConns)
 
-	// SetMaxOpenConns sets the maximum number of open connections to the database.
 	sqlDB.SetMaxOpenConns(dbConfig.MaxOpenConns)
 
-	// SetConnMaxLifetime sets the maximum amount of time a connection may be reused.
 	sqlDB.SetConnMaxLifetime(time.Hour)
 
 	return dbClient

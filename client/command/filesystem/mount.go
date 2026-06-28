@@ -1,20 +1,3 @@
-/*
-	Phantom Implant Framework
-	Copyright (C) 2024  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 package filesystem
 
@@ -34,7 +17,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
 )
 
-// Drive mappings for Windows
 var driveTypeMap = map[string]string{
 	"0": "Unknown",
 	"1": "Root Path invalid (no volume mounted for path)",
@@ -45,7 +27,6 @@ var driveTypeMap = map[string]string{
 	"6": "RAM disk",
 }
 
-// MountCmd - Print information about mounted filesystems
 func MountCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -101,7 +82,6 @@ func reduceSpaceMetric(numberOfBytes float64) string {
 	return fmt.Sprintf("%.2f %s", value, units[index])
 }
 
-// PrintMount - Print a table containing information on mounted filesystems
 func PrintMount(os string, mount *phantompb.Mount, con *console.PhantomClient) {
 	if mount.Response != nil && mount.Response.Err != "" {
 		con.PrintErrorf("%s\n", mount.Response.Err)
@@ -134,7 +114,6 @@ func mountRow(os string, mountInfo *phantompb.MountInfo) table.Row {
 
 	switch os {
 	case "windows":
-		// Translate VolumeType
 		volType, ok := driveTypeMap[mountInfo.VolumeType]
 		if !ok {
 			volType = driveTypeMap["0"]

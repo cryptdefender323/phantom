@@ -1,26 +1,5 @@
 package loot
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	----------------------------------------------------------------------
-
-	Loot helper functions for use by other commands
-
-*/
 
 import (
 	"bytes"
@@ -40,15 +19,11 @@ import (
 )
 
 var (
-	// ErrInvalidFileType - Invalid file type
 	ErrInvalidFileType = errors.New("invalid file type")
-	// ErrInvalidLootType - Invalid loot type
 	ErrInvalidLootType = errors.New("invalid loot type")
-	// ErrNoLootFileData - No loot file data
 	ErrNoLootFileData = errors.New("no loot file data")
 )
 
-// AddLootFile - Add a file as loot
 func AddLootFile(rpc rpcpb.PhantomRPCClient, name string, fileName string, data []byte, isCredential bool) error {
 	if len(data) < 1 {
 		return ErrNoLootFileData
@@ -73,9 +48,7 @@ func AddLootFile(rpc rpcpb.PhantomRPCClient, name string, fileName string, data 
 	return err
 }
 
-// SelectLoot - Interactive menu for the user to select a piece loot (all types)
 func SelectLoot(cmd *cobra.Command, rpc rpcpb.PhantomRPCClient) (*clientpb.Loot, error) {
-	// Fetch data with optional filter
 	var allLoot *clientpb.AllLoot
 	var err error
 
@@ -84,7 +57,6 @@ func SelectLoot(cmd *cobra.Command, rpc rpcpb.PhantomRPCClient) (*clientpb.Loot,
 		return nil, err
 	}
 
-	// Render selection table
 	buf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(buf, 0, 2, 2, ' ', 0)
 	for _, loot := range allLoot.Loot {

@@ -1,22 +1,5 @@
 package console
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -37,7 +20,6 @@ import (
 	"google.golang.org/grpc"
 )
 
-// Start - Starts the server console
 func Start(rcScript string) {
 	_, ln, _ := transport.LocalListener()
 	ctxDialer := grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
@@ -46,7 +28,7 @@ func Start(rcScript string) {
 
 	options := []grpc.DialOption{
 		ctxDialer,
-		grpc.WithInsecure(), // This is an in-memory listener, no need for secure transport
+		grpc.WithInsecure(),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(clienttransport.ClientMaxReceiveMessageSize)),
 	}
 	conn, err := grpc.DialContext(context.Background(), "bufnet", options...)
@@ -60,9 +42,7 @@ func Start(rcScript string) {
 	_ = console.StartClient(con, localRPC, conn, nil, command.ServerCommands(con, serverOnlyCmds), command.PhantomCommands(con), true, rcScript)
 }
 
-// serverOnlyCmds - Server only commands
 func serverOnlyCmds() (commands []*cobra.Command) {
-	// [ Multiplayer ] -----------------------------------------------------------------
 
 	startMultiplayer := &cobra.Command{
 		Use:     consts.MultiplayerModeStr,

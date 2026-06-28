@@ -5,7 +5,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands returns engagement management commands
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	engCmd := &cobra.Command{
 		Use:   "engagements",
@@ -16,7 +15,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// list
 	listCmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all engagements",
@@ -25,7 +23,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// create
 	createCmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a new engagement",
@@ -41,7 +38,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	createCmd.Flags().StringP("tags", "t", "", "comma-separated tags")
 	createCmd.MarkFlagRequired("name")
 
-	// info
 	infoCmd := &cobra.Command{
 		Use:   "info <engagement-id>",
 		Short: "Show engagement details",
@@ -51,7 +47,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// update
 	updateCmd := &cobra.Command{
 		Use:   "update <engagement-id>",
 		Short: "Update an engagement",
@@ -66,7 +61,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	updateCmd.Flags().StringP("status", "", "", "status: active, paused, completed")
 	updateCmd.Flags().StringP("tags", "t", "", "new tags")
 
-	// delete
 	deleteCmd := &cobra.Command{
 		Use:   "delete <engagement-id>",
 		Short: "Delete an engagement",
@@ -76,7 +70,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// assign-session
 	assignSessionCmd := &cobra.Command{
 		Use:   "assign-session <engagement-id> <session-id>",
 		Short: "Assign a session to an engagement",
@@ -86,7 +79,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// assign-beacon
 	assignBeaconCmd := &cobra.Command{
 		Use:   "assign-beacon <engagement-id> <beacon-id>",
 		Short: "Assign a beacon to an engagement",
@@ -96,7 +88,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// remove-session
 	removeSessionCmd := &cobra.Command{
 		Use:   "remove-session <engagement-id> <session-id>",
 		Short: "Remove a session from an engagement",
@@ -106,7 +97,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// remove-beacon
 	removeBeaconCmd := &cobra.Command{
 		Use:   "remove-beacon <engagement-id> <beacon-id>",
 		Short: "Remove a beacon from an engagement",
@@ -116,7 +106,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// add-finding
 	addFindingCmd := &cobra.Command{
 		Use:   "add-finding <engagement-id>",
 		Short: "Add a finding to an engagement",
@@ -133,7 +122,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	addFindingCmd.Flags().StringP("remediation", "r", "", "remediation recommendation")
 	addFindingCmd.MarkFlagRequired("title")
 
-	// findings
 	findingsCmd := &cobra.Command{
 		Use:   "findings <engagement-id>",
 		Short: "List findings for an engagement",

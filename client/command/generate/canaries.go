@@ -12,7 +12,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CanariesCmd - Display canaries from the database and their status.
 func CanariesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	canaries, err := con.Rpc.Canaries(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -27,7 +26,6 @@ func CanariesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// PrintCanaries - Print the canaries tracked by the server.
 func PrintCanaries(con *console.PhantomClient, canaries []*clientpb.DNSCanary, burnedOnly bool) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))

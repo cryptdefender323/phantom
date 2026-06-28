@@ -1,22 +1,5 @@
 package hosts
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -32,7 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// HostsIOCCmd - Remove a host from the database.
 func HostsIOCCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	host, err := SelectHost(con)
 	if err != nil {
@@ -61,8 +43,6 @@ func hostIOCsTable(host *clientpb.Host, con *console.PhantomClient) string {
 }
 
 func SelectHostIOC(host *clientpb.Host, con *console.PhantomClient) (*clientpb.IOC, error) {
-	// Sort the keys because maps have a randomized order, these keys must be ordered for the selection
-	// to work properly since we rely on the index of the user's selection to find the session in the map
 	var keys []string
 	iocMap := make(map[string]*clientpb.IOC)
 	for _, ioc := range host.IOCs {
@@ -74,7 +54,6 @@ func SelectHostIOC(host *clientpb.Host, con *console.PhantomClient) (*clientpb.I
 	outputBuf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(outputBuf, 0, 2, 2, ' ', 0)
 
-	// Column Headers
 	for _, key := range keys {
 		ioc := iocMap[key]
 		fmt.Fprintf(table, "%s\t%s\t\n",
@@ -85,14 +64,13 @@ func SelectHostIOC(host *clientpb.Host, con *console.PhantomClient) (*clientpb.I
 	table.Flush()
 
 	options := strings.Split(outputBuf.String(), "\n")
-	options = options[:len(options)-1] // Remove the last empty option
+	options = options[:len(options)-1]
 	selected := ""
 	_ = forms.Select("Select an IOC:", options, &selected)
 	if selected == "" {
 		return nil, ErrNoSelection
 	}
 
-	// Go from the selected option -> index -> host
 	for index, option := range options {
 		if option == selected {
 			return iocMap[keys[index]], nil

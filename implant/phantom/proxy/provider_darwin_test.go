@@ -47,7 +47,7 @@ var providerDarwinTestCasesNoBypass = []struct {
 }
 
 var bypassProxySettingsHostsDomains = map[string][]map[string]bool{
-	ScutilBypassTest1: { // TODO: for MAC, we need to support "*.local"
+	ScutilBypassTest1: {
 		{"localhost": true},
 		{"localhost:1234": true},
 		{"localhost:8080": true},
@@ -131,14 +131,6 @@ func getDarwinProviderTestsNoBypass(key string) []string {
 	return s
 }
 
-/*
-Below tests cover cases when both https and http proxies are present.
-following tests are being performed:
-- Test https and http proxies are not nil,
-- Test https and http proxies match expected,
-- Test for lower case and upper case, i.e. https/HTTPS/...,
-- Test no errors are returned
-*/
 func TestParseScutildata_Read_HTTPS_HTTP(t *testing.T) {
 	a := assert.New(t)
 
@@ -152,26 +144,14 @@ func TestParseScutildata_Read_HTTPS_HTTP(t *testing.T) {
 	for _, protocol := range protocols {
 		for _, command := range commands {
 			expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
-			// test error is nil
 			a.Nil(err)
-			// test https and https proxies are not nil
 			a.NotNil(expectedProxy)
-			// test expected https proxy matches hardcoded proxy, test lowercase
 			a.Equal(&proxy{src: "State:/Network/Global/Proxies", host: "1.2.3.4", port: 1234},
 				expectedProxy)
 		}
 	}
 }
 
-/*
-Below tests cover cases when only https proxy is present.
-following tests are being performed:
-- Test https proxy is not nil,
-- Test http proxy is nil,
-- Test https proxy match expected,
-- Test for lower case and upper case, i.e. https/HTTPS/...,
-- Test no errors are returned
-*/
 func TestParseScutildata_Read_HTTPS(t *testing.T) {
 	a := assert.New(t)
 
@@ -186,15 +166,11 @@ func TestParseScutildata_Read_HTTPS(t *testing.T) {
 		for _, command := range commands {
 			expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
 			if strings.ToLower(protocol) == "https" {
-				// test error is nil
 				a.Nil(err)
-				// test https proxy is not nil
 				a.NotNil(expectedProxy)
-				// test expected https proxy matches hardcoded proxy
 				a.Equal(&proxy{src: "State:/Network/Global/Proxies", host: "1.2.3.4", port: 1234},
 					expectedProxy)
 			} else {
-				// test http proxy is nil
 				a.Nil(expectedProxy)
 				a.Equal(isNotFound(err), true)
 			}
@@ -202,15 +178,6 @@ func TestParseScutildata_Read_HTTPS(t *testing.T) {
 	}
 }
 
-/*
-Below tests cover cases when only http proxy is present.
-following tests are being performed:
-- Test http proxy is not nil,
-- Test https proxy is nil,
-- Test http proxy match expected,
-- Test for lower case and upper case, i.e. https/HTTPS/...,
-- Test no errors are returned
-*/
 func TestParseScutildata_Read_HTTP(t *testing.T) {
 	a := assert.New(t)
 
@@ -225,15 +192,11 @@ func TestParseScutildata_Read_HTTP(t *testing.T) {
 		for _, command := range commands {
 			expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
 			if strings.ToLower(protocol) == "http" {
-				// test error is nil
 				a.Nil(err)
-				// test http proxy is not nil
 				a.NotNil(expectedProxy)
-				// test expected http proxy matches hardcoded proxy
 				a.Equal(&proxy{src: "State:/Network/Global/Proxies", host: "1.2.3.4", port: 1234},
 					expectedProxy)
 			} else {
-				// test https proxy is nil
 				a.Nil(expectedProxy)
 				a.Equal(isNotFound(err), true)
 			}
@@ -241,9 +204,6 @@ func TestParseScutildata_Read_HTTP(t *testing.T) {
 	}
 }
 
-/*
-Tests whether the timeout property functions as expected
-*/
 func TestExecCommandsHandledProperly(t *testing.T) {
 	a := assert.New(t)
 
@@ -256,14 +216,6 @@ func TestExecCommandsHandledProperly(t *testing.T) {
 	a.Equal(expectedProxy, nil)
 }
 
-/*
-Below tests cover cases when only https proxy is present, and there is some bypass settings. The tests are performed for
-different target URLs.
-following tests are being performed:
-- Test https proxy is returned as expected based on the configured bypass settings,
-- Test http proxy is nil,
-- Test no errors are returned
-*/
 func TestParseScutildata_Read_HTTPS_BYPASS_TARGET_URL(t *testing.T) {
 	a := assert.New(t)
 
@@ -273,30 +225,22 @@ func TestParseScutildata_Read_HTTPS_BYPASS_TARGET_URL(t *testing.T) {
 
 	protocol := "https"
 
-	// test empty target URL
 	targetUrl := ParseTargetURL("", "")
 	expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
-	// test error is nil
 	a.Nil(err)
-	// test expected proxy matches hardcoded proxy
 	a.Equal(&proxy{src: "State:/Network/Global/Proxies", host: "1.2.3.4", port: 1234},
 		expectedProxy)
-	// test proxy is not nil
 	a.NotNil(c.parseScutildata(protocol, targetUrl, "echo", command))
 
-	// tests https
 	for _, tests := range bypassProxySettingsHostsDomains {
 		for _, test := range tests {
 			for urlStr, result := range test {
 				targetUrl := ParseTargetURL(urlStr, "")
 				expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
-				// test error is nil
 				a.Nil(err)
 				if result == true {
-					// test https proxy is nil
 					a.Nil(expectedProxy)
 				} else {
-					// test expected https proxy matches hardcoded proxy
 					a.Equal(&proxy{src: "State:/Network/Global/Proxies", host: "1.2.3.4", port: 1234},
 						expectedProxy)
 				}
@@ -304,16 +248,13 @@ func TestParseScutildata_Read_HTTPS_BYPASS_TARGET_URL(t *testing.T) {
 		}
 	}
 
-	//tests http
 	protocol = "http"
 	for _, tests := range bypassProxySettingsHostsDomains {
 		for _, test := range tests {
 			for urlStr := range test {
 				targetUrl := ParseTargetURL(urlStr, "")
 				expectedProxy, err := c.parseScutildata(protocol, targetUrl, "echo", command)
-				// test error is returned correctly
 				a.Equal(isNotFound(err), true)
-				// test proxy is nil
 				a.Nil(expectedProxy)
 			}
 		}

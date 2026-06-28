@@ -1,22 +1,5 @@
 package creds
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -32,12 +15,11 @@ import (
 )
 
 const (
-	UserColonHashNewlineFormat = "user:hash" // username:hash\n
-	HashNewlineFormat          = "hash"      // hash\n
-	CSVFormat                  = "csv"       // username,hash\n
+	UserColonHashNewlineFormat = "user:hash"
+	HashNewlineFormat          = "hash"
+	CSVFormat                  = "csv"
 )
 
-// CredsCmd - Add new credentials.
 func CredsAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	collection, _ := cmd.Flags().GetString("collection")
 	username, _ := cmd.Flags().GetString("username")
@@ -76,7 +58,6 @@ func CredsAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	PrintCreds(creds.Credentials, con)
 }
 
-// CredsCmd - Add new credentials.
 func CredsAddHashFileCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	collection, _ := cmd.Flags().GetString("collection")
 	filePath := args[0]
@@ -135,7 +116,6 @@ func parseHashType(raw string) clientpb.HashType {
 	return clientpb.HashType_INVALID
 }
 
-// same as parseHashType, but use the string representation.
 func parseHashTypeString(raw string) clientpb.HashType {
 	if hashType, valid := clientpb.HashType_value[raw]; valid {
 		return clientpb.HashType(hashType)
@@ -196,7 +176,7 @@ func parseCSV(filePath string, hashType clientpb.HashType) (*clientpb.Credential
 
 	scanner := bufio.NewScanner(file)
 	creds := &clientpb.Credentials{}
-	scanner.Scan() // skip header
+	scanner.Scan()
 	for scanner.Scan() {
 		line := scanner.Text()
 		parts := strings.Split(line, ",")

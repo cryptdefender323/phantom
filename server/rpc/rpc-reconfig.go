@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,13 +14,11 @@ import (
 
 const maxNameLength = 32
 
-// Reconfigure - Reconfigure a beacon/session
 func (rpc *Server) Reconfigure(ctx context.Context, req *phantompb.ReconfigureReq) (*phantompb.Reconfigure, error) {
 	if req == nil || req.Request == nil {
 		return nil, ErrMissingRequestField
 	}
 
-	// We have to preserve these because GenericHandler clears them in req.Request
 	sessionID := req.Request.SessionID
 	beaconID := req.Request.BeaconID
 
@@ -47,7 +28,6 @@ func (rpc *Server) Reconfigure(ctx context.Context, req *phantompb.ReconfigureRe
 		return nil, err
 	}
 
-	// Successfully execute command, update server's info on reconnect interval
 	if sessionID != "" {
 		session := core.Sessions.Get(sessionID)
 		if session == nil {
@@ -78,7 +58,6 @@ func (rpc *Server) Reconfigure(ctx context.Context, req *phantompb.ReconfigureRe
 	return resp, nil
 }
 
-// Rename - Rename a beacon/session
 func (rpc *Server) Rename(ctx context.Context, req *clientpb.RenameReq) (*commonpb.Empty, error) {
 	resp := &commonpb.Empty{}
 

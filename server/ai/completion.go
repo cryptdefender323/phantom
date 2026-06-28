@@ -23,7 +23,6 @@ const (
 
 var httpClient = &http.Client{Timeout: defaultCompletionTimeout}
 
-// SetHTTPClientForTests swaps the provider HTTP client and returns a restore function.
 func SetHTTPClientForTests(client *http.Client) func() {
 	previous := httpClient
 	if client == nil {
@@ -35,7 +34,6 @@ func SetHTTPClientForTests(client *http.Client) func() {
 	}
 }
 
-// RuntimeConfig captures the provider settings used for a single completion run.
 type RuntimeConfig struct {
 	Provider         string
 	Model            string
@@ -59,7 +57,6 @@ type RuntimeConfig struct {
 	UseBedrock      bool
 }
 
-// Completion contains the persisted assistant response details.
 type Completion struct {
 	Provider           string
 	Model              string
@@ -74,7 +71,6 @@ type providerMessage struct {
 	Content string
 }
 
-// ResolveRuntimeConfig derives the provider settings for a stored conversation.
 func ResolveRuntimeConfig(cfg *configs.ServerConfig, conversation *clientpb.AIConversation) (*RuntimeConfig, error) {
 	runtime := &RuntimeConfig{
 		ThinkingLevel: normalizeThinkingLevel(cfg),
@@ -131,7 +127,6 @@ func ResolveRuntimeConfig(cfg *configs.ServerConfig, conversation *clientpb.AICo
 	}
 }
 
-// CompleteConversation sends the stored conversation history to the provider and returns the assistant reply.
 func CompleteConversation(ctx context.Context, runtime *RuntimeConfig, conversation *clientpb.AIConversation) (*Completion, error) {
 	if runtime == nil {
 		return nil, fmt.Errorf("AI runtime config is required")

@@ -5,11 +5,9 @@ import (
 	"sync"
 )
 
-// Tunnel - Duplex byte read/write
 type Tunnel struct {
 	ID uint64
 
-	// Reader       io.ReadCloser
 	Readers      []io.ReadCloser
 	readSequence uint64
 

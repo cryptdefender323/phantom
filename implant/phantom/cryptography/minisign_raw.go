@@ -7,8 +7,6 @@ import (
 	"golang.org/x/crypto/ed25519"
 )
 
-// MinisignVerifyRaw - Verify a fixed-length raw minisign signature (binary) using
-// the server's bundled minisign public key.
 func MinisignVerifyRaw(message []byte, rawSig []byte) bool {
 	if len(rawSig) != RawSigSize {
 		return false
@@ -27,7 +25,6 @@ func MinisignVerifyRaw(message []byte, rawSig []byte) bool {
 
 	switch algorithm {
 	case EdDSA:
-		// Verify as-is.
 	case HashEdDSA:
 		digest := blake2b.Sum512(message)
 		message = digest[:]

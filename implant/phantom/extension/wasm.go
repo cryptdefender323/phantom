@@ -2,23 +2,6 @@
 
 package extension
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -26,9 +9,7 @@ import (
 	"io"
 	"sync"
 
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
@@ -41,7 +22,6 @@ type wasmPipe struct {
 	Writer *io.PipeWriter
 }
 
-// WasmExtension - Wasm extension
 type WasmExtension struct {
 	Name string
 	ctx  context.Context
@@ -57,42 +37,31 @@ type WasmExtension struct {
 	Stderr *wasmPipe
 }
 
-// IsExecuting - Check if the Wasm module runtime is currently executing
 func (w *WasmExtension) IsExecuting() bool {
 	return w.lock.TryLock()
 }
 
-// Execute - Execute the Wasm module with arguments, blocks during execution, returns errors
 func (w *WasmExtension) Execute(args []string) (uint32, error) {
 	w.lock.Lock()
 	defer w.lock.Unlock()
 
-	// {{if .Config.Debug}}
 	log.Printf("[wasm ext] '%s' execute with args: %s", w.Name, args)
-	// {{end}}
 
 	args = append([]string{"wasi"}, args...)
 	conf := w.config.WithArgs(args...)
 	if _, err := w.runtime.InstantiateModule(w.ctx, w.mod, conf); err != nil {
-		// Note: Most compilers do not exit the module after running "_start",
-		// unless there was an error. This allows you to call exported functions.
 		if exitErr, ok := err.(*sys.ExitError); ok && exitErr.ExitCode() != 0 {
 			fmt.Fprintf(w.Stderr.Writer, "exit_code: %d\n", exitErr.ExitCode())
-			// {{if .Config.Debug}}
 			log.Printf("[wasm ext] '%s' exited with non-zero code: %d", w.Name, exitErr.ExitCode())
-			// {{end}}
 			return exitErr.ExitCode(), nil
 		} else if !ok {
-			// {{if .Config.Debug}}
 			log.Printf("[wasm ext] '%s' exited with error: %s", w.Name, err.Error())
-			// {{end}}
 			return 0, err
 		}
 	}
 	return 0, nil
 }
 
-// Close - Close the Wasm module
 func (w *WasmExtension) Close() error {
 	w.Stdin.Reader.Close()
 	w.Stdout.Reader.Close()
@@ -100,7 +69,6 @@ func (w *WasmExtension) Close() error {
 	return w.closer.Close(w.ctx)
 }
 
-// NewWasmExtension - Create a new Wasm extension
 func NewWasmExtension(name string, wasm []byte, memFS map[string][]byte) (*WasmExtension, error) {
 	stdinReader, stdinWriter := io.Pipe()
 	stdoutReader, stdoutWriter := io.Pipe()

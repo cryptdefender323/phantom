@@ -23,19 +23,16 @@ const (
 	sseMessagePath     = "/message"
 )
 
-// AuthInfo describes the persisted MCP HTTP/SSE authentication settings.
 type AuthInfo struct {
 	Header     string
 	Token      string
 	ConfigPath string
 }
 
-// AuthHeaderName returns the required header name for MCP HTTP/SSE requests.
 func AuthHeaderName() string {
 	return authHeaderName
 }
 
-// AuthConfigPath returns the MCP auth config path in the client app directory.
 func AuthConfigPath() string {
 	rootDir, _ := filepath.Abs(assets.GetRootAppDir())
 	return filepath.Join(rootDir, authConfigFileName)
@@ -45,7 +42,6 @@ type authConfig struct {
 	Token string `yaml:"token"`
 }
 
-// LoadAuthInfo loads the persisted MCP auth configuration without creating it.
 func LoadAuthInfo() (AuthInfo, error) {
 	cfg, exists, err := loadAuthConfig()
 	if err != nil {
@@ -65,7 +61,6 @@ func LoadAuthInfo() (AuthInfo, error) {
 	}, nil
 }
 
-// ResolveAuthInfo loads the persisted auth token or creates and saves one on first use.
 func ResolveAuthInfo() (AuthInfo, bool, error) {
 	cfg, exists, err := loadAuthConfig()
 	if err != nil {

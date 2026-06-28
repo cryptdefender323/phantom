@@ -27,7 +27,6 @@ func buildRequest(sessionHndl uintptr, r *Request) (uintptr, uintptr, error) {
 	var reqHndl uintptr
 	var uri *url.URL
 
-	// Parse URL
 	if uri, err = url.Parse(r.URL); err != nil {
 		return 0, 0, fmt.Errorf("failed to parse url %s: %w", r.URL, err)
 	}
@@ -46,7 +45,6 @@ func buildRequest(sessionHndl uintptr, r *Request) (uintptr, uintptr, error) {
 		flags = InternetFlagSecure
 	}
 
-	// Create connection
 	connHndl, err = InternetConnectW(
 		sessionHndl,
 		uri.Hostname(),
@@ -61,16 +59,13 @@ func buildRequest(sessionHndl uintptr, r *Request) (uintptr, uintptr, error) {
 		return 0, 0, fmt.Errorf("failed to create connection: %w", err)
 	}
 
-	// Send query string too
 	if uri.RawQuery != "" {
 		query = "?" + uri.RawQuery
 	}
 
-	// Allow NTLM auth
 	flags |= InternetFlagKeepConnection
-	flags |= InternetFlagNoCookies //we're responsible for cookie management
+	flags |= InternetFlagNoCookies
 
-	// Create HTTP request
 	reqHndl, err = HTTPOpenRequestW(
 		connHndl,
 		r.Method,
@@ -103,7 +98,6 @@ func buildResponse(reqHndl uintptr, req *Request) (*Response, error) {
 	var res *Response
 	var status string
 
-	// Get status code
 	b, err = queryResponse(reqHndl, HTTPQueryStatusCode, 0)
 	if err != nil {
 		return nil, err
@@ -114,7 +108,6 @@ func buildResponse(reqHndl uintptr, req *Request) (*Response, error) {
 		return nil, fmt.Errorf("status %s invalid: %w", status, err)
 	}
 
-	// Get status text
 	b, err = queryResponse(reqHndl, HTTPQueryStatusText, 0)
 	if err != nil {
 		return nil, err
@@ -122,15 +115,12 @@ func buildResponse(reqHndl uintptr, req *Request) (*Response, error) {
 		status += " " + string(b)
 	}
 
-	// Parse cookies
 	cookies = getCookies(reqHndl)
 
-	// Parse headers and proto
 	if proto, major, minor, hdrs, err = getHeaders(reqHndl); err != nil {
 		return nil, err
 	}
 
-	// Read response body
 	if body, contentLen, err = readResponse(reqHndl); err != nil {
 		return nil, err
 	}
@@ -146,7 +136,6 @@ func buildResponse(reqHndl uintptr, req *Request) (*Response, error) {
 		StatusCode:    int(code),
 	}
 
-	// Concat all cookies
 	for _, c := range req.Cookies() {
 		res.AddCookie(c)
 	}
@@ -164,7 +153,6 @@ func getCookies(reqHndl uintptr) []*Cookie {
 	var err error
 	var tmp []string
 
-	// Get cookies
 	for i := 0; ; i++ {
 		b, err = queryResponse(
 			reqHndl,
@@ -196,7 +184,6 @@ func getHeaders(
 	var proto string
 	var tmp []string
 
-	// Get headers
 	b, err = queryResponse(reqHndl, HTTPQueryRawHeadersCRLF, 0)
 	if err != nil {
 		return "", 0, 0, nil, err
@@ -273,28 +260,23 @@ func readResponse(reqHndl uintptr) (io.ReadCloser, int64, error) {
 	var err error
 	var n int64
 
-	// Get Content-Length and body of response
 	for {
-		// Get next chunk size
 		err = InternetQueryDataAvailable(reqHndl, &chunkLen)
 		if err != nil {
 			err = fmt.Errorf("failed to query data available: %w", err)
 			break
 		}
 
-		// Stop, if finished
 		if chunkLen == 0 {
 			break
 		}
 
-		// Read next chunk
 		err = InternetReadFile(reqHndl, &chunk, chunkLen, &n)
 		if err != nil {
 			err = fmt.Errorf("failed to read data: %w", err)
 			break
 		}
 
-		// Update fields
 		contentLen += chunkLen
 		b = append(b, chunk...)
 	}
@@ -310,17 +292,9 @@ func sendRequest(reqHndl uintptr, r *Request) error {
 	var err error
 	var method uintptr
 
-	// Process cookies
 	method = HTTPAddreqFlagAdd
 	method |= HTTPAddreqFlagCoalesceWithSemicolon
 
-	// // FIXME This is a dumb hack
-	// HTTPAddRequestHeadersW(
-	// 	reqHndl,
-	// 	"Cookie: ignore=ignore",
-	// 	HTTPAddreqFlagAddIfNew,
-	// )
-	// End dumb hack
 
 	for _, c := range r.Cookies() {
 		err = HTTPAddRequestHeadersW(
@@ -333,7 +307,6 @@ func sendRequest(reqHndl uintptr, r *Request) error {
 		}
 	}
 
-	// Process headers
 	method = HTTPAddreqFlagAdd
 	method |= HTTPAddreqFlagReplace
 
@@ -348,7 +321,6 @@ func sendRequest(reqHndl uintptr, r *Request) error {
 		}
 	}
 
-	// Send HTTP request
 	err = HTTPSendRequestW(
 		reqHndl,
 		"",

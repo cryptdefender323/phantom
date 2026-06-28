@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -43,11 +26,9 @@ const (
 )
 
 var (
-	// ErrInvalidPort - Invalid TCP port number
 	ErrInvalidPort = status.Error(codes.InvalidArgument, "invalid listener port")
 )
 
-// GetJobs - List jobs
 func (rpc *Server) GetJobs(ctx context.Context, _ *commonpb.Empty) (*clientpb.Jobs, error) {
 	jobs := &clientpb.Jobs{
 		Active: []*clientpb.Job{},
@@ -66,9 +47,7 @@ func (rpc *Server) GetJobs(ctx context.Context, _ *commonpb.Empty) (*clientpb.Jo
 	return jobs, nil
 }
 
-// Restart Jobs - Reload jobs
 func (rpc *Server) RestartJobs(ctx context.Context, restartJobReq *clientpb.RestartJobReq) (*commonpb.Empty, error) {
-	// reload jobs to include new profile
 	for _, jobID := range restartJobReq.JobIDs {
 		job := core.Jobs.Get(int(jobID))
 		listenerJob, err := db.ListenerByJobID(jobID)
@@ -87,7 +66,6 @@ func (rpc *Server) RestartJobs(ctx context.Context, restartJobReq *clientpb.Rest
 	return &commonpb.Empty{}, nil
 }
 
-// KillJob - Kill a server-side job
 func (rpc *Server) KillJob(ctx context.Context, kill *clientpb.KillJobReq) (*clientpb.KillJob, error) {
 	job := core.Jobs.Get(int(kill.ID))
 	killJob := &clientpb.KillJob{}
@@ -107,7 +85,6 @@ func (rpc *Server) KillJob(ctx context.Context, kill *clientpb.KillJobReq) (*cli
 	return killJob, err
 }
 
-// StartMTLSListener - Start an MTLS listener
 func (rpc *Server) StartMTLSListener(ctx context.Context, req *clientpb.MTLSListenerReq) (*clientpb.ListenerJob, error) {
 	if 65535 <= req.Port {
 		return nil, ErrInvalidPort
@@ -139,7 +116,6 @@ func (rpc *Server) StartMTLSListener(ctx context.Context, req *clientpb.MTLSList
 	return &clientpb.ListenerJob{JobID: uint32(job.ID)}, nil
 }
 
-// StartWGListener - Start a Wireguard listener
 func (rpc *Server) StartWGListener(ctx context.Context, req *clientpb.WGListenerReq) (*clientpb.ListenerJob, error) {
 
 	if 65535 <= req.Port || 65535 <= req.NPort || 65535 <= req.KeyPort {
@@ -184,7 +160,6 @@ func (rpc *Server) StartWGListener(ctx context.Context, req *clientpb.WGListener
 	return &clientpb.ListenerJob{JobID: uint32(job.ID)}, nil
 }
 
-// StartDNSListener - Start a DNS listener TODO: respect request's Host specification
 func (rpc *Server) StartDNSListener(ctx context.Context, req *clientpb.DNSListenerReq) (*clientpb.ListenerJob, error) {
 	err := PortInUse(req.Port)
 	if err != nil {
@@ -209,7 +184,6 @@ func (rpc *Server) StartDNSListener(ctx context.Context, req *clientpb.DNSListen
 	return &clientpb.ListenerJob{JobID: uint32(job.ID)}, nil
 }
 
-// StartHTTPSListener - Start an HTTPS listener
 func (rpc *Server) StartHTTPSListener(ctx context.Context, req *clientpb.HTTPListenerReq) (*clientpb.ListenerJob, error) {
 	if 65535 <= req.Port {
 		return nil, ErrInvalidPort
@@ -241,7 +215,6 @@ func (rpc *Server) StartHTTPSListener(ctx context.Context, req *clientpb.HTTPLis
 	return &clientpb.ListenerJob{JobID: uint32(job.ID)}, nil
 }
 
-// StartHTTPListener - Start an HTTP listener
 func (rpc *Server) StartHTTPListener(ctx context.Context, req *clientpb.HTTPListenerReq) (*clientpb.ListenerJob, error) {
 	if 65535 <= req.Port {
 		return nil, ErrInvalidPort

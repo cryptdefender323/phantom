@@ -1,6 +1,5 @@
 package spin
 
-// Adapted from https://github.com/tj/go-spin
 
 import (
 	"fmt"
@@ -10,11 +9,9 @@ import (
 )
 
 const (
-	// Terminal control sequence for clearing the current line.
 	clearln = "\r\x1b[2K"
 )
 
-// Spinner types.
 var (
 	Box1    = `⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`
 	Box2    = `⠋⠙⠚⠞⠖⠦⠴⠲⠳⠓`
@@ -35,7 +32,6 @@ var (
 	Default = Box1
 )
 
-// Spinner is exactly what you think it is.
 type Spinner struct {
 	mu     sync.Mutex
 	frames []rune
@@ -43,14 +39,12 @@ type Spinner struct {
 	pos    int
 }
 
-// New returns a spinner initialized with Default frames.
 func New() *Spinner {
 	s := &Spinner{}
 	s.Set(Default)
 	return s
 }
 
-// Set frames to the given string which must not use spaces.
 func (s *Spinner) Set(frames string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -58,7 +52,6 @@ func (s *Spinner) Set(frames string) {
 	s.length = len(s.frames)
 }
 
-// Current returns the current rune in the sequence.
 func (s *Spinner) Current() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -66,7 +59,6 @@ func (s *Spinner) Current() string {
 	return string(r)
 }
 
-// Next returns the next rune in the sequence.
 func (s *Spinner) Next() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -75,14 +67,12 @@ func (s *Spinner) Next() string {
 	return string(r)
 }
 
-// Reset the spinner to its initial frame.
 func (s *Spinner) Reset() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.pos = 0
 }
 
-// Until - Spin until ctrl channel signals
 func Until(stdout io.Writer, msg string, ctrl chan bool) {
 	defer close(ctrl)
 	s := New()

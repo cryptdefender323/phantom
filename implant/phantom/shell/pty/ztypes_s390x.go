@@ -1,6 +1,5 @@
 // +build s390x
 
-// Created by cgo -godefs - DO NOT EDIT
 // cgo -godefs types.go
 
 package pty

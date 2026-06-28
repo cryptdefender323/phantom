@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -33,18 +16,12 @@ const (
 )
 
 const (
-	// Accepted values for tui-settings.yaml "prompt:":
-	// - host: show "[host]" prefix on phantom-client, "[server]" on server console
-	// - operator-host: show "[operator@host]" prefix on phantom-client, "[server]" on server console
-	// - basic: show "phantom >" (no prefix)
-	// - custom: render full prompt from prompt_template
 	PromptStyleHost         = "host"
 	PromptStyleOperatorHost = "operator-host"
 	PromptStyleBasic        = "basic"
 	PromptStyleCustom       = "custom"
 )
 
-// ClientSettings - Client JSON config
 type ClientSettings struct {
 	TableStyle        string `json:"tables" yaml:"tables"`
 	AutoAdult         bool   `json:"autoadult" yaml:"autoadult"`
@@ -58,7 +35,6 @@ type ClientSettings struct {
 	PromptTemplate    string `json:"prompt_template" yaml:"prompt_template"`
 }
 
-// LoadSettings - Load the client settings from disk
 func LoadSettings() (*ClientSettings, error) {
 	rootDir, _ := filepath.Abs(GetRootAppDir())
 	settingsPath := filepath.Join(rootDir, settingsFileName)
@@ -82,7 +58,6 @@ func LoadSettings() (*ClientSettings, error) {
 		return defaultSettings(), err
 	}
 
-	// Ensure any missing/unknown values are coerced to a supported prompt style.
 	settings.PromptStyle = NormalizePromptStyle(settings.PromptStyle)
 	if err := SaveSettings(settings); err != nil {
 		return settings, err
@@ -95,8 +70,6 @@ func LoadSettings() (*ClientSettings, error) {
 	return settings, nil
 }
 
-// NormalizePromptStyle canonicalizes prompt style strings and returns a safe
-// default if the value is empty/unknown.
 func NormalizePromptStyle(v string) string {
 	switch strings.ToLower(strings.TrimSpace(v)) {
 	case PromptStyleOperatorHost:
@@ -108,7 +81,6 @@ func NormalizePromptStyle(v string) string {
 	case PromptStyleCustom:
 		return PromptStyleCustom
 
-	// Backward compatible aliases.
 	case "show host":
 		return PromptStyleHost
 	case "show user and host":
@@ -143,7 +115,6 @@ func defaultSettings() *ClientSettings {
 
 const DefaultPromptTemplate = `{{- if .IsServer -}}{{ .Styles.Bold.Render "[server]" }} {{ .Styles.Underline.Render "phantom" }}{{ .Target.Suffix }} > {{- else -}}{{- if .Host -}}{{ .Styles.BoldPrimary.Render (printf "[%s]" .Host) }} {{- end -}}{{ .Styles.Underline.Render "phantom" }}{{ .Target.Suffix }} > {{- end -}}`
 
-// SaveSettings - Save the current settings to disk
 func SaveSettings(settings *ClientSettings) error {
 	rootDir, _ := filepath.Abs(GetRootAppDir())
 	if settings == nil {

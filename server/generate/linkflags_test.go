@@ -100,8 +100,6 @@ func TestSanitizeZigForBuild_LinuxSharedObject(t *testing.T) {
 		t.Fatalf("expected linux-gnu target for shared objects, got CC=%q CXX=%q", cfg.CC, cfg.CXX)
 	}
 
-	// We should also add a debug prefix map for the Phantom-managed zig root to
-	// avoid leaking absolute paths in DWARF.
 	if !strings.Contains(cfg.CC, "-fdebug-prefix-map=") {
 		t.Fatalf("expected -fdebug-prefix-map to be set, got CC=%q", cfg.CC)
 	}

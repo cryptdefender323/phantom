@@ -13,7 +13,6 @@ import (
 	consts "github.com/cryptdefender3232/phantom/client/constants"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	dllhijackCmd := &cobra.Command{
 		Use:         consts.DLLHijackStr,

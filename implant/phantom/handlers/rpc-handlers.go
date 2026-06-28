@@ -2,30 +2,11 @@
 
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"net"
 
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"github.com/cryptdefender3232/phantom/implant/phantom/netstat"
 	"github.com/cryptdefender3232/phantom/implant/phantom/ps"
@@ -37,17 +18,12 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// ------------------------------------------------------------------------------------------
-// These are generic handlers (as in calling convention) that use platform specific code
-// ------------------------------------------------------------------------------------------
 func terminateHandler(data []byte, resp RPCResponse) {
 
 	terminateReq := &phantompb.TerminateReq{}
 	err := proto.Unmarshal(data, terminateReq)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("error decoding message: %v", err)
-		// {{end}}
 		return
 	}
 
@@ -57,9 +33,7 @@ func terminateHandler(data []byte, resp RPCResponse) {
 	} else {
 		err = ps.Kill(int(terminateReq.Pid))
 		if err != nil {
-			// {{if .Config.Debug}}
 			log.Printf("Failed to kill process %s", err)
-			// {{end}}
 			errStr = err.Error()
 		}
 	}
@@ -96,9 +70,7 @@ func sideloadHandler(data []byte, resp RPCResponse) {
 
 func ifconfigHandler(_ []byte, resp RPCResponse) {
 	interfaces := ifconfig()
-	// {{if .Config.Debug}}
 	log.Printf("network interfaces: %#v", interfaces)
-	// {{end}}
 	data, err := proto.Marshal(interfaces)
 	resp(data, err)
 }
@@ -135,9 +107,7 @@ func netstatHandler(data []byte, resp RPCResponse) {
 	netstatReq := &phantompb.NetstatReq{}
 	err := proto.Unmarshal(data, netstatReq)
 	if err != nil {
-		//{{if .Config.Debug}}
 		log.Printf("error decoding message: %v", err)
-		//{{end}}
 		return
 	}
 
@@ -148,9 +118,7 @@ func netstatHandler(data []byte, resp RPCResponse) {
 		if netstatReq.IP4 {
 			tabs, err := netstat.UDPSocks(netstat.NoopFilter)
 			if err != nil {
-				//{{if .Config.Debug}}
 				log.Printf("netstat failed: %v", err)
-				//{{end}}
 				return
 			}
 			entries = append(entries, buildEntries("udp", tabs)...)
@@ -158,9 +126,7 @@ func netstatHandler(data []byte, resp RPCResponse) {
 		if netstatReq.IP6 {
 			tabs, err := netstat.UDP6Socks(netstat.NoopFilter)
 			if err != nil {
-				//{{if .Config.Debug}}
 				log.Printf("netstat failed: %v", err)
-				//{{end}}
 				return
 			}
 			entries = append(entries, buildEntries("udp6", tabs)...)
@@ -183,9 +149,7 @@ func netstatHandler(data []byte, resp RPCResponse) {
 		if netstatReq.IP4 {
 			tabs, err := netstat.TCPSocks(fn)
 			if err != nil {
-				//{{if .Config.Debug}}
 				log.Printf("netstat failed: %v", err)
-				//{{end}}
 				return
 			}
 			entries = append(entries, buildEntries("tcp", tabs)...)
@@ -194,9 +158,7 @@ func netstatHandler(data []byte, resp RPCResponse) {
 		if netstatReq.IP6 {
 			tabs, err := netstat.TCP6Socks(fn)
 			if err != nil {
-				//{{if .Config.Debug}}
 				log.Printf("netstat failed: %v", err)
-				//{{end}}
 				return
 			}
 			entries = append(entries, buildEntries("tcp6", tabs)...)
@@ -244,9 +206,7 @@ func runSSHCommandHandler(data []byte, resp RPCResponse) {
 	commandReq := &phantompb.SSHCommandReq{}
 	err := proto.Unmarshal(data, commandReq)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("error decoding message: %s\n", err.Error())
-		// {{end}}
 		return
 	}
 	stdout, stderr, err := ssh.RunSSHCommand(commandReq.Hostname,

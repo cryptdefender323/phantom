@@ -1,22 +1,5 @@
 package ai
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -36,17 +19,14 @@ const (
 )
 
 var (
-	// ErrUnsupportedProvider - Returned when an AI provider is unknown.
 	ErrUnsupportedProvider = errors.New("unsupported AI provider")
 )
 
-// Provider - Provider metadata derived from server configuration.
 type Provider struct {
 	Name   string
 	Config *configs.AIProviderConfig
 }
 
-// SupportedProviders - Returns the currently supported server-side AI providers.
 func SupportedProviders() []string {
 	return []string{
 		ProviderAnthropic,
@@ -57,7 +37,6 @@ func SupportedProviders() []string {
 	}
 }
 
-// NormalizeProviderName - Convert user supplied provider names to canonical identifiers.
 func NormalizeProviderName(name string) string {
 	normalized := strings.ToLower(strings.TrimSpace(name))
 	switch normalized {
@@ -70,7 +49,6 @@ func NormalizeProviderName(name string) string {
 	}
 }
 
-// IsSupportedProvider - Indicates whether the provider is supported by the server scaffolding.
 func IsSupportedProvider(name string) bool {
 	switch NormalizeProviderName(name) {
 	case ProviderAnthropic, ProviderGoogle, ProviderOpenAI, ProviderOpenAICompat, ProviderOpenRouter:
@@ -80,7 +58,6 @@ func IsSupportedProvider(name string) bool {
 	}
 }
 
-// ProviderFromConfig - Resolve a configured provider by name.
 func ProviderFromConfig(name string) (*Provider, error) {
 	cfg := configs.GetServerConfig()
 	if cfg == nil || cfg.AI == nil {
@@ -103,12 +80,10 @@ func ProviderFromConfig(name string) (*Provider, error) {
 	}
 }
 
-// ConfiguredProviders - Return provider availability without exposing configured secrets.
 func ConfiguredProviders() []*clientpb.AIProviderConfig {
 	return ConfiguredProvidersFromConfig(configs.GetServerConfig())
 }
 
-// ConfiguredProvidersFromConfig - Return provider availability for a specific config.
 func ConfiguredProvidersFromConfig(cfg *configs.ServerConfig) []*clientpb.AIProviderConfig {
 	providers := make([]*clientpb.AIProviderConfig, 0, len(SupportedProviders()))
 	for _, name := range SupportedProviders() {
@@ -121,12 +96,10 @@ func ConfiguredProvidersFromConfig(cfg *configs.ServerConfig) []*clientpb.AIProv
 	return providers
 }
 
-// SafeConfigSummary - Return the client-safe AI configuration summary.
 func SafeConfigSummary() *clientpb.AIConfigSummary {
 	return SafeConfigSummaryFromConfig(configs.GetServerConfig())
 }
 
-// SafeConfigSummaryFromConfig - Return the client-safe AI configuration summary for a specific config.
 func SafeConfigSummaryFromConfig(cfg *configs.ServerConfig) *clientpb.AIConfigSummary {
 	summary := &clientpb.AIConfigSummary{}
 	if cfg != nil && cfg.AI != nil {

@@ -2,7 +2,6 @@ package transports
 
 import "reflect"
 
-// isNilInterface returns true if v is nil, or if v is an interface value holding a nil pointer.
 func isNilInterface(v any) bool {
 	if v == nil {
 		return true

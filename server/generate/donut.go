@@ -18,7 +18,6 @@ const (
 	defaultDonutHeaders  = peloader.HeadersOverwrite
 )
 
-// DonutShellcodeFromFile returns a Donut shellcode for the given PE file
 func DonutShellcodeFromFile(filePath string, arch string, dotnet bool, params string, className string, method string, shellcodeConfig *clientpb.ShellcodeConfig) (data []byte, err error) {
 	pe, err := os.ReadFile(filePath)
 	if err != nil {
@@ -28,7 +27,6 @@ func DonutShellcodeFromFile(filePath string, arch string, dotnet bool, params st
 	return DonutShellcodeFromPE(pe, arch, dotnet, params, className, method, isDLL, false, true, shellcodeConfig)
 }
 
-// DonutShellcodeFromPE returns a Donut shellcode for the given PE file
 func DonutShellcodeFromPE(pe []byte, arch string, dotnet bool, params string, className string, method string, isDLL bool, isUnicode bool, createNewThread bool, shellcodeConfig *clientpb.ShellcodeConfig) (data []byte, err error) {
 	ext := ".exe"
 	if isDLL {
@@ -109,7 +107,6 @@ func normalizeDonutConfig(config *clientpb.ShellcodeConfig, fallbackThread bool,
 	return opts
 }
 
-// DonutFromAssembly - Generate a donut shellcode from a .NET assembly
 func DonutFromAssembly(assembly []byte, isDLL bool, arch string, params string, method string, className string, appDomain string, runtime string) ([]byte, error) {
 	ext := ".exe"
 	if isDLL {
@@ -151,9 +148,8 @@ func getDonutArch(arch string) int {
 
 func addStackCheck(shellcode []byte) []byte {
 	stackCheckPrologue := []byte{
-		// Check stack is 8 byte but not 16 byte aligned or else errors in LoadLibrary
-		0x48, 0x83, 0xE4, 0xF0, // and rsp,0xfffffffffffffff0
-		0x48, 0x83, 0xC4, 0x08, // add rsp,0x8
+		0x48, 0x83, 0xE4, 0xF0,
+		0x48, 0x83, 0xC4, 0x08,
 	}
 	return append(stackCheckPrologue, shellcode...)
 }

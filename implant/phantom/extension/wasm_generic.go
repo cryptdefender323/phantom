@@ -2,27 +2,7 @@
 
 package extension
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
 
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
-
-// While in theory Wazero is pure go and can compile to any platform, in practice
-// this isn't the case just yet, so adding build constraints to disable Wasm on
-// unsupported platforms.
 
 import (
 	"errors"
@@ -54,7 +34,6 @@ func (w *WasmExtension) Close() error {
 	return nil
 }
 
-// NewWasmExtension - For platforms that don't support Wasm extensions
 func NewWasmExtension(name string, wasm []byte, memFS map[string][]byte) (*WasmExtension, error) {
 	return nil, errors.New("Wasm extensions are not supported on this platform")
 }

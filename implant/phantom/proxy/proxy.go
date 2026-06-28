@@ -1,15 +1,3 @@
-// Copyright 2018, Rapid7, Inc.
-// License: BSD-3-clause
-// Redistribution and use in source and binary forms, with or without
-// modification, are permitted provided that the following conditions are met:
-// * Redistributions of source code must retain the above copyright notice,
-// this list of conditions and the following disclaimer.
-// * Redistributions in binary form must reproduce the above copyright
-// notice, this list of conditions and the following disclaimer in the
-// documentation and/or other materials provided with the distribution.
-// * Neither the name of the copyright holder nor the names of its contributors
-// may be used to endorse or promote products derived from this software
-// without specific prior written permission.
 package proxy
 
 import (
@@ -21,27 +9,14 @@ import (
 	"strings"
 )
 
-/*
-Represents a Proxy which can be used to proxy communications.
-*/
 type Proxy interface {
-	// The Proxy's protocol
 	Protocol() string
-	// The Proxy's host (hostname or IP)
 	Host() string
-	// The Proxy's port
 	Port() uint16
-	// username, true: A username was specified
-	// username, false: A username was not specified, username should be considered "nil"
 	Username() (string, bool)
-	// password, true: A password was specified
-	// password, false: A password was not specified, password should be considered "nil"
 	Password() (string, bool)
-	// Human readable location where this Proxy was found
 	Src() string
-	// A fully qualified URL for this Proxy
 	URL() *url.URL
-	// A human readable representation of this Proxy. User info (if any) will be obfuscated. Use URL() if you need the URL with user info.
 	String() string
 	MarshalJSON() ([]byte, error)
 	toMap() map[string]interface{}
@@ -172,10 +147,7 @@ func (p *proxy) toMap() map[string]interface{} {
 	return m
 }
 
-// Dialer object to use with http client
-// A Dialer is a means to establish a connection.
 type Dialer interface {
-	// Dial connects to the given address via the proxy.
 	Dial(network, addr string) (c net.Conn, err error)
 }
 
@@ -185,7 +157,6 @@ type Auth struct {
 
 type direct struct{}
 
-// Direct is a direct proxy: one that makes network connections directly.
 var Direct = direct{}
 
 func (direct) Dial(network, addr string) (net.Conn, error) {
@@ -211,8 +182,6 @@ func FromURL(u *url.URL, forward Dialer) (Dialer, error) {
 		}
 	}
 
-	// If the scheme doesn't match any of the built-in schemes, see if it
-	// was registered by another package.
 	if proxySchemes != nil {
 		if f, ok := proxySchemes[u.Scheme]; ok {
 			return f(u, forward)

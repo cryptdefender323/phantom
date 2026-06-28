@@ -2,11 +2,8 @@ package wininet
 
 import "errors"
 
-// ErrNoCookie is returned by Request's Cookie method when a cookie is
-// not found.
 var ErrNoCookie = errors.New("named cookie not present")
 
-// Common HTTP methods.
 const (
 	MethodConnect string = "CONNECT"
 	MethodDelete  string = "DELETE"

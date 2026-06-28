@@ -1,15 +1,3 @@
-// Copyright 2018, Rapid7, Inc.
-// License: BSD-3-clause
-// Redistribution and use in source and binary forms, with or without
-// modification, are permitted provided that the following conditions are met:
-// * Redistributions of source code must retain the above copyright notice,
-// this list of conditions and the following disclaimer.
-// * Redistributions in binary form must reproduce the above copyright
-// notice, this list of conditions and the following disclaimer in the
-// documentation and/or other materials provided with the distribution.
-// * Neither the name of the copyright holder nor the names of its contributors
-// may be used to endorse or promote products derived from this software
-// without specific prior written permission.
 package proxy
 
 import (
@@ -26,23 +14,14 @@ var dataProviderReadConfigFileProxy = []struct {
 	content  string
 	expected Proxy
 }{
-	// Typical
 	{"{\"https\": \"1.2.3.4:8080\"}", &proxy{protocol: "", host: "1.2.3.4", port: 8080, src: "ConfigurationFile"}},
-	// No port
 	{"{\"https\": \"1.2.3.4\"}", &proxy{protocol: "", host: "1.2.3.4", port: 8443, src: "ConfigurationFile"}},
-	// Protocol
 	{"{\"https\": \"http://test\"}", &proxy{protocol: "http", host: "test", port: 8443, src: "ConfigurationFile"}},
-	// All caps
 	{"{\"HTTPS\": \"http://test\"}", &proxy{protocol: "http", host: "test", port: 8443, src: "ConfigurationFile"}},
-	// Multiple - mixed case - uses last entry
 	{"{\"https\": \"http://dontPickMe\", \"HTTPS\": \"http://test\"}", &proxy{protocol: "http", host: "test", port: 8443, src: "ConfigurationFile"}},
-	// Mismatched protocol on https
 	{"{\"https\": \"socks5://test:8080\"}", &proxy{protocol: "socks5", host: "test", port: 8080, src: "ConfigurationFile"}},
-	// Invalid URL
 	{"{\"https\": \"   \"}", nil},
-	// Another protocol
 	{"{\"http\": \"1.2.3.4:8080\"}", nil},
-	// Invalid json
 	{"{ this is not valid json\"", nil},
 }
 
@@ -128,7 +107,6 @@ func TestProvider_ParseConfigFileProxies_tooLarge(t *testing.T) {
 		return
 	}
 	defer fp.Close()
-	// Write 1MB+1
 	chunk := make([]byte, 1024)
 	for i := 0; i < 1024; i++ {
 		fp.Write(chunk)
@@ -149,7 +127,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 	targetUrl *url.URL
 	expect    Proxy
 }{
-	// Match upper
 	{
 		map[string]string{
 			"HTTPS_PROXY": "testUpper:8999",
@@ -160,7 +137,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "https", Host: "test.endpoint.rapid7.com"},
 		newTestProxy("", "testUpper", 8999, nil, "Environment[HTTPS_PROXY]"),
 	},
-	// Match lower, no proxy does not match
 	{
 		map[string]string{
 			"https_proxy": "HTTP://testLower",
@@ -171,7 +147,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "https", Host: "test.endpoint.rapid7.com"},
 		newTestProxy("http", "testLower", 8443, nil, "Environment[https_proxy]"),
 	},
-	// Match upper, no proxy matches
 	{
 		map[string]string{
 			"HTTPS_PROXY": "http://testUpper",
@@ -181,7 +156,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "http", Host: "test.endpoint.rapid7.com"},
 		nil,
 	},
-	// Match upper, no proxy matches lower
 	{
 		map[string]string{
 			"HTTPS_PROXY": "http://testUpper",
@@ -191,7 +165,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "http", Host: "test.endpoint.rapid7.com"},
 		nil,
 	},
-	// Special case for SOCKS, it is replaced with ALL
 	{
 		map[string]string{
 			"SOCKS_PROXY": "socks://testUpper",
@@ -200,7 +173,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "https", Host: "test.endpoint.rapid7.com"},
 		nil,
 	},
-	// Special case for SOCKS5, it is replaced with ALL
 	{
 		map[string]string{
 			"SOCKS_PROXY": "socks://testUpper",
@@ -209,7 +181,6 @@ var dataProviderReadSystemEnvProxiesAll = []struct {
 		&url.URL{Scheme: "https", Host: "test.endpoint.rapid7.com"},
 		nil,
 	},
-	// Special case for SOCKS, it is replaced with ALL
 	{
 		map[string]string{
 			"ALL_PROXY": "socks://testUpper",
@@ -252,11 +223,7 @@ var dataProviderParseEnvHTTPSProxy = []struct {
 	{"   ", nil, new(notFoundError)},
 	{"HTTPS://test:8080", newTestProxy("https", "test", 8080, nil, "Environment[Key]"), nil},
 	{"test:8999", newTestProxy("", "test", 8999, nil, "Environment[Key]"), nil},
-	// Invalid
 	{"://test:8080", nil, errors.New("parse ://test:8080: missing protocol scheme")},
-	// TODO These error cases are introduced after Go 1.7
-	//{"https", "https://[test:8080", nil, errors.New("parse https://[test:8080: missing ']' in host")},
-	//{"https", "https://username:1412¶45124@test:8080", nil, errors.New("parse https://username:1412¶45124@test:8080: net/url: invalid userinfo")},
 }
 
 func TestProvider_ParseEnvProxy(t *testing.T) {
@@ -296,11 +263,7 @@ var dataProviderParseEnvURL = []struct {
 	{"username:password@1.2.3.4:8080", &url.URL{Scheme: "", Host: "1.2.3.4:8080", User: url.UserPassword("username", "password")}, nil},
 	{"", nil, new(notFoundError)},
 	{"   ", nil, new(notFoundError)},
-	// Invalid
 	{"://test:8080", nil, errors.New("parse ://test:8080: missing protocol scheme")},
-	// TODO These error cases are introduced after Go 1.7
-	//{"https://[test:8080", nil, errors.New("parse https://[test:8080: missing ']' in host")},
-	//{"https://username:1412¶45124@test:8080", nil, errors.New("parse https://username:1412¶45124@test:8080: net/url: invalid userinfo")},
 
 }
 
@@ -334,40 +297,23 @@ var dataProviderIsProxyBypass = []struct {
 	proxyBypass string
 	expect      bool
 }{
-	// nil URL will be Host:*
 	{nil, "someHost.com", false},
-	// Invalid host will be Host:*
 	{&url.URL{Host: "test:test"}, "someHost.com", false},
-	// Empty proxyBypass values
 	{&url.URL{Host: "test:8080"}, "  ", false},
 	{&url.URL{Host: "test:8080"}, ",", false},
-	// Matched
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "rapid7.com", true},
-	// Matched - Sub Domain
 	{&url.URL{Host: "test.endpoint.rapid7.com:443"}, ".rapid7.com", true},
-	// Matched - Wildcard Prefix
 	{&url.URL{Host: "test.endpoint.rapid7.com:443"}, "*.rapid7.com", true},
-	// Matched - Multiple wildcards
 	{&url.URL{Host: "test.endpoint.rapid7.com:443"}, "test.*.*.com", true},
-	// Matched - Second value
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "someHost,rapid7.com", true},
-	// Matched - Just wildcard
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "*", true},
-	// Matched - Wildcard second
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, ",*", true},
-	// Exact match
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "test.endpoint.rapid7.com", true},
-	// Matched - Local Host
 	{&url.URL{Host: "localhost"}, "<local>", true},
-	// Matched - Local Host second
 	{&url.URL{Host: "localhost"}, "someHost,<local>", true},
-	// Matched - Local IPv4
 	{&url.URL{Host: "[::1]"}, "<local>", true},
-	// Matched - Local IPv6
 	{&url.URL{Host: "127.0.0.1"}, "<local>", true},
-	// Not Matched
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "someHost", false},
-	// Not Matched - Not local
 	{&url.URL{Host: "test.endpoint.rapid7.com"}, "<local>", false},
 }
 

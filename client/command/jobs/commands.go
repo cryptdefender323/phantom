@@ -1,22 +1,5 @@
 package jobs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"github.com/cryptdefender3232/phantom/client/command/completers"
@@ -30,9 +13,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
-	// Job control
 	jobsCmd := &cobra.Command{
 		Use:   consts.JobsStr,
 		Short: "Job control",
@@ -54,7 +35,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		(*comp)["kill"] = JobsIDCompleter(con)
 	})
 
-	// Mutual TLS
 	mtlsCmd := &cobra.Command{
 		Use:   consts.MtlsStr,
 		Short: "Start an mTLS listener",
@@ -69,7 +49,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		f.Uint32P("lport", "l", generate.DefaultMTLSLPort, "tcp listen port")
 	})
 
-	// Wireguard
 	wgCmd := &cobra.Command{
 		Use:   consts.WGStr,
 		Short: "Start a WireGuard listener",
@@ -86,7 +65,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		f.Uint32P("key-port", "x", generate.DefaultWGKeyExPort, "virtual tun interface key exchange port")
 	})
 
-	// DNS
 	dnsCmd := &cobra.Command{
 		Use:   consts.DnsStr,
 		Short: "Start a DNS listener",
@@ -103,7 +81,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		f.Uint32P("lport", "l", generate.DefaultDNSLPort, "udp listen port")
 	})
 
-	// HTTP
 	httpCmd := &cobra.Command{
 		Use:   consts.HttpStr,
 		Short: "Start an HTTP listener",
@@ -127,7 +104,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	})
 	registerWebsiteFlagCompletion(httpCmd, "website", con)
 
-	// HTTPS
 	httpsCmd := &cobra.Command{
 		Use:   consts.HttpsStr,
 		Short: "Start an HTTPS listener",
@@ -159,7 +135,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	completers.RegisterLocalFilePathFlagCompletions(httpsCmd, "cert", "key")
 	registerWebsiteFlagCompletion(httpsCmd, "website", con)
 
-	// Staging listeners
 	stageCmd := &cobra.Command{
 		Use:   consts.StageListenerStr,
 		Short: "Start a stager listener",

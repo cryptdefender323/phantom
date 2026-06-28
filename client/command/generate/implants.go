@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -32,7 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ImplantBuildFilter - Filter implant builds.
 type ImplantBuildFilter struct {
 	GOOS    string
 	GOARCH  string
@@ -42,7 +24,6 @@ type ImplantBuildFilter struct {
 	Debug   bool
 }
 
-// ImplantsCmd - Displays archived implant builds.
 func ImplantsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	builds, err := con.Rpc.ImplantBuilds(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -58,7 +39,6 @@ func ImplantsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// PrintImplantBuilds - Print the implant builds on the server
 func PrintImplantBuilds(builds *clientpb.ImplantBuilds, filters ImplantBuildFilter, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -134,7 +114,6 @@ func PrintImplantBuilds(builds *clientpb.ImplantBuilds, filters ImplantBuildFilt
 	con.Println("\n")
 }
 
-// ImplantBuildNameCompleter - Completer for implant build names.
 func ImplantBuildNameCompleter(con *console.PhantomClient) carapace.Action {
 	comps := func(ctx carapace.Context) carapace.Action {
 		var action carapace.Action
@@ -204,7 +183,6 @@ func ImplantBuildNameCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(comps)
 }
 
-// ImplantBuildByName - Get an implant build by name.
 func ImplantBuildByName(name string, con *console.PhantomClient) *clientpb.ImplantConfig {
 	builds, err := con.Rpc.ImplantBuilds(context.Background(), &commonpb.Empty{})
 	if err != nil {

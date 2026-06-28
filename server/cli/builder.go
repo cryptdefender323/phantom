@@ -1,22 +1,5 @@
 package cli
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -62,7 +45,6 @@ func initBuilderCmd() *cobra.Command {
 	builderCmd.Flags().StringP(operatorConfigDirFlagStr, "d", "", "operator config directory path")
 	builderCmd.Flags().BoolP(quietFlagStr, "q", false, "do not write any content to stdout")
 
-	// Artifact configuration options
 	builderCmd.Flags().StringSlice(enableTargetFlagStr, []string{}, "force enable a target: format:goos/goarch")
 	builderCmd.Flags().StringSlice(disableTargetFlagStr, []string{}, "force disable target arch: format:goos/goarch")
 
@@ -116,9 +98,7 @@ var builderCmd = &cobra.Command{
 			}
 		}()
 
-		// setup assets
 		assets.Setup(true, false)
-		// setup default profiles for HTTP C2
 		c2.SetupDefaultC2Profiles()
 		config := configPath
 		multipleBuilders := (configPath == "" && configDir != "")
@@ -126,10 +106,8 @@ var builderCmd = &cobra.Command{
 			config = configDir
 		}
 		startBuilders(cmd, config, multipleBuilders)
-		// Handle SIGHUP to reload builders
 		sigHup := make(chan os.Signal, 1)
 		signal.Notify(sigHup, syscall.SIGHUP)
-		// Handle interupt to stop all builders and exit
 		sigInt := make(chan os.Signal, 1)
 		signal.Notify(sigInt, os.Interrupt)
 		for {
@@ -148,24 +126,16 @@ var builderCmd = &cobra.Command{
 	},
 }
 
-// Start all builders if multpile is true or a single builder otherwise.
 func startBuilders(cmd *cobra.Command, config string, multpile bool) {
-	// We're passing a mutex to each builder to prevent concurrent builds.
-	// Concurrent build should be fine in theory, but may cause resource
-	// exhaustion on the server.
-	// For single builders, this should have no impact.
 	mutex := &sync.Mutex{}
-	// Single builder
 	if !multpile {
 		singleBuilder, err := createBuilder(cmd, config, mutex)
 		if err != nil {
 			builderLog.Errorf("Failed to create builder: %s", err)
 			os.Exit(-1)
 		}
-		// Start single builder (blocking call)
 		singleBuilder.Start()
 	} else {
-		// Multiple builders
 		builderLog.Infof("Reading config dir: %s", config)
 		err := filepath.Walk(config, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
@@ -207,7 +177,6 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 	externalBuilder := parseBuilderConfigFlags(cmd)
 	externalBuilder.Templates = []string{"phantom"}
 
-	// load the client configuration from the filesystem
 	config, err := clientAssets.ReadConfig(configPath)
 	if err != nil {
 		builderLog.Fatalf("Invalid config file: %s", err)
@@ -223,7 +192,6 @@ func createBuilder(cmd *cobra.Command, configPath string, mutex *sync.Mutex) (*b
 	}
 	builderLog.Infof("Hello my name is: %s", externalBuilder.Name)
 
-	// connect to the server
 	builderLog.Infof("Connecting to %s@%s:%d ...", config.Operator, config.LHost, config.LPort)
 	rpc, ln, err := transport.MTLSConnect(config)
 	if err != nil {

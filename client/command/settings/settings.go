@@ -1,22 +1,5 @@
 package settings
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -31,7 +14,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// SettingsCmd - The client settings command.
 func SettingsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {
@@ -85,7 +67,6 @@ func SettingsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	con.Printf("%s\n", tw.Render())
 }
 
-// SettingsAlwaysOverflow - Toggle always overflow.
 func SettingsAlwaysOverflow(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {
@@ -99,7 +80,6 @@ func SettingsAlwaysOverflow(cmd *cobra.Command, con *console.PhantomClient, args
 	con.PrintInfof("Always overflow = %v\n", con.Settings.AlwaysOverflow)
 }
 
-// SettingsConsoleLogs - Toggle console logs.
 func SettingsConsoleLogs(cmd *cobra.Command, con *console.PhantomClient) {
 	var err error
 	if con.Settings == nil {
@@ -113,7 +93,6 @@ func SettingsConsoleLogs(cmd *cobra.Command, con *console.PhantomClient) {
 	con.PrintInfof("Console Logs = %v\n", con.Settings.ConsoleLogs)
 }
 
-// SettingsSmallTerm - Modify small terminal width value.
 func SettingsSmallTerm(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {
@@ -142,7 +121,6 @@ func SettingsSmallTerm(cmd *cobra.Command, con *console.PhantomClient, args []st
 	con.PrintInfof("Small terminal width set to %d\n", con.Settings.SmallTermWidth)
 }
 
-// SettingsTablesCmd - The client settings command.
 func SettingsTablesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {
@@ -170,7 +148,6 @@ func SettingsTablesCmd(cmd *cobra.Command, con *console.PhantomClient, args []st
 	}
 }
 
-// SettingsSaveCmd - The client settings command.
 func SettingsSaveCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {
@@ -188,7 +165,6 @@ func SettingsSaveCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	}
 }
 
-// SettingsAlwaysOverflow - Toggle always overflow.
 func SettingsUserConnect(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var err error
 	if con.Settings == nil {

@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -56,7 +39,6 @@ import (
 var (
 	buildLog = log.NamedLogger("generate", "build")
 
-	// SupportedCompilerTargets - Supported compiler targets
 	SupportedCompilerTargets = map[string]bool{
 		"darwin/amd64":  true,
 		"darwin/arm64":  true,
@@ -71,51 +53,33 @@ var (
 const (
 	PhantomTemplateName = "phantom"
 
-	// WINDOWS OS
 	WINDOWS = "windows"
 
-	// DARWIN / MacOS
 	DARWIN = "darwin"
 
-	// LINUX OS
 	LINUX = "linux"
 
 	clientsDirName = "clients"
 	phantomsDirName = "phantoms"
 
-	// DefaultReconnectInterval - In seconds
 	DefaultReconnectInterval = 60
-	// DefaultMTLSLPort - Default listen port
 	DefaultMTLSLPort = 8888
-	// DefaultHTTPLPort - Default HTTP listen port
-	DefaultHTTPLPort = 443 // Assume SSL, it'll fallback
-	// DefaultPollInterval - In seconds
+	DefaultHTTPLPort = 443
 	DefaultPollInterval = 1
 
-	// DefaultSuffix - Indicates a platform independent src file
 	DefaultSuffix = "_default.go"
 
-	// *** Default ***
 
-	// PhantomCC64EnvVar - Environment variable that can specify the 64 bit mingw path
 	PhantomCC64EnvVar = "PHANTOM_CC_64"
-	// PhantomCC32EnvVar - Environment variable that can specify the 32 bit mingw path
 	PhantomCC32EnvVar = "PHANTOM_CC_32"
 
-	// PhantomCXX64EnvVar - Environment variable that can specify the 64 bit mingw path
 	PhantomCXX64EnvVar = "PHANTOM_CXX_64"
-	// PhantomCXX32EnvVar - Environment variable that can specify the 32 bit mingw path
 	PhantomCXX32EnvVar = "PHANTOM_CXX_32"
 
-	// *** Platform Specific ***
 
-	// PhantomPlatformCC64EnvVar - Environment variable that can specify the 64 bit mingw path
 	PhantomPlatformCC64EnvVar = "PHANTOM_%s_CC_64"
-	// PhantomPlatformCC32EnvVar - Environment variable that can specify the 32 bit mingw path
 	PhantomPlatformCC32EnvVar = "PHANTOM_%s_CC_32"
-	// PhantomPlatformCXX64EnvVar - Environment variable that can specify the 64 bit mingw path
 	PhantomPlatformCXX64EnvVar = "PHANTOM_%s_CXX_64"
-	// PhantomPlatformCXX32EnvVar - Environment variable that can specify the 32 bit mingw path
 	PhantomPlatformCXX32EnvVar = "PHANTOM_%s_CXX_32"
 )
 
@@ -128,11 +92,9 @@ func isZigCC(cc string) bool {
 	if len(parts) == 0 {
 		return false
 	}
-	// We typically set CC as: "<zigpath> cc -target <triple>"
 	if filepath.Base(parts[0]) == "zig" && len(parts) >= 2 && parts[1] == "cc" {
 		return true
 	}
-	// Fallback: user-provided CC might not match our canonical format.
 	return strings.Contains(cc, "zig cc")
 }
 
@@ -145,11 +107,9 @@ func isZigCompilerCmd(cmd string) bool {
 	if len(parts) == 0 {
 		return false
 	}
-	// We typically set CC/CXX as: "<zigpath> cc|c++ -target <triple>"
 	if filepath.Base(parts[0]) == "zig" && len(parts) >= 2 && (parts[1] == "cc" || parts[1] == "c++") {
 		return true
 	}
-	// Fallback: user-provided compilers might not match our canonical format.
 	return strings.Contains(cmd, "zig cc") || strings.Contains(cmd, "zig c++")
 }
 
@@ -184,8 +144,6 @@ func appendToLDFlags(ldflags []string, extra string) []string {
 		ldflags[0] = strings.TrimSpace(ldflags[0] + " " + extra)
 		return ldflags
 	}
-	// go build only accepts a single argument for -ldflags, but callers may have
-	// mistakenly provided multiple. Coalesce into one string.
 	joined := strings.TrimSpace(strings.Join(ldflags, " "))
 	if joined == "" {
 		joined = extra
@@ -205,14 +163,9 @@ func applyZigStaticLinking(goConfig *gogo.GoConfig, buildmode string, ldflags []
 	if !isZigCC(goConfig.CC) {
 		return ldflags, false
 	}
-	// zig/clang treats `-static` + `-shared` as "build a static archive", which
-	// results in an ar archive misnamed as ".so". Never force `-static` for
-	// c-shared builds.
 	if buildmode == "c-shared" {
 		return ldflags, false
 	}
-	// Force a fully static link for Linux executables when using zig. This keeps
-	// cross-compiled artifacts self-contained.
 	ldflags = appendToLDFlags(ldflags, "-linkmode=external -extldflags=-static")
 	return ldflags, true
 }
@@ -221,9 +174,6 @@ func sanitizeZigForBuild(goConfig *gogo.GoConfig, buildmode string) {
 	if goConfig == nil {
 		return
 	}
-	// Always apply the prefix-map flags to any zig toolchain we invoke so we
-	// don't leak the Phantom-managed zig root dir (often under ~/.phantom/zig) into
-	// build artifacts.
 	goConfig.CC = ensureZigPrefixMap(goConfig.CC)
 	goConfig.CXX = ensureZigPrefixMap(goConfig.CXX)
 
@@ -231,8 +181,6 @@ func sanitizeZigForBuild(goConfig *gogo.GoConfig, buildmode string) {
 		return
 	}
 
-	// Ensure we don't accidentally carry a user-provided `-static` into a shared
-	// object link (zig would emit an ar archive).
 	stripStatic := func(cmd string) string {
 		parts := strings.Fields(cmd)
 		if len(parts) == 0 {
@@ -250,9 +198,6 @@ func sanitizeZigForBuild(goConfig *gogo.GoConfig, buildmode string) {
 	goConfig.CC = stripStatic(goConfig.CC)
 	goConfig.CXX = stripStatic(goConfig.CXX)
 
-	// zig's default linux toolchain target in Phantom is musl, which is great for
-	// static executables. For shared objects, musl shared libraries are rarely
-	// present on the target. Prefer a glibc target for shared objects.
 	goConfig.CC = strings.ReplaceAll(goConfig.CC, "-linux-musl", "-linux-gnu")
 	goConfig.CXX = strings.ReplaceAll(goConfig.CXX, "-linux-musl", "-linux-gnu")
 }
@@ -264,7 +209,6 @@ func validateELFSharedObject(path string, requireFullyStatic bool) error {
 	}
 	defer f.Close()
 
-	// Sniff common mis-builds first for clearer errors.
 	var hdr [8]byte
 	n, err := io.ReadFull(f, hdr[:])
 	if err != nil && err != io.ErrUnexpectedEOF {
@@ -298,7 +242,6 @@ func validateELFSharedObject(path string, requireFullyStatic bool) error {
 	return nil
 }
 
-// GetPhantomsDir - Get the binary directory
 func GetPhantomsDir() string {
 	appDir := assets.GetRootAppDir()
 	phantomsDir := filepath.Join(appDir, phantomsDirName)
@@ -312,11 +255,7 @@ func GetPhantomsDir() string {
 	return phantomsDir
 }
 
-// -----------------------
-// Phantom Generation Code
-// -----------------------
 
-// PhantomShellcode - Generates a phantom shellcode (Windows: Donut, macOS: beignet, Linux: malasada)
 func PhantomShellcode(name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
 	switch config.GOOS {
 	case WINDOWS:
@@ -385,7 +324,7 @@ func linuxShellcode(name string, build *clientpb.ImplantBuild, config *clientpb.
 	if config.NetGoEnabled {
 		tags = append(tags, "netgo")
 	}
-	ldflags := []string{""} // Garble will automatically add "-s -w -buildid="
+	ldflags := []string{""}
 	ldflags, wantStaticSO := applyZigStaticLinking(goConfig, "c-shared", ldflags)
 	gcFlags := ""
 	asmFlags := ""
@@ -471,8 +410,7 @@ func darwinShellcode(name string, build *clientpb.ImplantBuild, config *clientpb
 	if config.NetGoEnabled {
 		tags = append(tags, "netgo")
 	}
-	ldflags := []string{""} // Garble will automatically add "-s -w -buildid="
-	// Keep those for potential later use
+	ldflags := []string{""}
 	gcFlags := ""
 	asmFlags := ""
 	_, err = gogo.GoBuild(*goConfig, pkgPath, dylibDest, "c-shared", tags, ldflags, gcFlags, asmFlags)
@@ -537,7 +475,6 @@ func windowsShellcode(name string, build *clientpb.ImplantBuild, config *clientp
 	dest := filepath.Join(goConfig.ProjectDir, "bin", filepath.Base(name))
 	dest += ".bin"
 
-	// if the destination already exists, delete it
 	if _, err := os.Stat(dest); err == nil {
 		os.Remove(dest)
 	}
@@ -546,11 +483,10 @@ func windowsShellcode(name string, build *clientpb.ImplantBuild, config *clientp
 	if config.NetGoEnabled {
 		tags = append(tags, "netgo")
 	}
-	ldflags := []string{""} // Garble will automatically add "-s -w -buildid="
+	ldflags := []string{""}
 	if !config.Debug && goConfig.GOOS == WINDOWS {
 		ldflags[0] += " -H=windowsgui"
 	}
-	// Keep those for potential later use
 	gcFlags := ""
 	asmFlags := ""
 	_, err = gogo.GoBuild(*goConfig, pkgPath, dest, "pie", tags, ldflags, gcFlags, asmFlags)
@@ -571,7 +507,6 @@ func windowsShellcode(name string, build *clientpb.ImplantBuild, config *clientp
 
 }
 
-// PhantomSharedLibrary - Generates a phantom shared library (DLL/dylib/so) binary
 func PhantomSharedLibrary(name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
 	appDir := assets.GetRootAppDir()
 
@@ -626,13 +561,12 @@ func PhantomSharedLibrary(name string, build *clientpb.ImplantBuild, config *cli
 	if config.NetGoEnabled {
 		tags = append(tags, "netgo")
 	}
-	ldflags := []string{""} // Garble will automatically add "-s -w -buildid="
+	ldflags := []string{""}
 	ldflags, wantStaticSO := applyZigStaticLinking(goConfig, "c-shared", ldflags)
 	if !config.Debug && goConfig.GOOS == WINDOWS {
 		ldflags[0] += " -H=windowsgui"
 	}
 
-	// Keep those for potential later use
 	gcFlags := ""
 	asmFlags := ""
 	_, err = gogo.GoBuild(*goConfig, pkgPath, dest, "c-shared", tags, ldflags, gcFlags, asmFlags)
@@ -648,7 +582,6 @@ func PhantomSharedLibrary(name string, build *clientpb.ImplantBuild, config *cli
 	return dest, err
 }
 
-// PhantomExecutable - Generates a phantom executable binary
 func PhantomExecutable(name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
 	appDir := assets.GetRootAppDir()
 
@@ -680,7 +613,7 @@ func PhantomExecutable(name string, build *clientpb.ImplantBuild, config *client
 	if config.NetGoEnabled {
 		tags = append(tags, "netgo")
 	}
-	ldflags := []string{""} // Garble will automatically add "-s -w -buildid="
+	ldflags := []string{""}
 	if !config.Debug && goConfig.GOOS == WINDOWS {
 		ldflags[0] += " -H=windowsgui"
 	}
@@ -698,7 +631,6 @@ func PhantomExecutable(name string, build *clientpb.ImplantBuild, config *client
 	return dest, err
 }
 
-// This function is a little too long, we should probably refactor it as some point
 func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, goConfig *gogo.GoConfig, pbC2Implant *clientpb.HTTPC2ImplantConfig) (string, error) {
 	target := fmt.Sprintf("%s/%s", config.GOOS, config.GOARCH)
 	if _, ok := gogo.ValidCompilerTargets(*goConfig)[target]; !ok {
@@ -711,27 +643,25 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 	buildLog.Debugf("Generating new phantom binary '%s'", name)
 	pbC2Implant = models.RandomizeImplantConfig(pbC2Implant, config.GOOS, config.GOARCH)
 
-	phantomsDir := GetPhantomsDir() // ~/.phantom/phantoms
+	phantomsDir := GetPhantomsDir()
 	projectGoPathDir := filepath.Join(phantomsDir, config.GOOS, config.GOARCH, filepath.Base(name))
 	if _, err := os.Stat(projectGoPathDir); os.IsNotExist(err) {
 		os.MkdirAll(projectGoPathDir, 0700)
 	}
 	goConfig.ProjectDir = projectGoPathDir
 
-	// binDir - ~/.phantom/phantoms/<os>/<arch>/<name>/bin
 	binDir := filepath.Join(projectGoPathDir, "bin")
 	os.MkdirAll(binDir, 0700)
 
-	// srcDir - ~/.phantom/phantoms/<os>/<arch>/<name>/src
 	srcDir := filepath.Join(projectGoPathDir, "src")
-	assets.SetupGoPath(srcDir, config.IncludeDNS) // Extract GOPATH dependency files
-	err := util.ChmodR(srcDir, 0600, 0700)        // Ensures src code files are writable
+	assets.SetupGoPath(srcDir, config.IncludeDNS)
+	err := util.ChmodR(srcDir, 0600, 0700)
 	if err != nil {
 		buildLog.Errorf("fs perms: %v", err)
 		return "", err
 	}
 
-	phantomPkgDir := filepath.Join(srcDir) // "main"
+	phantomPkgDir := filepath.Join(srcDir)
 	err = os.MkdirAll(phantomPkgDir, 0700)
 	if err != nil {
 		return "", nil
@@ -750,7 +680,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 		}
 		phantomGoCode := string(phantomGoCodeRaw)
 
-		// Skip dllmain files for anything non windows
 		if f.Name() == "main.c" || f.Name() == "main.h" {
 			if !config.IsSharedLib && !config.IsShellcode {
 				return nil
@@ -791,9 +720,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 			PNGEncoderID:     encoders.PNGEncoderID,
 		}
 
-		// --------------
-		// Render Code
-		// --------------
 		buf := bytes.NewBuffer([]byte{})
 		buildLog.Debugf("[render] %s -> %s", f.Name(), phantomCodePath)
 
@@ -825,7 +751,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 			return err
 		}
 
-		// Render canaries
 		if len(config.CanaryDomains) > 0 {
 			buildLog.Debugf("Canary domain(s): %v", config.CanaryDomains)
 		}
@@ -851,13 +776,11 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 		return "", err
 	}
 
-	// Render encoder assets
 	renderNativeEncoderAssets(build, config, phantomPkgDir)
 	if config.TrafficEncodersEnabled {
 		renderTrafficEncoderAssets(build, config, phantomPkgDir)
 	}
 
-	// Render GoMod
 	buildLog.Info("Rendering go.mod file ...")
 	goModPath := filepath.Join(phantomPkgDir, "go.mod")
 	err = os.WriteFile(goModPath, []byte(implant.GoMod), 0600)
@@ -869,7 +792,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 	if err != nil {
 		return "", err
 	}
-	// Render vendor dir
 	err = fs.WalkDir(implant.Vendor, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -909,7 +831,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 		}
 		buildLog.Infof("Renamed module: %s -> %s (go.mod updated: %v)", modResult.OldModule, modResult.NewModule, modResult.GoModUpdated)
 
-		// Rename Import Paths
 		buildLog.Infof("Renaming import paths ...")
 		oldImportPrefix := path.Join(modResult.NewModule, "implant", "phantom")
 		newImportPrefix := path.Join(modResult.NewModule, "runc", "cgroup")
@@ -924,7 +845,6 @@ func renderPhantomGoCode(name string, build *clientpb.ImplantBuild, config *clie
 	return phantomPkgDir, nil
 }
 
-// renderTrafficEncoderAssets - Copies and compresses any enabled WASM traffic encoders
 func renderTrafficEncoderAssets(_ *clientpb.ImplantBuild, config *clientpb.ImplantConfig, phantomPkgDir string) {
 	buildLog.Infof("Rendering traffic encoder assets ...")
 	encoderAssetsPath := filepath.Join(phantomPkgDir, "implant", "phantom", "encoders", "assets")
@@ -949,12 +869,10 @@ func renderTrafficEncoderAssets(_ *clientpb.ImplantBuild, config *clientpb.Impla
 	}
 }
 
-// renderNativeEncoderAssets - Render native encoder assets such as the english dictionary file
 func renderNativeEncoderAssets(_ *clientpb.ImplantBuild, _ *clientpb.ImplantConfig, phantomPkgDir string) {
 	buildLog.Infof("Rendering native encoder assets ...")
 	encoderAssetsPath := filepath.Join(phantomPkgDir, "implant", "phantom", "encoders", "assets")
 
-	// English assets
 	dictionary := renderImplantEnglish()
 	dictionaryPath := filepath.Join(encoderAssetsPath, "english.gz")
 	data := []byte(strings.Join(dictionary, "\n"))
@@ -967,11 +885,8 @@ func renderNativeEncoderAssets(_ *clientpb.ImplantBuild, _ *clientpb.ImplantConf
 	}
 }
 
-// renderImplantEnglish - Render the english dictionary file, ensures that the returned dictionary
-// contains at least one word that will encode to a given byte value (0-255). There is also a default
-// dictionary that we'll try to overwrite (the default one is in the git repo).
 func renderImplantEnglish() []string {
-	allWords := assets.English() // 178,543 words -> server/assets/fs/english.txt
+	allWords := assets.English()
 	meRiCaN := cases.Title(language.AmericanEnglish)
 	for i := 0; i < len(allWords); i++ {
 		switch util.Intn(3) {
@@ -984,7 +899,6 @@ func renderImplantEnglish() []string {
 		}
 	}
 
-	// Calculate the sum for each word
 	allWordsDictionary := map[int][]string{}
 	for _, word := range allWords {
 		word = strings.TrimSpace(word)
@@ -992,14 +906,12 @@ func renderImplantEnglish() []string {
 		allWordsDictionary[sum] = append(allWordsDictionary[sum], word)
 	}
 
-	// Shuffle the words for each byte value
 	for byteValue := 0; byteValue < 256; byteValue++ {
 		util.Shuffle(len(allWordsDictionary[byteValue]), func(i, j int) {
 			allWordsDictionary[byteValue][i], allWordsDictionary[byteValue][j] = allWordsDictionary[byteValue][j], allWordsDictionary[byteValue][i]
 		})
 	}
 
-	// Build the implant's dictionary, two words per-byte value
 	implantDictionary := []string{}
 	for byteValue := 0; byteValue < 256; byteValue++ {
 		wordsForByteValue := allWordsDictionary[byteValue]
@@ -1011,11 +923,9 @@ func renderImplantEnglish() []string {
 	return implantDictionary
 }
 
-// GenerateConfig - Generate the keys/etc for the implant
 func GenerateConfig(name string, implantConfig *clientpb.ImplantConfig) (*clientpb.ImplantBuild, error) {
 	var err error
 
-	// Cert PEM encoded certificates
 	serverCACert, _, _ := certs.GetCertificateAuthorityPEM(certs.MtlsServerCA)
 	phantomCert, phantomKey, err := certs.MtlsC2ImplantGenerateECCCertificate(name)
 	if err != nil {
@@ -1026,7 +936,6 @@ func GenerateConfig(name string, implantConfig *clientpb.ImplantConfig) (*client
 		Name: name,
 	}
 
-	// ECC keys - only generate if config is not set
 	implantKeyPair, err := cryptography.RandomAgeKeyPair()
 	if err != nil {
 		return nil, err
@@ -1040,14 +949,12 @@ func GenerateConfig(name string, implantConfig *clientpb.ImplantConfig) (*client
 	build.AgeServerPublicKey = serverKeyPair.Public
 	build.MinisignServerPublicKey = cryptography.MinisignServerPublicKey()
 
-	// MTLS keys
 	if models.IsC2Enabled([]string{"mtls"}, implantConfig.C2) {
 		build.MtlsCACert = string(serverCACert)
 		build.MtlsCert = string(phantomCert)
 		build.MtlsKey = string(phantomKey)
 	}
 
-	// Generate wg Keys as needed
 	if models.IsC2Enabled([]string{"wg"}, implantConfig.C2) {
 		if strings.TrimSpace(implantConfig.WGPeerTunIP) == "" {
 			uniqueIP, implantPrivKey, _, err := GenerateUniqueWGPeerKeys()
@@ -1075,14 +982,12 @@ func GenerateConfig(name string, implantConfig *clientpb.ImplantConfig) (*client
 	return &build, nil
 }
 
-// Platform specific ENV VARS take precedence over generic
 func getCrossCompilersFromEnv(targetGoos string, targetGoarch string) (string, string) {
 	var cc string
 	var cxx string
 
 	TARGET_GOOS := strings.ToUpper(targetGoos)
 
-	// Get Defaults
 	if targetGoarch == "amd64" {
 		if os.Getenv(fmt.Sprintf(PhantomPlatformCC64EnvVar, TARGET_GOOS)) != "" {
 			cc = os.Getenv(fmt.Sprintf(PhantomPlatformCC64EnvVar, TARGET_GOOS))
@@ -1112,14 +1017,12 @@ func getCrossCompilersFromEnv(targetGoos string, targetGoarch string) (string, s
 
 func findCrossCompilers(targetGOOS string, targetGOARCH string) (string, string) {
 
-	// Get CC and CXX from ENV -- First Priority
 	cc, cxx := getCrossCompilersFromEnv(targetGOOS, targetGOARCH)
 	if cc != "" && cxx != "" {
 		buildLog.Debugf("CC and CXX found in ENV: cc=%s, cxx=%s", cc, cxx)
 		return cc, cxx
 	}
 
-	// Server config file -- Second Priority
 	serverConfig := configs.GetServerConfig()
 	if serverConfig != nil {
 		if cc == "" {
@@ -1142,8 +1045,6 @@ func findCrossCompilers(targetGOOS string, targetGOARCH string) (string, string)
 		}
 	}
 
-	// Defaults -- Tertiary Priority
-	// Darwin/zig doesn't work :( maybe it will in the future though
 	if targetGOOS != DARWIN && (cc == "" || cxx == "") {
 		zigTarget := map[string]string{
 			"windows/amd64": "x86_64-windows-gnu",
@@ -1166,7 +1067,6 @@ func findCrossCompilers(targetGOOS string, targetGOARCH string) (string, string)
 			cxx = fmt.Sprintf("%s c++ -target %s", filepath.Join(zigDir, "zig"), zigTarget)
 		}
 	}
-	// Try to use OSXCross for cross-compiling to Darwin
 	if targetGOOS == DARWIN && runtime.GOOS != DARWIN {
 		if targetGOARCH == "amd64" && cc == "" {
 			buildLog.Debugf("Using default osxcross cc/cxx for %s/%s", targetGOOS, targetGOARCH)
@@ -1184,19 +1084,15 @@ func findCrossCompilers(targetGOOS string, targetGOARCH string) (string, string)
 		}
 	}
 
-	// Ensure all zig invocations have prefix maps applied (prevents absolute
-	// paths under the Phantom zig dir from leaking into artifacts).
 	cc = ensureZigPrefixMap(cc)
 	cxx = ensureZigPrefixMap(cxx)
 
 	return cc, cxx
 }
 
-// GetCompilerTargets - This function attempts to determine what we can reasonably target
 func GetCompilerTargets() []*clientpb.CompilerTarget {
 	targets := []*clientpb.CompilerTarget{}
 
-	// EXE - Any server should be able to target EXEs of each platform
 	for longPlatform := range SupportedCompilerTargets {
 		platform := strings.SplitN(longPlatform, "/", 2)
 		targets = append(targets, &clientpb.CompilerTarget{
@@ -1206,11 +1102,9 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 		})
 	}
 
-	// SHARED_LIB - Determine if we can probably build a dll/dylib/so
 	for longPlatform := range SupportedCompilerTargets {
 		platform := strings.SplitN(longPlatform, "/", 2)
 
-		// We can always build our own platform
 		if runtime.GOOS == platform[0] {
 			targets = append(targets, &clientpb.CompilerTarget{
 				GOOS:   platform[0],
@@ -1220,12 +1114,11 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 			continue
 		}
 
-		// Cross-compile with the right configuration
 		if runtime.GOOS == LINUX || runtime.GOOS == DARWIN {
 			cc, _ := findCrossCompilers(platform[0], platform[1])
 			if cc != "" {
 				if runtime.GOOS == DARWIN && platform[0] == LINUX && platform[1] == "386" {
-					continue // Darwin can't target 32-bit Linux, even with a cc/cxx
+					continue
 				}
 				targets = append(targets, &clientpb.CompilerTarget{
 					GOOS:   platform[0],
@@ -1237,7 +1130,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 
 	}
 
-	// SERVICE - Can generate service executables for Windows targets only
 	for longPlatform := range SupportedCompilerTargets {
 		platform := strings.SplitN(longPlatform, "/", 2)
 		if platform[0] != WINDOWS {
@@ -1251,10 +1143,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 		})
 	}
 
-	// SHELLCODE
-	// - Windows: Donut
-	// - macOS: beignet (darwin/arm64 only)
-	// - Linux: malasada (linux/{amd64,arm64} only)
 	for longPlatform := range SupportedCompilerTargets {
 		platform := strings.SplitN(longPlatform, "/", 2)
 		switch platform[0] {
@@ -1269,7 +1157,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 				continue
 			}
 
-			// We can always try to build our own platform.
 			if runtime.GOOS == platform[0] {
 				targets = append(targets, &clientpb.CompilerTarget{
 					GOOS:   platform[0],
@@ -1279,7 +1166,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 				continue
 			}
 
-			// Cross-compile with the right configuration (same requirements as a darwin shared library build).
 			if runtime.GOOS == LINUX || runtime.GOOS == DARWIN {
 				cc, _ := findCrossCompilers(platform[0], platform[1])
 				if cc != "" {
@@ -1295,7 +1181,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 				continue
 			}
 
-			// We can always try to build our own platform.
 			if runtime.GOOS == platform[0] {
 				targets = append(targets, &clientpb.CompilerTarget{
 					GOOS:   platform[0],
@@ -1305,7 +1190,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 				continue
 			}
 
-			// Cross-compile with the right configuration (same requirements as a linux shared library build).
 			if runtime.GOOS == LINUX || runtime.GOOS == DARWIN {
 				cc, _ := findCrossCompilers(platform[0], platform[1])
 				if cc != "" {
@@ -1322,7 +1206,6 @@ func GetCompilerTargets() []*clientpb.CompilerTarget {
 	return targets
 }
 
-// GetCrossCompilers - Get information about the server's cross-compiler configuration
 func GetCrossCompilers() []*clientpb.CrossCompiler {
 	compilers := []*clientpb.CrossCompiler{}
 	for longPlatform := range SupportedCompilerTargets {
@@ -1343,7 +1226,6 @@ func GetCrossCompilers() []*clientpb.CrossCompiler {
 	return compilers
 }
 
-// GetUnsupportedTargets - Get compiler targets that are not "supported" on this platform
 func GetUnsupportedTargets() []*clientpb.CompilerTarget {
 	appDir := assets.GetRootAppDir()
 	distList := gogo.GoToolDistList(gogo.GoConfig{
@@ -1409,19 +1291,6 @@ const (
 	allGoPrivate = "*"
 )
 
-// goGarble - Can be used to conditionally modify the GOGARBLE env variable
-// this is currently set to '*' (all packages) however in the past we've had
-// to carve out specific packages, so we left this here just in case we need
-// it in the future.
 func goGarble(_ *clientpb.ImplantConfig) string {
-	// for _, c2 := range config.C2 {
-	// 	uri, err := url.Parse(c2.URL)
-	// 	if err != nil {
-	// 		return wgGoPrivate
-	// 	}
-	// 	if uri.Scheme == "wg" {
-	// 		return wgGoPrivate
-	// 	}
-	// }
 	return allGoPrivate
 }

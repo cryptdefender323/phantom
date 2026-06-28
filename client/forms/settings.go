@@ -10,7 +10,6 @@ import (
 	"github.com/cryptdefender3232/phantom/client/theme"
 )
 
-// SettingsFormResult captures the inputs needed to update client settings.
 type SettingsFormResult struct {
 	TableStyle        string
 	AutoAdult         bool
@@ -23,7 +22,6 @@ type SettingsFormResult struct {
 	PromptStyle       string
 }
 
-// SettingsForm prompts for client settings and returns the collected values.
 func SettingsForm(settings *assets.ClientSettings, tableStyleOptions []string) (*SettingsFormResult, error) {
 	if settings == nil {
 		return nil, errors.New("settings are required")

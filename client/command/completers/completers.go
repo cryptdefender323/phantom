@@ -1,22 +1,5 @@
 package completers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"net"
@@ -25,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ClientInterfacesCompleter completes interface addresses on the client host.
 func ClientInterfacesCompleter() carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		ifaces, err := net.Interfaces()
@@ -57,7 +39,6 @@ func ClientInterfacesCompleter() carapace.Action {
 	})
 }
 
-// LocalProxyCompleter gives URL completion to all flags/arguments that accept a client proxy address.
 func LocalProxyCompleter() carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		prefix := ""
@@ -86,12 +67,10 @@ func LocalProxyCompleter() carapace.Action {
 	})
 }
 
-// LocalFilePathCompleter completes local file and directory paths.
 func LocalFilePathCompleter() carapace.Action {
 	return carapace.ActionFiles().Tag("local file path")
 }
 
-// RegisterLocalFilePathFlagCompletion registers local file-path completion for a flag.
 func RegisterLocalFilePathFlagCompletion(cmd *cobra.Command, name string) {
 	if cmd == nil {
 		return
@@ -107,14 +86,12 @@ func RegisterLocalFilePathFlagCompletion(cmd *cobra.Command, name string) {
 	})
 }
 
-// RegisterLocalFilePathFlagCompletions registers local file-path completion for a list of flags.
 func RegisterLocalFilePathFlagCompletions(cmd *cobra.Command, names ...string) {
 	for _, name := range names {
 		RegisterLocalFilePathFlagCompletion(cmd, name)
 	}
 }
 
-// RegisterLocalFilePathPositionalCompletion registers local file-path completion for a positional argument index.
 func RegisterLocalFilePathPositionalCompletion(cmd *cobra.Command, index int) {
 	if cmd == nil || index < 0 {
 		return
@@ -130,7 +107,6 @@ func RegisterLocalFilePathPositionalCompletion(cmd *cobra.Command, index int) {
 	}
 }
 
-// RegisterLocalFilePathPositionalAnyCompletion registers local file-path completion for all positional arguments.
 func RegisterLocalFilePathPositionalAnyCompletion(cmd *cobra.Command) {
 	if cmd == nil {
 		return

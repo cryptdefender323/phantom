@@ -1,22 +1,5 @@
 package settings
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -32,10 +15,8 @@ import (
 
 var (
 	tableStyles = map[string]table.Style{
-		// Phantom styles
 		PhantomDefault.Name: PhantomDefault,
 
-		// Go Pretty styles
 		table.StyleBold.Name:                    table.StyleBold,
 		table.StyleColoredBright.Name:           table.StyleColoredBright,
 		table.StyleLight.Name:                   table.StyleLight,
@@ -126,7 +107,6 @@ var (
 	}
 )
 
-// GetTableStyle - Get the current table style.
 func GetTableStyle(con *console.PhantomClient) table.Style {
 	if con.Settings == nil {
 		con.Settings, _ = assets.LoadSettings()
@@ -139,7 +119,6 @@ func GetTableStyle(con *console.PhantomClient) table.Style {
 	return tableStyles[PhantomDefault.Name]
 }
 
-// GetTableWithBordersStyle - Get the table style with borders.
 func GetTableWithBordersStyle(con *console.PhantomClient) table.Style {
 	if con.Settings == nil {
 		con.Settings, _ = assets.LoadSettings()
@@ -151,12 +130,10 @@ func GetTableWithBordersStyle(con *console.PhantomClient) table.Style {
 	return value
 }
 
-// GetPageSize - Page size for tables.
 func GetPageSize() int {
 	return 10
 }
 
-// PagesOf - Return the pages of a table.
 func PagesOf(renderedTable string) [][]string {
 	lines := strings.Split(renderedTable, "\n")
 	if len(lines) < 2 {
@@ -177,12 +154,10 @@ func PagesOf(renderedTable string) [][]string {
 	return pages
 }
 
-// PaginateTable - Render paginated table to console.
 func PaginateTable(tw table.Writer, skipPages int, overflow bool, interactive bool, con *console.PhantomClient) {
 	renderedTable := tw.Render()
 	lineCount := strings.Count(renderedTable, "\n")
 	if !overflow || con.Settings.AlwaysOverflow {
-		// Only paginate if the number of lines is at least 2x the terminal height
 		width, height, err := term.GetSize(0)
 		if err == nil && 2*height < lineCount {
 			if 7 < height {

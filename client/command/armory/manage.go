@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -220,7 +203,6 @@ func viewDetailedInformation(con *console.PhantomClient, entity string) {
 		"Value",
 	})
 
-	// See where this name exists in the armory and package indexes
 	armoryResult := armoryLookupByName(entity)
 	if armoryResult != nil {
 		tw.AppendRows(generateRowsForArmory(armoryResult))
@@ -230,7 +212,6 @@ func viewDetailedInformation(con *console.PhantomClient, entity string) {
 		con.Printf("\n")
 	}
 
-	// Get packages with this name
 	packageResult := packageCacheLookupByName(entity)
 	if len(packageResult) > 0 {
 		con.Printf("Packages named %s\n\n", entity)
@@ -242,7 +223,6 @@ func viewDetailedInformation(con *console.PhantomClient, entity string) {
 		}
 	}
 
-	// Get extensions containing commands with this name
 	commandResult := packageCacheLookupByCmd(entity)
 	commandResultFiltered := make([]*pkgCacheEntry, 0)
 	for _, cmd := range commandResult {
@@ -266,14 +246,12 @@ func ArmoryInfoCommand(cmd *cobra.Command, con *console.PhantomClient, args []st
 		printArmories(con)
 		return
 	}
-	// If the user wants info on something specific, make sure the caches are up to date
 	refresh(parseArmoryHTTPConfig(cmd))
 	viewDetailedInformation(con, args[0])
 }
 
 func verifyArmory(armoryInfo *assets.ArmoryConfig, clientConfig ArmoryHTTPConfig) error {
 	wg := &sync.WaitGroup{}
-	// Only making one request, so we can limit ourselves to one concurrent request
 	requestChannel := make(chan struct{}, 1)
 	wg.Add(1)
 	requestChannel <- struct{}{}
@@ -291,12 +269,10 @@ func verifyArmory(armoryInfo *assets.ArmoryConfig, clientConfig ArmoryHTTPConfig
 func getCurrentArmoryConfiguration() []*assets.ArmoryConfig {
 	configs := []*assets.ArmoryConfig{}
 	armoryNames := []string{}
-	// If the default armory is in the configuration, force it to be last
 	var defaultConfig *assets.ArmoryConfig
 
 	currentArmories.Range(func(key, value interface{}) bool {
 		armoryEntry := value.(assets.ArmoryConfig)
-		// Skip over the default armory for now
 		if armoryEntry.Name != assets.DefaultArmoryName {
 			configs = append(configs, &armoryEntry)
 			armoryNames = append(armoryNames, armoryEntry.Name)
@@ -307,12 +283,6 @@ func getCurrentArmoryConfiguration() []*assets.ArmoryConfig {
 	})
 
 	if !armoriesInitialized {
-		/*
-			Armories are initialized on the first call to the armory command
-			If armories are added or removed before the first call, we want
-			to make sure we still load in the ones from the configuration
-			file.
-		*/
 		persistentConfigs := assets.GetArmoriesConfig()
 		for _, config := range persistentConfigs {
 			if !slices.Contains(armoryNames, config.Name) {
@@ -320,7 +290,6 @@ func getCurrentArmoryConfiguration() []*assets.ArmoryConfig {
 					if defaultArmoryRemoved {
 						continue
 					} else if defaultConfig != nil {
-						// The user potentially changed something about the default config
 						configs = append(configs, defaultConfig)
 						currentArmories.Store(config.PublicKey, *defaultConfig)
 						continue
@@ -366,7 +335,6 @@ func armoryKeyExists(pubKey string) bool {
 }
 
 func AddArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
-	// Get necessary information
 	url, _ := cmd.Flags().GetString("url")
 	pubKey, _ := cmd.Flags().GetString("pubkey")
 	auth, _ := cmd.Flags().GetString("auth")
@@ -379,7 +347,6 @@ func AddArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 		con.PrintErrorf("an armory name is required\n")
 		return
 	}
-	// Make sure we do not already have an armory config with the supplied name
 	if armoryNameExists(name) {
 		con.PrintErrorf("armory %s already exists\n", name)
 		return
@@ -395,7 +362,6 @@ func AddArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 		Enabled:          true,
 	}
 
-	// verifyArmory will add the armory index to the cache on success, so we do not have to force a refresh
 	err := verifyArmory(&armoryConfig, clientConfig)
 	if err != nil {
 		con.PrintErrorf("could not add armory: %s\n", err)
@@ -414,7 +380,6 @@ func AddArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 	con.PrintSuccessf("Added armory %s\n", name)
 }
 
-// Get a list of package IDs for an armory by its public key
 func getPackageIDsForArmory(armoryPublicKey string) []string {
 	packageIDs := []string{}
 
@@ -446,11 +411,6 @@ func RemoveArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		} else {
 			currentArmories.Delete(armory.PublicKey)
 			indexCache.Delete(armory.PublicKey)
-			/*
-				To delete from the package cache, we will have
-				to gather a list of package IDs for the
-				armory then delete them from the cache.
-			*/
 			armoryPackageIDs := getPackageIDsForArmory(armory.PublicKey)
 			for _, id := range armoryPackageIDs {
 				pkgCache.Delete(id)
@@ -511,7 +471,6 @@ func getArmoryConfig(name string) (assets.ArmoryConfig, error) {
 }
 
 func ChangeArmoryEnabledState(cmd *cobra.Command, con *console.PhantomClient, args []string, enabled bool) {
-	// Get the armory's public key, change its state, then update the cache to remove packages from the armory
 	var name string
 	if len(args) > 0 && args[0] != "" {
 		name = args[0]
@@ -530,14 +489,12 @@ func ChangeArmoryEnabledState(cmd *cobra.Command, con *console.PhantomClient, ar
 	currentArmories.Store(armoryPublicKey, armoryConfig)
 
 	if !enabled {
-		// Remove cached info for the armory if it is disabled
 		armoryPackageIDs := getPackageIDsForArmory(armoryPublicKey)
 		for _, id := range armoryPackageIDs {
 			pkgCache.Delete(id)
 		}
 		indexCache.Delete(armoryPublicKey)
 	}
-	// Force a refresh
 	clientConfig := parseArmoryHTTPConfig(cmd)
 	con.PrintInfof("Refreshing armory information...\n")
 	refresh(clientConfig)
@@ -546,7 +503,6 @@ func ChangeArmoryEnabledState(cmd *cobra.Command, con *console.PhantomClient, ar
 }
 
 func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
-	// Quick check to make sure we were provided with a name
 	var name string
 	if len(args) > 0 && args[0] != "" {
 		name = args[0]
@@ -556,15 +512,12 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		return
 	}
 
-	// Get the record for the armory
 	armoryConfig, err := getArmoryConfig(name)
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
 		return
 	}
 
-	// Save the old config so we can delete the existing config
-	// and revert if needed
 	previousConfig := assets.ArmoryConfig{
 		PublicKey:        armoryConfig.PublicKey,
 		RepoURL:          armoryConfig.RepoURL,
@@ -576,7 +529,6 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 
 	if cmd.Flags().Changed("name") {
 		newName, _ := cmd.Flags().GetString("name")
-		// Make sure the name does not already exist
 		if armoryNameExists(newName) {
 			con.PrintErrorf("armory with name %s already exists\n", name)
 			return
@@ -585,10 +537,6 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	}
 	if cmd.Flags().Changed("pubkey") {
 		newPubKey, _ := cmd.Flags().GetString("pubkey")
-		/*
-			Since public keys are used as the key for the index cache,
-			make sure we have not been given a key that already exists
-		*/
 		if armoryKeyExists(newPubKey) {
 			con.PrintErrorf("armory provided public key already exists\n")
 			return
@@ -608,7 +556,6 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		armoryConfig.AuthorizationCmd = newAuthCmd
 	}
 
-	// We will remove the old armory and add a new one with the changed properties to force a refresh
 	currentArmories.Delete(previousConfig.PublicKey)
 	indexCache.Delete(previousConfig.PublicKey)
 	armoryPackageIDs := getPackageIDsForArmory(previousConfig.PublicKey)
@@ -637,7 +584,6 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	if !cmd.Flags().Changed("no-save") {
 		SaveArmories(con)
 	}
-	// Force a refresh
 	con.PrintInfof("Refreshing armory information...\n")
 	refresh(clientConfig)
 	con.PrintSuccessf("Done\n")
@@ -645,7 +591,6 @@ func ModifyArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 
 func RefreshArmories(cmd *cobra.Command, con *console.PhantomClient) {
 	clientConfig := parseArmoryHTTPConfig(cmd)
-	// Since this being called from the refresh command, force the refresh
 	clientConfig.IgnoreCache = true
 	clearAllCaches()
 	armoriesInitialized = false
@@ -664,7 +609,6 @@ func ResetArmoryConfig(cmd *cobra.Command, con *console.PhantomClient) {
 	}
 	con.PrintSuccessf("Removed armory configuration file %s\n", armoryConfigPath)
 
-	// Force a refresh
 	RefreshArmories(cmd, con)
 	con.PrintSuccessf("Successfully reset armory configuration\n")
 }

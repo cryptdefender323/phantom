@@ -141,23 +141,20 @@ func TestApplyExportDirectoryOverrides(t *testing.T) {
 func makeTestResourceSectionData() []byte {
 	data := make([]byte, 40)
 
-	// Root IMAGE_RESOURCE_DIRECTORY (16 bytes)
-	binary.LittleEndian.PutUint32(data[0:4], 0x01020304) // Characteristics
-	binary.LittleEndian.PutUint32(data[4:8], 0x05060708) // TimeDateStamp
-	binary.LittleEndian.PutUint16(data[8:10], 1)         // MajorVersion
-	binary.LittleEndian.PutUint16(data[10:12], 2)        // MinorVersion
-	binary.LittleEndian.PutUint16(data[12:14], 0)        // NumberOfNamedEntries
-	binary.LittleEndian.PutUint16(data[14:16], 1)        // NumberOfIdEntries
+	binary.LittleEndian.PutUint32(data[0:4], 0x01020304)
+	binary.LittleEndian.PutUint32(data[4:8], 0x05060708)
+	binary.LittleEndian.PutUint16(data[8:10], 1)
+	binary.LittleEndian.PutUint16(data[10:12], 2)
+	binary.LittleEndian.PutUint16(data[12:14], 0)
+	binary.LittleEndian.PutUint16(data[14:16], 1)
 
-	// One IMAGE_RESOURCE_DIRECTORY_ENTRY at offset 16.
-	binary.LittleEndian.PutUint32(data[16:20], 10) // Name
-	binary.LittleEndian.PutUint32(data[20:24], 24) // OffsetToData (points to IMAGE_RESOURCE_DATA_ENTRY)
+	binary.LittleEndian.PutUint32(data[16:20], 10)
+	binary.LittleEndian.PutUint32(data[20:24], 24)
 
-	// One IMAGE_RESOURCE_DATA_ENTRY at offset 24.
-	binary.LittleEndian.PutUint32(data[24:28], 0x2000) // OffsetToData
-	binary.LittleEndian.PutUint32(data[28:32], 0x40)   // Size
-	binary.LittleEndian.PutUint32(data[32:36], 0)      // CodePage
-	binary.LittleEndian.PutUint32(data[36:40], 0)      // Reserved
+	binary.LittleEndian.PutUint32(data[24:28], 0x2000)
+	binary.LittleEndian.PutUint32(data[28:32], 0x40)
+	binary.LittleEndian.PutUint32(data[32:36], 0)
+	binary.LittleEndian.PutUint32(data[36:40], 0)
 
 	return data
 }

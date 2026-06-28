@@ -1,22 +1,5 @@
 package jobs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -34,7 +17,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// JobsCmd - Manage server jobs (listeners, etc).
 func JobsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if pid, _ := cmd.Flags().GetInt32("kill"); pid != -1 {
 		jobKill(uint32(pid), con)
@@ -46,7 +28,6 @@ func JobsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 			con.PrintErrorf("%s\n", err)
 			return
 		}
-		// Convert to a map
 		activeJobs := map[uint32]*clientpb.Job{}
 		for _, job := range jobs.Active {
 			activeJobs[job.ID] = job
@@ -59,7 +40,6 @@ func JobsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintJobs - Prints a list of active jobs.
 func PrintJobs(jobs map[uint32]*clientpb.Job, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -90,7 +70,6 @@ func PrintJobs(jobs map[uint32]*clientpb.Job, con *console.PhantomClient) {
 	con.Printf("%s\n", tw.Render())
 }
 
-// JobsIDCompleter completes jobs IDs with descriptions.
 func JobsIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		jobs, err := con.Rpc.GetJobs(context.Background(), &commonpb.Empty{})

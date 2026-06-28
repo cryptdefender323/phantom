@@ -1,41 +1,5 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	------------------------------------------------------------------------
-
-	WARNING: These functions can be invoked by remote implants without user interaction
-
-	------------------------------------------------------------------------
-
-	General structure of a pivot messages:
-
-	[Envelope].Data -> [Peer Envelope].Data -> Envelope -> C2
-
-	The outer envelope is always a type of "Peer Envelope" and like all
-	other message types is used to send a message. The Peer Envelope contains
-	the routing information (a list of pivot peers) and the data to be sent.
-	The Peer Envelope's data is an encrypted Envelope (the actual message).
-
-	The Peer Envelope's data is encrypted with the server session key, peers
-	can see the Peer Envelope metadata, but this is encrypted on the wire
-	between peers using the peer to peer keys.
-
-*/
 
 import (
 	"fmt"
@@ -53,13 +17,6 @@ var (
 	pivotLog = log.NamedLogger("handlers", "pivot")
 )
 
-// ------------------------
-// Handler functions
-// ------------------------
-// pivotPeerEnvelopeHandler - Ingress point for any pivot traffic, the `implantConn` here is the
-// connection from which we received the pivot peer envelope we need to unwrap and forward it.
-// NOTE: the data passed as an argument to this handler is already extracted from the most recent
-// envelope so we can just start parsing PivotPeerEnvelope's
 func pivotPeerEnvelopeHandler(implantConn *core.ImplantConnection, data []byte) *phantompb.Envelope {
 	pivotLog.Debugf("received pivot peer envelope ...")
 	peerEnvelope := &phantompb.PivotPeerEnvelope{}
@@ -201,12 +158,7 @@ func pivotServerPingHandler(pivot *core.Pivot) {
 	pivot.ImmediateImplantConn.UpdateLastMessage()
 }
 
-// ------------------------
-// Non-handler functions
-// ------------------------
 func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *phantompb.PivotPeerEnvelope) *phantompb.Envelope {
-	// Normally the peer envelope data would be encrypted, but the server key exchange messages are special
-	// only the session key field is encrypted (with the server's public key)
 	if len(peerEnvelope.Peers) < 2 {
 		pivotLog.Errorf("pivot peer list too small (%d)", len(peerEnvelope.Peers))
 		return nil
@@ -223,8 +175,6 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *phanto
 		return nil
 	}
 
-	// The first 32 bytes are the sha256 hash of the implant's public key
-	// everything after that is the encrypted session key
 	var publicKeyDigest [32]byte
 	copy(publicKeyDigest[:], serverKeyEx.SessionKey[:32])
 	implantBuild, err := db.ImplantBuildByPublicKeyDigest(publicKeyDigest)
@@ -263,7 +213,7 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *phanto
 	keyExRespEnvelope := MustMarshal(&phantompb.Envelope{
 		Type: phantompb.MsgPivotServerKeyExchange,
 		Data: MustMarshal(&phantompb.PivotServerKeyExchange{
-			SessionKey: uuid.FromStringOrNil(pivotSession.ID).Bytes(), // Re-use the bytes field
+			SessionKey: uuid.FromStringOrNil(pivotSession.ID).Bytes(),
 		}),
 	})
 	ciphertext, err := pivotSession.CipherCtx.Encrypt(keyExRespEnvelope)
@@ -287,7 +237,6 @@ func serverKeyExchange(implantConn *core.ImplantConnection, peerEnvelope *phanto
 	}
 }
 
-// MustMarshal - Marshals or returns an empty byte array
 func MustMarshal(msg proto.Message) []byte {
 	data, err := proto.Marshal(msg)
 	if err != nil {

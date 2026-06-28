@@ -9,7 +9,6 @@ import (
 	"github.com/cryptdefender3232/phantom/client/licenses"
 )
 
-// Commands returns the `licences` command.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	licensesCmd := &cobra.Command{
 		Use:   consts.LicensesStr,

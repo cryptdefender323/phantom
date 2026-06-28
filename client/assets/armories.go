@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -32,9 +15,7 @@ const (
 )
 
 var (
-	// DefaultArmoryPublicKey - The default public key for the armory
 	DefaultArmoryPublicKey string
-	// DefaultArmoryRepoURL - The default repo url for the armory
 	DefaultArmoryRepoURL string
 
 	DefaultArmoryConfig = &ArmoryConfig{
@@ -45,7 +26,6 @@ var (
 	}
 )
 
-// ArmoryConfig - The armory config file
 type ArmoryConfig struct {
 	PublicKey        string `json:"public_key"`
 	RepoURL          string `json:"repo_url"`
@@ -63,7 +43,6 @@ func RefreshArmoryAuthorization(armories []*ArmoryConfig) {
 	}
 }
 
-// GetArmoriesConfig - The parsed armory config file
 func GetArmoriesConfig() []*ArmoryConfig {
 	armoryConfigPath := filepath.Join(GetRootAppDir(), ArmoryConfigFileName)
 	if _, err := os.Stat(armoryConfigPath); os.IsNotExist(err) {
@@ -80,7 +59,6 @@ func GetArmoriesConfig() []*ArmoryConfig {
 		return []*ArmoryConfig{DefaultArmoryConfig}
 	}
 
-	// Force the default armory to be the last
 	defaultArmorySpecified := false
 
 	for _, config := range armoryConfigsFromFile {

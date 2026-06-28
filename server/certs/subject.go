@@ -1,22 +1,5 @@
 package certs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/x509/pkix"
@@ -30,8 +13,6 @@ import (
 )
 
 var (
-	// Finally found a good use for Github Co-Pilot!
-	// Country -> State -> Localities -> Street Addresses
 	subjects = map[string]map[string]map[string][]string{
 		"US": {
 			"": {
@@ -267,9 +248,6 @@ func randomSubject(commonName string) *pkix.Name {
 }
 
 func randomPostalCode(country []string) []string {
-	// 1 in `n` will include a postal code
-	// From my cursory view of a few TLS certs it seems uncommon to include this
-	// in the distinguished name so right now it's set to 1/20
 	const postalProbability = 20
 
 	if len(country) == 0 {
@@ -278,7 +256,6 @@ func randomPostalCode(country []string) []string {
 	switch country[0] {
 
 	case "US":
-		// American postal codes are 5 digits
 		switch util.Intn(postalProbability) {
 		case 0:
 			return []string{fmt.Sprintf("%05d", util.Intn(90000)+1000)}
@@ -287,7 +264,6 @@ func randomPostalCode(country []string) []string {
 		}
 
 	case "CA":
-		// Canadian postal codes are weird and include letter/number combo's
 		letters := "ABHLMNKGJPRSTVYX"
 		switch util.Intn(postalProbability) {
 		case 0:
@@ -421,7 +397,6 @@ func randomOrganization() []string {
 	noun, _ := codenames.RandomNoun()
 	suffix := orgSuffixes[util.Intn(len(orgSuffixes))]
 
-	// Not exactly sure this even matters much, but hey its fun to add more randomness
 	caseTitles := []cases.Caser{
 		cases.Title(language.English),
 		cases.Title(language.AmericanEnglish),

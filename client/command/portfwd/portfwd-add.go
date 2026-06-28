@@ -1,22 +1,5 @@
 package portfwd
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -33,7 +16,6 @@ import (
 
 var portNumberOnlyRegexp = regexp.MustCompile("^[0-9]+$")
 
-// PortfwdAddCmd - Add a new tunneled port forward.
 func PortfwdAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {
@@ -63,7 +45,6 @@ func PortfwdAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string
 		con.PrintErrorf("Must specify a bind target host:port (e.g. 127.0.0.1:8000)")
 		return
 	}
-	// If only a port is specified bind to localhost
 	if portNumberOnlyRegexp.MatchString(bindAddr) {
 		bindAddr = fmt.Sprintf("127.0.0.1:%s", bindAddr)
 	}

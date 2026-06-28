@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the shellcode-encoders command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	shellcodeEncodersCmd := &cobra.Command{
 		Use:   consts.ShellcodeEncodersStr,

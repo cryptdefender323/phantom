@@ -1,22 +1,5 @@
 package configs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -39,7 +22,6 @@ var (
 	serverConfigLog = log.NamedLogger("config", "server")
 )
 
-// GetServerConfigPath - File path to config.yaml
 func GetServerConfigPath() string {
 	appDir := assets.GetRootAppDir()
 	serverConfigPath := filepath.Join(appDir, "configs", serverConfigFileName)
@@ -52,7 +34,6 @@ func getServerLegacyConfigPath() string {
 	return filepath.Join(appDir, "configs", serverLegacyConfigFileName)
 }
 
-// LogConfig - Server logging config
 type LogConfig struct {
 	Level              int  `json:"level" yaml:"level"`
 	GRPCUnaryPayloads  bool `json:"grpc_unary_payloads" yaml:"grpc_unary_payloads"`
@@ -60,18 +41,15 @@ type LogConfig struct {
 	TLSKeyLogger       bool `json:"tls_key_logger" yaml:"tls_key_logger"`
 }
 
-// GRPCKeepaliveConfig - gRPC keepalive enforcement settings
 type GRPCKeepaliveConfig struct {
 	MinTimeSeconds      int64 `json:"min_time_seconds" yaml:"min_time_seconds"`
 	PermitWithoutStream *bool `json:"permit_without_stream" yaml:"permit_without_stream"`
 }
 
-// GRPCConfig - gRPC server settings
 type GRPCConfig struct {
 	Keepalive *GRPCKeepaliveConfig `json:"keepalive" yaml:"keepalive"`
 }
 
-// DaemonConfig - Configure daemon mode
 type DaemonConfig struct {
 	Host            string `json:"host" yaml:"host"`
 	Port            int    `json:"port" yaml:"port"`
@@ -101,7 +79,6 @@ func (c *DaemonConfig) SetWireGuardEnabled(enabled bool) {
 	c.LegacyDisableWG = nil
 }
 
-// JobConfig - Restart Jobs on Load
 type JobConfig struct {
 	Multiplayer []*MultiplayerJobConfig `json:"multiplayer" yaml:"multiplayer"`
 	MTLS        []*MTLSJobConfig        `json:"mtls,omitempty" yaml:"mtls,omitempty"`
@@ -118,14 +95,12 @@ type MultiplayerJobConfig struct {
 	WireGuard bool   `json:"wire_guard" yaml:"wire_guard"`
 }
 
-// MTLSJobConfig - Per-type job configs
 type MTLSJobConfig struct {
 	Host  string `json:"host" yaml:"host"`
 	Port  uint16 `json:"port" yaml:"port"`
 	JobID string `json:"job_id" yaml:"job_id"`
 }
 
-// WGJobConfig - Per-type job configs
 type WGJobConfig struct {
 	Port    uint16 `json:"port" yaml:"port"`
 	NPort   uint16 `json:"nport" yaml:"nport"`
@@ -133,7 +108,6 @@ type WGJobConfig struct {
 	JobID   string `json:"job_id" yaml:"job_id"`
 }
 
-// DNSJobConfig - Persistent DNS job config
 type DNSJobConfig struct {
 	Domains    []string `json:"domains" yaml:"domains"`
 	Canaries   bool     `json:"canaries" yaml:"canaries"`
@@ -143,7 +117,6 @@ type DNSJobConfig struct {
 	EnforceOTP bool     `json:"enforce_otp" yaml:"enforce_otp"`
 }
 
-// HTTPJobConfig - Persistent HTTP job config
 type HTTPJobConfig struct {
 	Domain          string `json:"domain" yaml:"domain"`
 	Host            string `json:"host" yaml:"host"`
@@ -160,14 +133,12 @@ type HTTPJobConfig struct {
 	RandomizeJARM   bool   `json:"randomize_jarm" yaml:"randomize_jarm"`
 }
 
-// WatchTowerConfig - Watch Tower job config
 type WatchTowerConfig struct {
 	VTApiKey          string `json:"vt_api_key" yaml:"vt_api_key"`
 	XForceApiKey      string `json:"xforce_api_key" yaml:"xforce_api_key"`
 	XForceApiPassword string `json:"xforce_api_password" yaml:"xforce_api_password"`
 }
 
-// http server defaults for anonymous requests
 type HttpDefaultHeader struct {
 	Method      string `json:"method" yaml:"method"`
 	Name        string `json:"name" yaml:"name"`
@@ -213,7 +184,6 @@ type HttpDefaultConfig struct {
 	Headers []HttpDefaultHeader `json:"headers" yaml:"headers"`
 }
 
-// ServerConfig - Server config
 type ServerConfig struct {
 	DaemonMode    bool                 `json:"daemon_mode" yaml:"daemon_mode"`
 	DaemonConfig  *DaemonConfig        `json:"daemon" yaml:"daemon"`
@@ -225,12 +195,10 @@ type ServerConfig struct {
 	HTTPDefaults  *HttpDefaultConfig   `json:"http_default" yaml:"http_default"`
 	Notifications *NotificationsConfig `json:"notifications" yaml:"notifications"`
 
-	// 'GOOS/GOARCH' -> CC path
 	CC  map[string]string `json:"cc" yaml:"cc"`
 	CXX map[string]string `json:"cxx" yaml:"cxx"`
 }
 
-// Save - Save config file to disk
 func (c *ServerConfig) Save() error {
 	if c != nil {
 		c.AI = normalizeAIConfig(c.AI)
@@ -261,7 +229,6 @@ func (c *ServerConfig) Save() error {
 	return nil
 }
 
-// GetServerConfig - Get config value
 func GetServerConfig() *ServerConfig {
 	configPath := GetServerConfigPath()
 	legacyPath := getServerLegacyConfigPath()
@@ -322,7 +289,7 @@ func GetServerConfig() *ServerConfig {
 	normalizeServerConfig(config)
 	config.AI = getAIConfig(migratedAIConfig)
 
-	err := config.Save() // This updates the config with any missing fields
+	err := config.Save()
 	if err != nil {
 		serverConfigLog.Errorf("Failed to save default config %s", err)
 		return config

@@ -73,7 +73,7 @@ func generatePayload(outDir string, payload payload) error {
 
 	args := append(payload.Args, "-f", "raw")
 
-	cmd := exec.Command("msfvenom", args...) // #nosec G204 -- msfvenom invocation is intentional
+	cmd := exec.Command("msfvenom", args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 

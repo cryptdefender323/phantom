@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -34,10 +17,8 @@ import (
 var (
 	tunnelLog = log.NamedLogger("rpc", "tunnel")
 
-	// SessionID->Tunnels[TunnelID]->Tunnel->Cache
 	toImplantCache = dataCache{mutex: &sync.RWMutex{}, cache: map[uint64]map[uint64]*phantompb.TunnelData{}}
 
-	// SessionID->Tunnels[TunnelID]->Tunnel->Cache
 	fromImplantCache = dataCache{mutex: &sync.RWMutex{}, cache: map[uint64]map[uint64]*phantompb.TunnelData{}}
 )
 
@@ -88,10 +69,6 @@ func (c *dataCache) DeleteSeq(tunnelID uint64, sequence uint64) {
 	delete(c.cache[tunnelID], sequence)
 }
 
-// CreateTunnel - Create a new tunnel on the server, however based on only this request there's
-//
-//	no way to associate the tunnel with the correct client, so the client must send
-//	a zero-byte message over TunnelData to bind itself to the newly created tunnel.
 func (s *Server) CreateTunnel(ctx context.Context, req *phantompb.Tunnel) (*phantompb.Tunnel, error) {
 	session := core.Sessions.Get(req.SessionID)
 	if session == nil {
@@ -107,7 +84,6 @@ func (s *Server) CreateTunnel(ctx context.Context, req *phantompb.Tunnel) (*phan
 	}, nil
 }
 
-// CloseTunnel - Client requests we close a tunnel
 func (s *Server) CloseTunnel(ctx context.Context, req *phantompb.Tunnel) (*commonpb.Empty, error) {
 	go core.Tunnels.ScheduleClose(req.TunnelID)
 	toImplantCache.DeleteTun(req.TunnelID)
@@ -116,7 +92,6 @@ func (s *Server) CloseTunnel(ctx context.Context, req *phantompb.Tunnel) (*commo
 	return &commonpb.Empty{}, nil
 }
 
-// TunnelData - Streams tunnel data back and forth from the client<->server<->implant
 func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 	for {
 		fromClient, err := stream.Recv()
@@ -135,7 +110,7 @@ func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 			return rpcError(core.ErrInvalidTunnelID)
 		}
 		if tunnel.Client == nil {
-			tunnel.Client = stream // Bind client to tunnel
+			tunnel.Client = stream
 			tunnelLog.Debugf("Binding client %v to tunnel id: %d", stream, tunnel.ID)
 			tunnel.Client.Send(&phantompb.TunnelData{
 				TunnelID:  tunnel.ID,
@@ -150,7 +125,6 @@ func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 					tunnelLog.Debugf("Tunnel %d: From implant %d byte(s), seq: %d ack: %d",
 						tunnel.ID, len(tunnelData.Data), tunnelData.Sequence, tunnelData.Ack)
 
-					// Remove tunnel data from send cache if Resend is not set
 					if !tunnelData.Resend {
 
 						index := tunnelData.Ack - 1
@@ -181,9 +155,7 @@ func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 							session := core.Sessions.Get(tunnel.SessionID)
 							data, err := proto.Marshal(origtunnelData)
 							if err != nil {
-								// {{if .Config.Debug}}
 								tunnelLog.Debugf("[shell] Failed to marshal protobuf %s", err)
-								// {{end}}
 							}
 							session.Connection.Send <- &phantompb.Envelope{
 								Type: phantompb.MsgTunnelData,
@@ -214,7 +186,6 @@ func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 						Data:      data,
 						Closed:    false,
 					}
-					// Add tunnel data to cache
 					toImplantCache.Add(tunnel.ID, tunnelData.Sequence, &tunnelData)
 
 					data, _ := proto.Marshal(&tunnelData)
@@ -227,7 +198,7 @@ func (s *Server) TunnelData(stream rpcpb.PhantomRPC_TunnelDataServer) error {
 				}
 				tunnelLog.Debugf("Closing tunnel %d (To Implant) ...", tunnel.ID)
 				data, _ := proto.Marshal(&phantompb.TunnelData{
-					Sequence:  tunnel.ToImplantSequence, // Shouldn't need to increment since this will close the tunnel
+					Sequence:  tunnel.ToImplantSequence,
 					TunnelID:  tunnel.ID,
 					SessionID: tunnel.SessionID,
 					Data:      make([]byte, 0),

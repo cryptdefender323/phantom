@@ -28,7 +28,6 @@ func TestRootOnlyVerifyCertificate(t *testing.T) {
 		certs.OperatorServerGenerateCertificate("localhost")
 	}
 
-	// Test with a valid certificate
 	certPEM, _, _ := certs.OperatorServerGetCertificate("localhost")
 	block, _ := pem.Decode(certPEM)
 	err = clienttransport.RootOnlyVerifyCertificate(config.CACertificate, [][]byte{block.Bytes})
@@ -36,7 +35,6 @@ func TestRootOnlyVerifyCertificate(t *testing.T) {
 		t.Fatalf("root only verify certificate error: %s", err)
 	}
 
-	// Test with wrong CA
 	wrongCert, _ := certs.GenerateECCCertificate(certs.HTTPSCA, "foobar", false, false, false)
 	block, _ = pem.Decode(wrongCert)
 	err = clienttransport.RootOnlyVerifyCertificate(config.CACertificate, [][]byte{block.Bytes})

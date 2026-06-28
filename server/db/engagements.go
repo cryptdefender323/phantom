@@ -8,7 +8,6 @@ import (
 	"github.com/gofrs/uuid"
 )
 
-// CreateEngagement - Create a new engagement
 func CreateEngagement(pb *clientpb.Engagement) (*models.Engagement, error) {
 	eng := &models.Engagement{
 		Name:        pb.Name,
@@ -30,7 +29,6 @@ func CreateEngagement(pb *clientpb.Engagement) (*models.Engagement, error) {
 	return eng, Session().Create(eng).Error
 }
 
-// GetEngagements - List all engagements
 func GetEngagements() ([]*clientpb.Engagement, error) {
 	var engs []*models.Engagement
 	err := Session().
@@ -49,7 +47,6 @@ func GetEngagements() ([]*clientpb.Engagement, error) {
 	return result, nil
 }
 
-// GetEngagementByID - Get a single engagement with all relations
 func GetEngagementByID(id string) (*models.Engagement, error) {
 	uid, err := uuid.FromString(id)
 	if err != nil {
@@ -68,7 +65,6 @@ func GetEngagementByID(id string) (*models.Engagement, error) {
 	return &eng, nil
 }
 
-// UpdateEngagement - Update engagement fields
 func UpdateEngagement(pb *clientpb.Engagement) (*models.Engagement, error) {
 	eng, err := GetEngagementByID(pb.ID)
 	if err != nil {
@@ -89,7 +85,6 @@ func UpdateEngagement(pb *clientpb.Engagement) (*models.Engagement, error) {
 	return eng, Session().Save(eng).Error
 }
 
-// DeleteEngagement - Delete an engagement and all related records
 func DeleteEngagement(id string) error {
 	uid, err := uuid.FromString(id)
 	if err != nil {
@@ -101,7 +96,6 @@ func DeleteEngagement(id string) error {
 	return Session().Where("id = ?", uid).Delete(&models.Engagement{}).Error
 }
 
-// AssignSessionToEngagement - Link a session to an engagement
 func AssignSessionToEngagement(engagementID, sessionID, addedBy string) error {
 	uid, err := uuid.FromString(engagementID)
 	if err != nil {
@@ -115,7 +109,6 @@ func AssignSessionToEngagement(engagementID, sessionID, addedBy string) error {
 	return Session().Create(link).Error
 }
 
-// AssignBeaconToEngagement - Link a beacon to an engagement
 func AssignBeaconToEngagement(engagementID, beaconID, addedBy string) error {
 	uid, err := uuid.FromString(engagementID)
 	if err != nil {
@@ -129,7 +122,6 @@ func AssignBeaconToEngagement(engagementID, beaconID, addedBy string) error {
 	return Session().Create(link).Error
 }
 
-// RemoveSessionFromEngagement - Unlink a session from an engagement
 func RemoveSessionFromEngagement(engagementID, sessionID string) error {
 	uid, err := uuid.FromString(engagementID)
 	if err != nil {
@@ -140,7 +132,6 @@ func RemoveSessionFromEngagement(engagementID, sessionID string) error {
 		Delete(&models.EngagementSession{}).Error
 }
 
-// RemoveBeaconFromEngagement - Unlink a beacon from an engagement
 func RemoveBeaconFromEngagement(engagementID, beaconID string) error {
 	uid, err := uuid.FromString(engagementID)
 	if err != nil {
@@ -151,7 +142,6 @@ func RemoveBeaconFromEngagement(engagementID, beaconID string) error {
 		Delete(&models.EngagementBeacon{}).Error
 }
 
-// AddFinding - Add a finding to an engagement
 func AddFinding(pb *clientpb.Finding) (*models.Finding, error) {
 	uid, err := uuid.FromString(pb.EngagementID)
 	if err != nil {
@@ -170,7 +160,6 @@ func AddFinding(pb *clientpb.Finding) (*models.Finding, error) {
 	return f, Session().Create(f).Error
 }
 
-// UpdateFinding - Update a finding
 func UpdateFinding(pb *clientpb.Finding) (*models.Finding, error) {
 	uid, err := uuid.FromString(pb.ID)
 	if err != nil {
@@ -190,7 +179,6 @@ func UpdateFinding(pb *clientpb.Finding) (*models.Finding, error) {
 	return &f, Session().Save(&f).Error
 }
 
-// DeleteFinding - Delete a finding
 func DeleteFinding(id string) error {
 	uid, err := uuid.FromString(id)
 	if err != nil {

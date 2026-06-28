@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands is a no-op when building without the `client` build tag (e.g. phantom-server).
 func Commands(_ *console.PhantomClient) []*cobra.Command {
 	return nil
 }

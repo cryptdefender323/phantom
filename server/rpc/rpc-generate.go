@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -55,7 +38,6 @@ var (
 	rcpGenLog = log.NamedLogger("rpc", "generate")
 )
 
-// Generate - Generate a new implant
 func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*clientpb.Generate, error) {
 	var (
 		err    error
@@ -75,13 +57,11 @@ func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*cl
 	}
 
 	if req.Config.ID != "" {
-		// if this is a profile reuse existing configuration
 		config, err = db.ImplantConfigByID(req.Config.ID)
 		if err != nil {
 			return nil, rpcError(err)
 		}
 	} else {
-		// configure c2 channels to enable
 		config = req.Config
 		config.IncludeMTLS = config.IncludeMTLS || models.IsC2Enabled([]string{"mtls"}, config.C2)
 		config.IncludeWG = config.IncludeWG || models.IsC2Enabled([]string{"wg"}, config.C2)
@@ -95,13 +75,11 @@ func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*cl
 		config.Exports = []string{"StartW"}
 	}
 
-	// generate config
 	build, err := generate.GenerateConfig(name, config)
 	if err != nil {
 		return nil, rpcError(err)
 	}
 
-	// retrieve http c2 implant config
 	httpC2Config, err := db.LoadHTTPC2ConfigByName(req.Config.HTTPC2ConfigName)
 	if err != nil {
 		return nil, rpcError(err)
@@ -151,7 +129,6 @@ func (rpc *Server) Generate(ctx context.Context, req *clientpb.GenerateReq) (*cl
 	}, err
 }
 
-// Regenerate - Regenerate a previously generated implant
 func (rpc *Server) Regenerate(ctx context.Context, req *clientpb.RegenerateReq) (*clientpb.Generate, error) {
 
 	build, err := db.ImplantBuildByName(req.ImplantName)
@@ -180,7 +157,6 @@ func (rpc *Server) Regenerate(ctx context.Context, req *clientpb.RegenerateReq) 
 	}, nil
 }
 
-// GenerateSpoofMetadata applies spoof metadata to an existing build artifact.
 func (rpc *Server) GenerateSpoofMetadata(_ context.Context, req *clientpb.GenerateSpoofMetadataReq) (*commonpb.Empty, error) {
 	build, err := spoofMetadataTargetBuild(req)
 	if err != nil {
@@ -415,7 +391,6 @@ func uint16Field(fieldName string, value uint32) (uint16, error) {
 	return uint16(value), nil
 }
 
-// ImplantBuilds - List existing implant builds
 func (rpc *Server) ImplantBuilds(ctx context.Context, _ *commonpb.Empty) (*clientpb.ImplantBuilds, error) {
 	builds, err := db.ImplantBuilds()
 	if err != nil {
@@ -424,7 +399,6 @@ func (rpc *Server) ImplantBuilds(ctx context.Context, _ *commonpb.Empty) (*clien
 	return builds, nil
 }
 
-// StageImplantBuild - Serve a previously generated build
 func (rpc *Server) StageImplantBuild(ctx context.Context, req *clientpb.ImplantStageReq) (*commonpb.Empty, error) {
 	err := db.Session().Model(&models.ImplantBuild{}).Where("Stage = ?", true).Update("Stage", false).Error
 	if err != nil {
@@ -440,7 +414,6 @@ func (rpc *Server) StageImplantBuild(ctx context.Context, req *clientpb.ImplantS
 	return &commonpb.Empty{}, nil
 }
 
-// Canaries - List existing canaries
 func (rpc *Server) Canaries(ctx context.Context, _ *commonpb.Empty) (*clientpb.Canaries, error) {
 	dbCanaries, err := db.ListCanaries()
 	if err != nil {
@@ -458,7 +431,6 @@ func (rpc *Server) Canaries(ctx context.Context, _ *commonpb.Empty) (*clientpb.C
 	}, nil
 }
 
-// GenerateUniqueIP - Wrapper around generate.GenerateUniqueIP
 func (rpc *Server) GenerateUniqueIP(ctx context.Context, _ *commonpb.Empty) (*clientpb.UniqueWGIP, error) {
 	uniqueIP, err := generate.GenerateUniqueIP()
 
@@ -472,7 +444,6 @@ func (rpc *Server) GenerateUniqueIP(ctx context.Context, _ *commonpb.Empty) (*cl
 	}, nil
 }
 
-// ImplantProfiles - List profiles
 func (rpc *Server) ImplantProfiles(ctx context.Context, _ *commonpb.Empty) (*clientpb.ImplantProfiles, error) {
 	implantProfiles, err := db.ImplantProfiles()
 	if err != nil {
@@ -482,7 +453,6 @@ func (rpc *Server) ImplantProfiles(ctx context.Context, _ *commonpb.Empty) (*cli
 	return &clientpb.ImplantProfiles{Profiles: implantProfiles}, nil
 }
 
-// SaveImplantProfile - Save a new profile
 func (rpc *Server) SaveImplantProfile(ctx context.Context, profile *clientpb.ImplantProfile) (*clientpb.ImplantProfile, error) {
 	profile.Name = filepath.Base(profile.Name)
 	if 0 < len(profile.Name) && profile.Name != "." {
@@ -500,7 +470,6 @@ func (rpc *Server) SaveImplantProfile(ctx context.Context, profile *clientpb.Imp
 	return nil, status.Error(codes.InvalidArgument, "invalid profile name")
 }
 
-// DeleteImplantProfile - Delete an implant profile
 func (rpc *Server) DeleteImplantProfile(ctx context.Context, req *clientpb.DeleteReq) (*commonpb.Empty, error) {
 	profile, err := db.ProfileByName(req.Name)
 	if err != nil {
@@ -519,7 +488,6 @@ func (rpc *Server) DeleteImplantProfile(ctx context.Context, req *clientpb.Delet
 	return &commonpb.Empty{}, nil
 }
 
-// DeleteImplantBuild - Delete an implant build
 func (rpc *Server) DeleteImplantBuild(ctx context.Context, req *clientpb.DeleteReq) (*commonpb.Empty, error) {
 	err := RemoveBuildByName(req.Name)
 	if err != nil {
@@ -528,7 +496,6 @@ func (rpc *Server) DeleteImplantBuild(ctx context.Context, req *clientpb.DeleteR
 	return &commonpb.Empty{}, nil
 }
 
-// Remove Implant build given the build name
 func RemoveBuildByName(name string) error {
 	resourceID, err := db.ResourceIDByName(name)
 	if err != nil {
@@ -561,7 +528,6 @@ func RemoveBuildByName(name string) error {
 	return nil
 }
 
-// ShellcodeRDI - Generates a RDI shellcode from a given DLL
 func (rpc *Server) ShellcodeRDI(ctx context.Context, req *clientpb.ShellcodeRDIReq) (*clientpb.ShellcodeRDI, error) {
 	shellcode, err := generate.ShellcodeRDIFromBytes(req.GetData(), req.GetFunctionName(), req.GetArguments())
 	if err != nil {
@@ -570,7 +536,6 @@ func (rpc *Server) ShellcodeRDI(ctx context.Context, req *clientpb.ShellcodeRDIR
 	return &clientpb.ShellcodeRDI{Data: shellcode}, nil
 }
 
-// GetCompiler - Get information about the internal Go compiler and its configuration
 func (rpc *Server) GetCompiler(ctx context.Context, _ *commonpb.Empty) (*clientpb.Compiler, error) {
 	compiler := &clientpb.Compiler{
 		GOOS:               runtime.GOOS,
@@ -583,9 +548,7 @@ func (rpc *Server) GetCompiler(ctx context.Context, _ *commonpb.Empty) (*clientp
 	return compiler, nil
 }
 
-// *** External builder RPCs ***
 
-// Generate - Generate a new implant
 func (rpc *Server) GenerateExternal(ctx context.Context, req *clientpb.ExternalGenerateReq) (*clientpb.ExternalImplantConfig, error) {
 	var (
 		err  error
@@ -627,7 +590,6 @@ func (rpc *Server) GenerateExternal(ctx context.Context, req *clientpb.ExternalG
 	return externalConfig, err
 }
 
-// GenerateExternalSaveBuild - Allows an external builder to save the build to the server
 func (rpc *Server) GenerateExternalSaveBuild(ctx context.Context, req *clientpb.ExternalImplantBinary) (*commonpb.Empty, error) {
 	if req.GetFile() == nil {
 		return nil, status.Error(codes.InvalidArgument, "missing build file")
@@ -673,7 +635,6 @@ func (rpc *Server) GenerateExternalSaveBuild(ctx context.Context, req *clientpb.
 	return &commonpb.Empty{}, nil
 }
 
-// GenerateExternalGetImplantConfig - Get an implant config for external builder
 func (rpc *Server) GenerateExternalGetBuildConfig(ctx context.Context, req *clientpb.ImplantBuild) (*clientpb.ExternalImplantConfig, error) {
 	if err := rpc.authorizeBuilderForExternalBuild(ctx, req.Name, req.ID); err != nil {
 		return nil, err
@@ -689,7 +650,6 @@ func (rpc *Server) GenerateExternalGetBuildConfig(ctx context.Context, req *clie
 		return nil, status.Error(codes.Internal, "invalid implant config id")
 	}
 
-	// retrieve http c2 implant config
 	httpC2Config, err := db.LoadHTTPC2ConfigByName(implantConfig.HTTPC2ConfigName)
 	if err != nil {
 		return nil, rpcError(err)
@@ -713,7 +673,6 @@ func (rpc *Server) GenerateExternalGetBuildConfig(ctx context.Context, req *clie
 	}, nil
 }
 
-// BuilderRegister - Register a new builder with the server
 func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.PhantomRPC_BuilderRegisterServer) error {
 	req.OperatorName = rpc.getClientCommonName(stream.Context())
 	if req.Name == "" {
@@ -734,7 +693,6 @@ func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.PhantomRP
 		core.RemoveBuilder(req.Name)
 	}()
 
-	// Only forward these event types to the builder
 	buildEvents := []string{
 		consts.ExternalBuildEvent,
 	}
@@ -745,7 +703,7 @@ func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.PhantomRP
 			return nil
 		case event := <-events:
 			if !util.Contains(buildEvents, event.EventType) {
-				continue // Skip events not relevant to the builder
+				continue
 			}
 			if event.EventType == consts.ExternalBuildEvent {
 				targetBuilderName, _, err := splitExternalBuildEventData(event.Data)
@@ -784,16 +742,13 @@ func (rpc *Server) BuilderRegister(req *clientpb.Builder, stream rpcpb.PhantomRP
 	}
 }
 
-// Builders - Get a list of all builders
 func (rpc *Server) Builders(ctx context.Context, _ *commonpb.Empty) (*clientpb.Builders, error) {
 	return &clientpb.Builders{Builders: core.AllBuilders()}, nil
 }
 
-// BuilderTrigger - Trigger a builder event
 func (rpc *Server) BuilderTrigger(ctx context.Context, req *clientpb.Event) (*commonpb.Empty, error) {
 	switch req.EventType {
 
-	// Only allow certain event types to be triggered
 	case consts.ExternalBuildFailedEvent:
 		buildID, _, err := splitExternalBuildProgressData(req.Data)
 		if err != nil {
@@ -919,7 +874,6 @@ func splitExternalBuildProgressData(data []byte) (buildID string, details string
 	return buildID, details, nil
 }
 
-// TrafficEncoderMap - Get a map of the server's traffic encoders
 func (rpc *Server) TrafficEncoderMap(ctx context.Context, _ *commonpb.Empty) (*clientpb.TrafficEncoderMap, error) {
 	trafficEncoderMap := make(map[string]*clientpb.TrafficEncoder)
 	for id, encoder := range encoders.TrafficEncoderMap {
@@ -934,7 +888,6 @@ func (rpc *Server) TrafficEncoderMap(ctx context.Context, _ *commonpb.Empty) (*c
 	return &clientpb.TrafficEncoderMap{Encoders: trafficEncoderMap}, nil
 }
 
-// TrafficEncoderAdd - Add a new traffic encoder, and test for correctness
 func (rpc *Server) TrafficEncoderAdd(ctx context.Context, req *clientpb.TrafficEncoder) (*clientpb.TrafficEncoderTests, error) {
 	req.ID = traffic.CalculateWasmEncoderID(req.Wasm.Data)
 	req.Wasm.Name = filepath.Base(req.Wasm.Name)
@@ -958,7 +911,6 @@ func testProgress(progress chan []byte) {
 	}
 }
 
-// testTrafficEncoder - Test a traffic encoder for correctness by encoding/decoding random samples
 func testTrafficEncoder(ctx context.Context, req *clientpb.TrafficEncoder, progress chan []byte) (*clientpb.TrafficEncoderTests, error) {
 	if req.Wasm == nil {
 		return nil, status.Error(codes.InvalidArgument, "missing wasm file")
@@ -981,7 +933,6 @@ func testTrafficEncoder(ctx context.Context, req *clientpb.TrafficEncoder, progr
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	// Test Suite for Traffic Encoders
 	testSuite := []string{
 		traffic.SmallRandom,
 		traffic.SmallRandom,
@@ -1049,7 +1000,6 @@ func allTestsPassed(tests []*clientpb.TrafficEncoderTest) bool {
 	return true
 }
 
-// TrafficEncoderRm - Remove a traffic encoder
 func (rpc *Server) TrafficEncoderRm(ctx context.Context, req *clientpb.TrafficEncoder) (*commonpb.Empty, error) {
 	if req.Wasm == nil {
 		return nil, status.Error(codes.InvalidArgument, "missing wasm file")
@@ -1067,7 +1017,6 @@ func (rpc *Server) TrafficEncoderRm(ctx context.Context, req *clientpb.TrafficEn
 	return &commonpb.Empty{}, nil
 }
 
-// GenerateStage - Generate a new stage
 func (rpc *Server) GenerateStage(ctx context.Context, req *clientpb.GenerateStageReq) (*clientpb.Generate, error) {
 	var (
 		err  error
@@ -1090,7 +1039,6 @@ func (rpc *Server) GenerateStage(ctx context.Context, req *clientpb.GenerateStag
 		name = req.Name
 	}
 
-	// retrieve http c2 implant config
 	httpC2Config, err := db.LoadHTTPC2ConfigByName(profile.Config.HTTPC2ConfigName)
 	if err != nil {
 		return nil, rpcError(err)
@@ -1100,7 +1048,6 @@ func (rpc *Server) GenerateStage(ctx context.Context, req *clientpb.GenerateStag
 		profile.Config.Exports = []string{"StartW"}
 	}
 
-	// generate config
 	build, err := generate.GenerateConfig(name, profile.Config)
 	if err != nil {
 		return nil, rpcError(err)
@@ -1189,7 +1136,6 @@ func Encrypt(stage2 []byte, req *clientpb.GenerateStageReq) ([]byte, error) {
 		return nil, errors.New("Cannot use both RC4 and AES encryption\n")
 	}
 	if req.RC4EncryptKey != "" {
-		// RC4 keysize can be between 1 to 256 bytes
 		if len(req.RC4EncryptKey) < 1 || len(req.RC4EncryptKey) > 256 {
 			return nil, errors.New("Incorrect length of RC4 Key\n")
 		}
@@ -1198,16 +1144,13 @@ func Encrypt(stage2 []byte, req *clientpb.GenerateStageReq) ([]byte, error) {
 	}
 
 	if req.AESEncryptKey != "" {
-		// check if aes encryption key is correct length
 		if len(req.AESEncryptKey)%16 != 0 {
 			return nil, errors.New("Incorrect length of AES Key\n")
 		}
 
-		// set default aes iv
 		if req.AESEncryptIv == "" {
 			req.AESEncryptIv = "0000000000000000"
 		} else {
-			// check if aes iv is correct length
 			if len(req.AESEncryptIv)%16 != 0 {
 				return nil, errors.New("Incorrect length of AES IV\n")
 			}
@@ -1222,7 +1165,6 @@ func Compress(stage2 []byte, compress string) ([]byte, error) {
 
 	switch compress {
 	case "zlib":
-		// use zlib to compress the stage2
 		var compBuff bytes.Buffer
 		zlibWriter := zlib.NewWriter(&compBuff)
 		zlibWriter.Write(stage2)

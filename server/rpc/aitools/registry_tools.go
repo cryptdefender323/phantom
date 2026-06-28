@@ -12,7 +12,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util/encoders"
 )
 
-// validRegistryHives lists the Windows registry root hives accepted by the implant.
 var validRegistryHives = map[string]bool{
 	"HKCU": true,
 	"HKLM": true,
@@ -22,7 +21,6 @@ var validRegistryHives = map[string]bool{
 	"HKCR": true,
 }
 
-// validRegistryTypes maps the string names the AI uses to the protobuf uint32 constants.
 var validRegistryTypes = map[string]uint32{
 	"string": phantompb.RegistryTypeString,
 	"binary": phantompb.RegistryTypeBinary,
@@ -30,7 +28,6 @@ var validRegistryTypes = map[string]uint32{
 	"qword":  phantompb.RegistryTypeQWORD,
 }
 
-// ---- arg structs ----
 
 type regReadArgs struct {
 	targetArgs
@@ -89,7 +86,6 @@ type regReadHiveArgs struct {
 	RequestedHive string `json:"requested_hive"`
 }
 
-// ---- result structs ----
 
 type regReadResult struct {
 	Hive  string `json:"hive"`
@@ -139,7 +135,6 @@ type regReadHiveResult struct {
 	DataBase64    string `json:"data_base64"`
 }
 
-// ---- tool definitions ----
 
 func registryToolDefinitions() []serverai.AgenticToolDefinition {
 	hiveDesc := `Windows registry root hive. One of: HKCU, HKLM, HKCC, HKPD, HKU, HKCR.`
@@ -257,7 +252,6 @@ func registryToolDefinitions() []serverai.AgenticToolDefinition {
 	}
 }
 
-// ---- dispatch ----
 
 func (e *executor) callRegistryTool(ctx context.Context, name string, arguments string) (string, bool, error) {
 	switch strings.TrimSpace(name) {
@@ -315,7 +309,6 @@ func (e *executor) callRegistryTool(ctx context.Context, name string, arguments 
 	}
 }
 
-// ---- helpers ----
 
 func normalizeHive(hive string) (string, error) {
 	h := strings.ToUpper(strings.TrimSpace(hive))
@@ -329,8 +322,6 @@ func normalizeRegPath(raw string) string {
 	return strings.ReplaceAll(strings.TrimSpace(raw), "/", `\`)
 }
 
-// ensureWindowsTarget returns an error when the resolved target is not a Windows machine.
-// It reads from the already-fetched session/beacon metadata so it costs no extra RPC.
 func (e *executor) ensureWindowsTarget(ctx context.Context, sessionID, beaconID string) error {
 	session, beacon, err := e.lookupTargetMetadata(ctx, sessionID, beaconID)
 	if err != nil {
@@ -348,7 +339,6 @@ func (e *executor) ensureWindowsTarget(ctx context.Context, sessionID, beaconID 
 	return nil
 }
 
-// ---- implementations ----
 
 func (e *executor) callRegistryRead(ctx context.Context, args regReadArgs) (string, error) {
 	hive, err := normalizeHive(args.Hive)

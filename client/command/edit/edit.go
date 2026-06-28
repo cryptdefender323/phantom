@@ -26,7 +26,6 @@ import (
 
 const beaconPollInterval = 1 * time.Second
 
-// EditCmd downloads a remote text file, opens it in a TUI editor, and optionally uploads changes.
 func EditCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {

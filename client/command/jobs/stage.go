@@ -1,22 +1,5 @@
 package jobs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -35,7 +18,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// StageListenerCmd --url [tcp://ip:port | http://ip:port ] --profile name.
 func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	profileName, _ := cmd.Flags().GetString("profile")
 	listenerURL, _ := cmd.Flags().GetString("url")
@@ -50,7 +32,6 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 		return
 	}
 
-	// parse listener url
 	stagingURL, err := url.Parse(listenerURL)
 	if err != nil {
 		con.PrintErrorf("Listener-url format not supported")
@@ -75,7 +56,6 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 
 	rc4Encrypt := false
 	if rc4EncryptKey != "" {
-		// RC4 keysize can be between 1 to 256 bytes
 		if len(rc4EncryptKey) < 1 || len(rc4EncryptKey) > 256 {
 			con.PrintErrorf("Incorrect length of RC4 Key\n")
 			return
@@ -85,18 +65,15 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 
 	aesEncrypt := false
 	if aesEncryptKey != "" {
-		// check if aes encryption key is correct length
 		if len(aesEncryptKey)%16 != 0 {
 			con.PrintErrorf("Incorrect length of AES Key\n")
 			return
 		}
 
-		// set default aes iv
 		if aesEncryptIv == "" {
 			aesEncryptIv = "0000000000000000"
 		}
 
-		// check if aes iv is correct length
 		if len(aesEncryptIv)%16 != 0 {
 			con.PrintErrorf("Incorrect length of AES IV\n")
 			return
@@ -113,7 +90,6 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 
 	switch compress {
 	case "zlib":
-		// use zlib to compress the stage2
 		var compBuff bytes.Buffer
 		zlibWriter := zlib.NewWriter(&compBuff)
 		zlibWriter.Write(stage2)
@@ -128,9 +104,6 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 	}
 
 	if aesEncrypt {
-		// PreludeEncrypt is vanilla AES, we typically only use it for interoperability with Prelude
-		// but it's also useful here as more advanced cipher modes are often difficult to implement in
-		// a stager.
 		stage2 = util.PreludeEncrypt(stage2, []byte(aesEncryptKey), []byte(aesEncryptIv))
 	}
 
@@ -140,7 +113,6 @@ func StageListenerCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 
 	switch stagingURL.Scheme {
 	case "tcp":
-		// Always prepend payload size for TCP stagers
 		stage2 = prependPayloadSize(stage2)
 		ctrl := make(chan bool)
 		con.SpinUntil("Starting TCP staging listener...", ctrl)

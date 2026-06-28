@@ -26,7 +26,6 @@ import (
 	"google.golang.org/grpc/connectivity"
 )
 
-// Commands returns client-only server connection context commands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	root := &cobra.Command{
 		Use:   "server",
@@ -76,10 +75,9 @@ func serverInfo(_ *cobra.Command, con *console.PhantomClient) {
 		return
 	}
 
-	const keyWidth = 8 // Align on ": " (e.g., "Operator", "Version")
+	const keyWidth = 8
 
 	label := func(key string) string {
-		// Bold "default/white" label keys, padded so colons align.
 		return console.StyleBoldGray.Render(fmt.Sprintf("%-*s:", keyWidth, key))
 	}
 	valueSecondary := func(s string) string { return console.StylePurple.Render(s) }
@@ -97,7 +95,6 @@ func serverInfo(_ *cobra.Command, con *console.PhantomClient) {
 		stateStyle = console.StyleOrange
 	}
 
-	// Server/operator values should be "default" terminal text (not themed colorized).
 	con.Printf("%s %s\n", label("Server"), hostPort)
 	if details != nil && details.ConfigKey != "" {
 		con.Printf("%s %s\n", label("Profile"), valueSecondary(details.ConfigKey))
@@ -190,7 +187,7 @@ func serverSwitch(_ *cobra.Command, con *console.PhantomClient) {
 	}
 }
 
-var consoleManagers sync.Map // *console.PhantomClient -> *consoleManager
+var consoleManagers sync.Map
 
 type consoleManager struct {
 	mu       sync.Mutex
@@ -238,7 +235,6 @@ func (m *consoleManager) syncActiveFromConsole(con *console.PhantomClient) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	// If we already have an active instance, keep it. Otherwise create one from the current connection.
 	if m.activeID != "" {
 		return
 	}
@@ -308,7 +304,6 @@ func (m *consoleManager) addInstance(configKey string, cfg *assets.ClientConfig)
 }
 
 func (m *consoleManager) configInstanceCountsLocked(insts []*consoleInstance) map[string]int {
-	// Caller provides insts snapshot; we just count.
 	counts := map[string]int{}
 	for _, inst := range insts {
 		if inst == nil {
@@ -380,7 +375,6 @@ func runSwitchTUI(instances []*consoleInstance, activeID string, configKeys []st
 
 func newSwitchTUIModel(instances []*consoleInstance, activeID string, configKeys []string, counts map[string]int) switchTUIModel {
 	keyMap := huh.NewDefaultKeyMap()
-	// Free up tab for switching between views; use enter to select/advance.
 	keyMap.Select.Next = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "select"))
 	keyMap.Select.Submit = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "submit"))
 
@@ -420,7 +414,6 @@ func newSwitchTUIModel(instances []*consoleInstance, activeID string, configKeys
 	}
 
 	if len(existingOptions) == 0 {
-		// Always provide at least one option so Huh doesn't error.
 		existingOptions = append(existingOptions, huh.NewOption("(no existing consoles)", ""))
 	}
 
@@ -472,7 +465,6 @@ func newSwitchTUIModel(instances []*consoleInstance, activeID string, configKeys
 }
 
 func (m switchTUIModel) Init() tea.Cmd {
-	// Initialize both forms so they're ready when switching tabs.
 	return tea.Batch(m.existing.Init(), m.newConn.Init())
 }
 
@@ -482,7 +474,6 @@ func (m switchTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 
-		// Forward to both forms so they size correctly.
 		modelA, cmdA := m.existing.Update(msg)
 		modelB, cmdB := m.newConn.Update(msg)
 		m.existing = modelA.(*huh.Form)
@@ -508,7 +499,6 @@ func (m switchTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	// Delegate to active tab's form.
 	switch m.tab {
 	case tabExisting:
 		model, cmd := m.existing.Update(msg)
@@ -586,7 +576,6 @@ func operatorFromConfig(cfg *assets.ClientConfig) string {
 	if cfg == nil {
 		return ""
 	}
-	// Prefer the certificate CN, since config.Operator is mostly informational.
 	block, _ := pem.Decode([]byte(cfg.Certificate))
 	if block != nil {
 		cert, err := x509.ParseCertificate(block.Bytes)

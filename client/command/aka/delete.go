@@ -14,7 +14,6 @@ func AkaDeleteCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 
 	delete(akaAliases, aliasName)
 
-	// Save updated map to disk
 	err := SaveAkaAliases()
 	if err != nil {
 		con.PrintErrorf("Failed to save aliases to disk: %s\n", err)

@@ -4,7 +4,6 @@ import "fmt"
 
 const (
 
-	// Phantom - Phantom's license
 	Phantom = `
 Phantom Implant Framework
 Copyright (C) 2021  Bishop Fox
@@ -20,10 +19,9 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+along with this program.  If not, see <https:
 `
 
-	// Libraries - Library licenses in no particular order
 	Libraries = `
 ***********************************************************************************************
 PIC_BindShell primitives and related works are released under the license below.
@@ -272,7 +270,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-     http://www.apache.org/licenses/LICENSE-2.0
+     http:
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -447,13 +445,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 `
 )
 
-// All - All Licenses
 var All = fmt.Sprintf(`
 %s
 
 %s
 
 And thanks to all our contributors!
-https://github.com/cryptdefender3232/phantom/graphs/contributors
+https:
 
 `, Phantom, Libraries)

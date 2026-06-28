@@ -1,22 +1,5 @@
 package configs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -71,7 +54,6 @@ var (
 	}
 )
 
-// AIProviderConfig - Shared AI provider configuration.
 type AIProviderConfig struct {
 	Models          []string          `json:"models,omitempty" yaml:"models,omitempty"`
 	APIKey          string            `json:"api_key" yaml:"api_key"`
@@ -86,10 +68,9 @@ type AIProviderConfig struct {
 	UseBedrock      bool              `json:"use_bedrock,omitempty" yaml:"use_bedrock,omitempty"`
 }
 
-// AIConfig - Server-side AI provider configuration.
 type AIConfig struct {
 	Provider         string            `json:"provider" yaml:"provider"`
-	Model            string            `json:"model,omitempty" yaml:"model,omitempty"` // Deprecated legacy shared model field; migrated into provider-specific models on save.
+	Model            string            `json:"model,omitempty" yaml:"model,omitempty"`
 	ThinkingLevel    string            `json:"thinking_level" yaml:"thinking_level"`
 	SystemPrompt     string            `json:"system_prompt" yaml:"system_prompt"`
 	MaxOutputTokens  int64             `json:"max_output_tokens,omitempty" yaml:"max_output_tokens,omitempty"`
@@ -109,7 +90,6 @@ type aiConfigEnvelope struct {
 	AI *AIConfig `json:"ai" yaml:"ai"`
 }
 
-// GetAIConfigPath - File path to ai.yaml.
 func GetAIConfigPath() string {
 	appDir := assets.GetRootAppDir()
 	aiConfigPath := filepath.Join(appDir, "configs", aiConfigFileName)
@@ -143,7 +123,6 @@ func defaultAIConfig() *AIConfig {
 	}
 }
 
-// Save - Save AI config file to disk.
 func (c *AIConfig) Save() error {
 	config := normalizeAIConfig(c)
 	configPath := GetAIConfigPath()
@@ -167,7 +146,6 @@ func (c *AIConfig) Save() error {
 	return err
 }
 
-// GetAIConfig - Get AI config value from ai.yaml.
 func GetAIConfig() *AIConfig {
 	return getAIConfig(nil)
 }
@@ -195,7 +173,7 @@ func getAIConfig(migratedConfig *AIConfig) *AIConfig {
 
 	config = normalizeAIConfig(config)
 
-	err := config.Save() // This updates the config with any missing fields
+	err := config.Save()
 	if err != nil {
 		aiConfigLog.Errorf("Failed to save default config %s", err)
 		return config

@@ -1,15 +1,3 @@
-// Copyright 2018, Rapid7, Inc.
-// License: BSD-3-clause
-// Redistribution and use in source and binary forms, with or without
-// modification, are permitted provided that the following conditions are met:
-// * Redistributions of source code must retain the above copyright notice,
-// this list of conditions and the following disclaimer.
-// * Redistributions in binary form must reproduce the above copyright
-// notice, this list of conditions and the following disclaimer in the
-// documentation and/or other materials provided with the distribution.
-// * Neither the name of the copyright holder nor the names of its contributors
-// may be used to endorse or promote products derived from this software
-// without specific prior written permission.
 package proxy
 
 import (
@@ -25,72 +13,58 @@ var dataNewProxy = []struct {
 	expectP   Proxy
 	expectErr error
 }{
-	// All input
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:8999", User: url.UserPassword("user1", "password1")},
 		&proxy{protocol: "https", host: "testProxy", port: 8999, user: url.UserPassword("user1", "password1"), src: "Test"}, nil,
 	},
-	// No password
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:8999", User: url.User("user1")},
 		&proxy{protocol: "https", host: "testProxy", port: 8999, user: url.User("user1"), src: "Test"}, nil,
 	},
-	// No user
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:8999"},
 		&proxy{protocol: "https", host: "testProxy", port: 8999, user: nil, src: "Test"}, nil,
 	},
-	// No port
 	{
 		&url.URL{Scheme: "https", Host: "testProxy"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// No port - Unknown protocol
 	{
 		&url.URL{Scheme: "gopher", Host: "testProxy"},
 		&proxy{protocol: "gopher", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// 0 port
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:0"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// No URL protocol
 	{
 		&url.URL{Host: "testProxy"},
 		&proxy{protocol: "", host: "testProxy", port: 8443, src: "Test"}, nil,
 	},
-	// Uppercase expected protocol
 	{
 		&url.URL{Scheme: "https", Host: "testProxy"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// Uppercase and whitespace URL protocol
 	{
 		&url.URL{Scheme: "  HTTPS  ", Host: "testProxy"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// No expected protocol
 	{
 		&url.URL{Scheme: "https", Host: "testProxy"},
 		&proxy{protocol: "https", host: "testProxy", port: 8443, user: nil, src: "Test"}, nil,
 	},
-	// Invalid port
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:testPort"},
 		nil, errors.New("SplitHostPort testProxy:testPort: strconv.ParseUint: parsing \"testPort\": invalid syntax"),
 	},
-	// Negative port
 	{
 		&url.URL{Scheme: "https", Host: "testProxy:-1"},
 		nil, errors.New("SplitHostPort testProxy:-1: strconv.ParseUint: parsing \"-1\": invalid syntax"),
 	},
-	// Empty host
 	{
 		&url.URL{Scheme: "https", Host: ""},
 		nil, errors.New("empty host"),
 	},
-	// Nil URL
 	{
 		nil,
 		nil, errors.New("nil URL"),

@@ -72,7 +72,6 @@ func extractTarGz(archivePath, destDir string) error {
 				return fmt.Errorf("create symlink: %w", err)
 			}
 		default:
-			// Skip non-file entries like extended headers.
 			continue
 		}
 	}

@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	settingsCmd := &cobra.Command{
 		Use:   consts.SettingsStr,
@@ -84,8 +83,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	})
 
-	// Bind a readline subcommand to the `settings` one, for allowing users to
-	// manipulate the shell instance keymaps, bindings, macros and global options.
 	settingsCmd.AddCommand(readline.Commands(con.App.Shell()))
 
 	return []*cobra.Command{settingsCmd}

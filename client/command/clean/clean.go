@@ -1,22 +1,5 @@
 package clean
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CleanCmd - Remove all profiles, beacons, sessions and implant builds (Builds and logs will still exist on disk in .phantom)
 func CleanCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	con.Printf("This command will kill and remove all sessions, beacons and profiles \n")
 	confirm := false
@@ -127,7 +109,6 @@ func removeSessionsAndBeacons(con *console.PhantomClient) error {
 	return nil
 }
 
-// Commands returns the `exit` command.
 func Command(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{{
 		Use:   "clean",

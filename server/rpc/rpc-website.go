@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -37,7 +20,6 @@ var (
 	rpcWebsiteLog = log.NamedLogger("rpc", "website")
 )
 
-// Websites - List existing websites
 func (rpc *Server) Websites(ctx context.Context, _ *commonpb.Empty) (*clientpb.Websites, error) {
 	websiteNames, err := website.Names()
 	if err != nil {
@@ -56,7 +38,6 @@ func (rpc *Server) Websites(ctx context.Context, _ *commonpb.Empty) (*clientpb.W
 	return websites, nil
 }
 
-// WebsiteRemove - Delete an entire website
 func (rpc *Server) WebsiteRemove(ctx context.Context, req *clientpb.Website) (*commonpb.Empty, error) {
 	web, err := website.MapContent(req.Name, false)
 	if err != nil {
@@ -93,7 +74,6 @@ func (rpc *Server) WebsiteRemove(ctx context.Context, req *clientpb.Website) (*c
 	return &commonpb.Empty{}, nil
 }
 
-// Website - Get one website
 func (rpc *Server) Website(ctx context.Context, req *clientpb.Website) (*clientpb.Website, error) {
 	site, err := website.MapContent(req.Name, false)
 	if err != nil {
@@ -102,16 +82,14 @@ func (rpc *Server) Website(ctx context.Context, req *clientpb.Website) (*clientp
 	return site, nil
 }
 
-// WebsiteAddContent - Add content to a website, the website is created if `name` does not exist
 func (rpc *Server) WebsiteAddContent(ctx context.Context, req *clientpb.WebsiteAddContent) (*clientpb.Website, error) {
 
 	if 0 < len(req.Contents) {
 		for _, content := range req.Contents {
-			// If no content-type was specified by the client we try to detect the mime based on path ext
 			if content.ContentType == "" {
 				content.ContentType = mime.TypeByExtension(filepath.Ext(content.Path))
 				if content.ContentType == "" {
-					content.ContentType = "text/html; charset=utf-8" // Default mime
+					content.ContentType = "text/html; charset=utf-8"
 				}
 			}
 
@@ -138,7 +116,6 @@ func (rpc *Server) WebsiteAddContent(ctx context.Context, req *clientpb.WebsiteA
 	return website.MapContent(req.Name, true)
 }
 
-// WebsiteUpdateContent - Update specific content from a website, currently you can only the update Content-type field
 func (rpc *Server) WebsiteUpdateContent(ctx context.Context, req *clientpb.WebsiteAddContent) (*clientpb.Website, error) {
 	dbWebsite, err := website.WebsiteByName(req.Name)
 	if err != nil {
@@ -156,7 +133,6 @@ func (rpc *Server) WebsiteUpdateContent(ctx context.Context, req *clientpb.Websi
 	return website.MapContent(req.Name, false)
 }
 
-// WebsiteRemoveContent - Remove specific content from a website
 func (rpc *Server) WebsiteRemoveContent(ctx context.Context, req *clientpb.WebsiteRemoveContent) (*clientpb.Website, error) {
 	for _, path := range req.Paths {
 		err := website.RemoveContent(req.Name, path)

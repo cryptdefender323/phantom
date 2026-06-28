@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -34,7 +17,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ProfilesCmd - Display implant profiles.
 func ProfilesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	profiles := getImplantProfiles(con)
 	if profiles == nil {
@@ -48,7 +30,6 @@ func ProfilesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// PrintProfiles - Print the profiles.
 func PrintProfiles(profiles []*clientpb.ImplantProfile, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -62,7 +43,6 @@ func PrintProfiles(profiles []*clientpb.ImplantProfile, con *console.PhantomClie
 		"Obfuscation",
 		"Limitations",
 		"C2 Profile",
-		// "Nonce",
 	})
 	tw.SortBy([]table.SortBy{
 		{Name: "Profile Name", Mode: table.Asc},
@@ -93,7 +73,6 @@ func PrintProfiles(profiles []*clientpb.ImplantProfile, con *console.PhantomClie
 			obfuscation,
 			getLimitsString(config),
 			config.HTTPC2ConfigName,
-			// profile.ImplantID,
 		})
 	}
 
@@ -109,7 +88,6 @@ func getImplantProfiles(con *console.PhantomClient) []*clientpb.ImplantProfile {
 	return pbProfiles.Profiles
 }
 
-// GetImplantProfileByName - Get an implant profile by a specific name.
 func GetImplantProfileByName(name string, con *console.PhantomClient) *clientpb.ImplantProfile {
 	pbProfiles, err := con.Rpc.ImplantProfiles(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -277,7 +255,6 @@ func populateProfileProperties(config *clientpb.ImplantConfig) map[string]string
 	return properties
 }
 
-// PrintProfileInfo - Print detailed information about a given profile.
 func PrintProfileInfo(name string, con *console.PhantomClient) {
 	profile := GetImplantProfileByName(name, con)
 	if profile == nil {
@@ -290,7 +267,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 
 	tw := table.NewWriter()
 
-	// Implant Basics
 	tw.AppendRow(table.Row{
 		"OS / Architecture",
 		properties["osarch"],
@@ -308,7 +284,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 	con.Printf("%s\n\n", tw.Render())
 
 	tw.ResetRows()
-	// Obfuscation Options
 	tw.AppendRow(table.Row{
 		"Evasion is",
 		properties["evasion"],
@@ -329,7 +304,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 	con.PrintInfof("Obfuscation\n")
 	con.Printf("%s\n\n", tw.Render())
 
-	// Timeouts and Intervals
 	tw.ResetRows()
 	if config.IsBeacon {
 		tw.AppendRow(table.Row{
@@ -357,7 +331,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 	con.PrintInfof("Timeouts and Intervals\n")
 	con.Printf("%s\n\n", tw.Render())
 
-	// C2
 	tw.ResetRows()
 	tw.AppendRow(table.Row{
 		"Endpoints",
@@ -381,7 +354,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 	con.PrintInfof("Command and Control\n")
 	con.Printf("%s\n\n", tw.Render())
 
-	// Connection Restrictions
 	if properties["outputlimits"] == "y" {
 		tw.ResetRows()
 		tw.AppendRow(table.Row{
@@ -413,7 +385,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 		con.Printf("%s\n\n", tw.Render())
 	}
 
-	// Traffic encoders
 	if config.TrafficEncodersEnabled {
 		tw.ResetRows()
 		tw.AppendRow(table.Row{
@@ -424,7 +395,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 		con.Printf("%s\n\n", tw.Render())
 	}
 
-	// Output messages that would otherwise get lost in between the tables
 	if properties["outputlimits"] == "n" {
 		con.PrintInfof("Execution is not subject to any restrictions\n")
 	}
@@ -434,7 +404,6 @@ func PrintProfileInfo(name string, con *console.PhantomClient) {
 	}
 }
 
-// ProfileNameCompleter - Completer for implant build names.
 func ProfileNameCompleter(con *console.PhantomClient) carapace.Action {
 	comps := func(ctx carapace.Context) carapace.Action {
 		var action carapace.Action

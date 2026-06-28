@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the edit command.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	editCmd := &cobra.Command{
 		Use:   consts.EditStr,

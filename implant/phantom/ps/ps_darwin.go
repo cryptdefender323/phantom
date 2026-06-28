@@ -73,7 +73,6 @@ func processes(fullInfo bool) ([]Process, error) {
 	procs := make([]*KinfoProc, 0, 50)
 	k := 0
 	for i := _KINFO_STRUCT_SIZE; i < buf.Len(); i += _KINFO_STRUCT_SIZE {
-		// Super unsafe but faster than doing manual parsing
 		proc := (*KinfoProc)(unsafe.Pointer((&buf.Bytes()[k:i][0])))
 
 		k = i
@@ -91,10 +90,9 @@ func processes(fullInfo bool) ([]Process, error) {
 			pCommReader := bytes.NewBuffer(pComm)
 			binPath, _ = pCommReader.ReadString(0x00)
 		}
-		binPath = strings.TrimSuffix(binPath, "\x00") // Trim the null byte
+		binPath = strings.TrimSuffix(binPath, "\x00")
 
 		if fullInfo {
-			// Discard the error: if the call errors out, we'll just have an empty argv slice
 			cmdLine, _ := getArgvFromPid(int(p.Proc.P_pid))
 
 			uid := fmt.Sprintf("%d", p.Eproc.Ucred.Uid)
@@ -195,8 +193,6 @@ func getPathFromPid(pid int) (path string, err error) {
 	bufSize := PROC_PIDPATHINFO_MAXSIZE
 	buf := make([]byte, bufSize)
 
-	// https://opensource.apple.com/source/xnu/xnu-1504.3.12/bsd/kern/syscalls.master
-	// int proc_info(int32_t callnum,int32_t pid,uint32_t flavor, uint64_t arg,user_addr_t buffer,int32_t buffersize)
 	_, _, err = syscall.Syscall6(
 		syscall.SYS_PROC_INFO,
 		PROC_INFO_CALL_PIDINFO,
@@ -240,17 +236,8 @@ func getArgvFromPid(pid int) ([]string, error) {
 	buffer := bytes.NewBuffer(processArgs[0:size])
 	numberOfArgsBytes := buffer.Next(4)
 	numberOfArgs := binary.LittleEndian.Uint32(numberOfArgsBytes)
-	argv := make([]string, numberOfArgs+1) // executable name is present twice
+	argv := make([]string, numberOfArgs+1)
 
-	// There's probably a way to optimize that loop.
-	// processArgs is a buffer of "things" delimited by null bytes.
-	// The structure looks like this:
-	// number of args: int32
-	// executable name: null terminated string
-	// empty: null terminated string
-	// empty: null terminated string
-	// empty: null terminated string
-	// argv[]: table of null termiated strings, containing the executable name in argv[0]
 	i := 0
 	for {
 		arg, err := buffer.ReadString(0x00)

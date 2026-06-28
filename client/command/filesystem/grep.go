@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -47,7 +30,6 @@ func processFlags(searchPattern string, insensitive bool, exact bool) string {
 
 	if insensitive {
 		if flagsSpecifiedIndex != nil {
-			// If we matched, flagsSpecifiedIndex[0] will always be 0 (the start of the string)
 			flags := searchPattern[:flagsSpecifiedIndex[1]]
 			if !strings.Contains(flags, "i") {
 				processedSearchPattern = "(?i" + searchPattern[2:]
@@ -57,7 +39,6 @@ func processFlags(searchPattern string, insensitive bool, exact bool) string {
 		}
 	}
 
-	// For exact matches, we will replace any start and end of line anchors with (^|\s) and (\s|$) respectively
 	flagsSpecifiedIndex = flagsAtBeginning.FindStringIndex(processedSearchPattern)
 
 	if exact {
@@ -97,14 +78,12 @@ func GrepCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 
 	searchPatternProcessed := processFlags(searchPattern, insensitive, exact)
 
-	// Sanity check the search pattern to validate that it is a valid regex
 	_, err := regexp.Compile(searchPattern)
 	if err != nil {
 		con.PrintErrorf("%s is not a valid regex: %s\n", searchPattern, err)
 		return
 	}
 
-	// Context overrides individual values for before and after
 	var linesBefore int32 = 0
 	var linesAfter int32 = 0
 
@@ -141,7 +120,6 @@ func GrepCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 				con.PrintErrorf("Failed to decode response %s\n", err)
 				return
 			}
-			// Using args[0] so that the operator's original input is preserved
 			printGrep(grep, args[0], searchPath, cmd, con)
 		})
 		con.PrintAsyncResponse(grep.Response)
@@ -150,7 +128,6 @@ func GrepCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// printGrep - Print the results from the grep operation to stdout
 func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cmd *cobra.Command, con *console.PhantomClient) {
 	saveLoot, _ := cmd.Flags().GetBool("loot")
 	lootName, _ := cmd.Flags().GetString("name")
@@ -158,7 +135,6 @@ func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cm
 	userLootFileType, _ := cmd.Flags().GetString("file-type")
 	currentDateTime := time.Now().Format("2006-01-02_150405")
 	if !cmd.Flags().Changed("lootName") {
-		// If the loot name has not been specified by the operator, generate one
 		con.GetActiveSessionConfig()
 		lootName = fmt.Sprintf("grep from %s on %s (%s)", searchPath, con.GetActiveSessionConfig().ID, currentDateTime)
 	}
@@ -169,7 +145,6 @@ func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cm
 
 	grepResults, numberOfResults, binaryFilesMatched := printGrepResults(grep.Results, colorize, true)
 	if len(grepResults) > maxLinesDisplayed {
-		// If there are more than maxResultsDisplayed results, then loot the rest so that we do not overfill the console
 		saveLoot = true
 	}
 
@@ -204,7 +179,6 @@ func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cm
 	}
 
 	if saveLoot {
-		// Do not allow escape sequences in the output when looting
 		grepResultsForLoot, numberOfResults, binaryFilesMatched := printGrepResults(grep.Results, false, false)
 
 		lootFileName := fmt.Sprintf("grep_%s_%s.txt", con.GetActiveSessionConfig().ID, currentDateTime)
@@ -219,7 +193,6 @@ func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cm
 			flags = append(flags, "case insensitive search")
 		}
 
-		// Add a header to the looted grep results to indicate what the pattern was and what was searched
 		grepResultsString := fmt.Sprintf("Search pattern: %s\nSearch location: %s\n", searchPattern, grep.SearchPathAbsolute)
 		if len(flags) > 0 {
 			grepResultsString += fmt.Sprintf("Search flags: %s\n", strings.Join(flags, ", "))
@@ -235,7 +208,6 @@ func printGrep(grep *phantompb.Grep, searchPattern string, searchPath string, cm
 
 }
 
-// grepLineResult - Add color or formatting for results for console output
 func grepLineResult(positions []*phantompb.GrepLinePosition, line string, colorize bool, allowFormatting bool) string {
 	var result string = ""
 	var previousPositionEnd int32 = 0
@@ -264,7 +236,6 @@ func grepLineResult(positions []*phantompb.GrepLinePosition, line string, colori
 	return result
 }
 
-// printGrepResults - Take the results from the implant and put them together for output to the console or loot
 func printGrepResults(results map[string]*phantompb.GrepResultsForFile, colorize bool, allowFormatting bool) ([]string, int, []string) {
 	var resultOutput []string
 	var numberOfResults = 0

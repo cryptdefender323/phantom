@@ -1,22 +1,5 @@
 package traffic
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -44,25 +27,21 @@ var (
 	}
 )
 
-// SmallRandomTester - 64 byte sample
 func SmallRandomTester(encoder *TrafficEncoder) *clientpb.TrafficEncoderTest {
 	sample := randomDataOfSize(64)
 	return randomTester(SmallRandom, encoder, sample)
 }
 
-// MediumRandomTester - 8KB random sample
 func MediumRandomTester(encoder *TrafficEncoder) *clientpb.TrafficEncoderTest {
 	sample := randomDataOfSize(8 * 1024)
 	return randomTester(MediumRandom, encoder, sample)
 }
 
-// LargeRandomTester - 8MB random sample
 func LargeRandomTester(encoder *TrafficEncoder) *clientpb.TrafficEncoderTest {
 	sample := randomDataOfSize(8 * 1024 * 1024)
 	return randomTester(LargeRandom, encoder, sample)
 }
 
-// VeryLargeRandomTester - 128MB random sample
 func VeryLargeRandomTester(encoder *TrafficEncoder) *clientpb.TrafficEncoderTest {
 	sample := randomDataOfSize(128 * 1024 * 1024)
 	return randomTester(VeryLargeRandom, encoder, sample)

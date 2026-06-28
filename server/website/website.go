@@ -1,22 +1,5 @@
 package website
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/sha256"
@@ -32,7 +15,6 @@ import (
 
 func getWebContentDir() (string, error) {
 	webContentDir := filepath.Join(assets.GetRootAppDir(), "web")
-	// websiteLog.Debugf("Web content dir: %s", webContentDir)
 	if _, err := os.Stat(webContentDir); os.IsNotExist(err) {
 		err = os.MkdirAll(webContentDir, 0700)
 		if err != nil {
@@ -42,7 +24,6 @@ func getWebContentDir() (string, error) {
 	return webContentDir, nil
 }
 
-// GetContent - Get static content for a given path
 func GetContent(name string, path string) (*clientpb.WebContent, error) {
 	webContentDir, err := getWebContentDir()
 	if err != nil {
@@ -54,7 +35,6 @@ func GetContent(name string, path string) (*clientpb.WebContent, error) {
 		return nil, err
 	}
 
-	// Use path without any query parameters
 	u, err := url.Parse(path)
 	if err != nil {
 		return nil, err
@@ -68,9 +48,7 @@ func GetContent(name string, path string) (*clientpb.WebContent, error) {
 	return webContent, err
 }
 
-// AddContent - Add website content for a path
 func AddContent(name string, pbWebContent *clientpb.WebContent) error {
-	// websiteName string, path string, contentType string, content []byte
 	var (
 		err     error
 		website *clientpb.Website
@@ -106,7 +84,6 @@ func AddContent(name string, pbWebContent *clientpb.WebContent) error {
 		return err
 	}
 
-	// Write content to disk when provided (metadata-only updates skip disk writes)
 	if len(pbWebContent.Content) > 0 {
 		webContentPath := filepath.Join(webContentDir, webContent.ID)
 		return os.WriteFile(webContentPath, pbWebContent.Content, 0600)
@@ -115,7 +92,6 @@ func AddContent(name string, pbWebContent *clientpb.WebContent) error {
 	return nil
 }
 
-// RemoveContent - Remove website content for a path
 func RemoveContent(name string, path string) error {
 	webContentDir, err := getWebContentDir()
 	if err != nil {
@@ -132,7 +108,6 @@ func RemoveContent(name string, path string) error {
 		return err
 	}
 
-	// Delete file
 	webContentsDir, err := getWebContentDir()
 	if err != nil {
 		return err
@@ -142,12 +117,10 @@ func RemoveContent(name string, path string) error {
 		return err
 	}
 
-	// Delete row
 	err = db.RemoveContent(content.ID)
 	return err
 }
 
-// Names - List all websites
 func Names() ([]string, error) {
 	webContentsDir, err := getWebContentDir()
 	if err != nil {
@@ -166,7 +139,6 @@ func Names() ([]string, error) {
 	return names, nil
 }
 
-// MapContent - List the content of a specific site, returns map of path->json(content-type/size)
 func MapContent(name string, eager bool) (*clientpb.Website, error) {
 	webContentDir, err := getWebContentDir()
 	if err != nil {

@@ -1,22 +1,5 @@
 package taskrunner
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"os/exec"
@@ -27,7 +10,6 @@ import (
 	"github.com/cryptdefender3232/phantom/implant/phantom/util"
 )
 
-// Utility functions
 
 func stringWithCharset(length int, charset string) string {
 	b := make([]byte, length)
@@ -48,8 +30,6 @@ func startAndWait(cmd *exec.Cmd, wg *sync.WaitGroup) {
 	wg.Done()
 }
 
-// Get the page containing the given pointer
-// as a byte slice.
 func getPage(p uintptr) []byte {
 	return (*(*[0xFFFFFF]byte)(unsafe.Pointer(p & ^uintptr(syscall.Getpagesize()-1))))[:syscall.Getpagesize()]
 }

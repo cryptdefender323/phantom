@@ -1,22 +1,5 @@
 package extensions
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -32,7 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ExtensionsRemoveCmd - Remove an extension.
 func ExtensionsRemoveCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	name := args[0]
 	if name == "" {
@@ -58,12 +40,10 @@ func ExtensionsRemoveCmd(cmd *cobra.Command, con *console.PhantomClient, args []
 			con.PrintInfof("Extension '%s' removed\n", name)
 		}
 	} else {
-		//found, and no error, manifest must have removed good
 		con.PrintInfof("Extensions from %s removed\n", name)
 	}
 }
 
-// RemoveExtensionByCommandName - Remove an extension by command name.
 func RemoveExtensionByCommandName(commandName string, con *console.PhantomClient) error {
 	if commandName == "" {
 		return errors.New("command name is required")
@@ -80,19 +60,15 @@ func RemoveExtensionByCommandName(commandName string, con *console.PhantomClient
 	return nil
 }
 
-// RemoveExtensionByManifestName - remove by the named manifest, returns true if manifest was removed, false if no manifest with that name was found
 func RemoveExtensionByManifestName(manifestName string, con *console.PhantomClient) (bool, error) {
 	if manifestName == "" {
 		return false, errors.New("command name is required")
 	}
 	if man, ok := loadedManifests[manifestName]; ok {
-		// Found the manifest
 		var extPath string
 		if man.RootPath != "" {
-			// Use RootPath for temporarily loaded extensions
 			extPath = man.RootPath
 		} else {
-			// Fall back to extensions dir for installed extensions
 			extPath = filepath.Join(assets.GetExtensionsDir(), filepath.Base(manifestName))
 		}
 
@@ -100,12 +76,10 @@ func RemoveExtensionByManifestName(manifestName string, con *console.PhantomClie
 			return true, nil
 		}
 
-		// If path is outside extensions directory, prompt for confirmation
 		if !strings.HasPrefix(extPath, assets.GetExtensionsDir()) {
 			confirm := false
 			_ = forms.Confirm(fmt.Sprintf("Remove '%s' extension directory from filesystem?", manifestName), &confirm)
 			if !confirm {
-				// Skip the forceRemoveAll but continue with the rest
 				delete(loadedManifests, manifestName)
 				for _, cmd := range man.ExtCommand {
 					delete(loadedExtensions, cmd.CommandName)

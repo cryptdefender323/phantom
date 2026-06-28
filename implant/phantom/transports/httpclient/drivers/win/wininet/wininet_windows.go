@@ -10,7 +10,6 @@ import (
 
 var wininet *windows.LazyDLL = windows.NewLazySystemDLL("Wininet")
 
-// HTTPAddRequestHeadersW is from wininet.h
 func HTTPAddRequestHeadersW(
 	reqHndl uintptr,
 	header string,
@@ -23,12 +22,10 @@ func HTTPAddRequestHeadersW(
 	var tmp *uint16
 
 	if header == "" {
-		// Weird, just do nothing
 		return nil
 	}
 	header = strings.TrimSpace(header) + "\r\n"
 
-	// Convert to Windows types
 	if tmp, err = windows.UTF16PtrFromString(header); err != nil {
 		return convertFail(header, err)
 	}
@@ -48,7 +45,6 @@ func HTTPAddRequestHeadersW(
 	return nil
 }
 
-// HTTPOpenRequestW is from wininet.h
 func HTTPOpenRequestW(
 	connHndl uintptr,
 	verb string,
@@ -69,7 +65,6 @@ func HTTPOpenRequestW(
 	var reqHndl uintptr
 	var tmp *uint16
 
-	// Convert to Windows types
 	lplpcwstrAcceptTypes = make([]*uint16, 1)
 	for _, theType := range acceptTypes {
 		if theType == "" {
@@ -133,7 +128,6 @@ func HTTPOpenRequestW(
 	return reqHndl, nil
 }
 
-// HTTPQueryInfoW is from wininet.h
 func HTTPQueryInfoW(
 	reqHndl uintptr,
 	info uintptr,
@@ -170,7 +164,6 @@ func HTTPQueryInfoW(
 	return nil
 }
 
-// HTTPSendRequestW is from wininet.h
 func HTTPSendRequestW(
 	reqHndl uintptr,
 	headers string,
@@ -185,12 +178,10 @@ func HTTPSendRequestW(
 	var success uintptr
 	var tmp *uint16
 
-	// Pointer to data if provided
 	if (data != nil) && (len(data) > 0) {
 		body = uintptr(unsafe.Pointer(&data[0]))
 	}
 
-	// Convert to Windows types
 	if headersLen > 0 {
 		if tmp, err = windows.UTF16PtrFromString(headers); err != nil {
 			return convertFail(headers, err)
@@ -213,7 +204,6 @@ func HTTPSendRequestW(
 	return nil
 }
 
-// InternetCloseHandle is from wininet.h
 func InternetCloseHandle(hndl uintptr) error {
 	var err error
 	var proc string = "InternetCloseHandle"
@@ -227,7 +217,6 @@ func InternetCloseHandle(hndl uintptr) error {
 	return nil
 }
 
-// InternetConnectW is from wininet.h
 func InternetConnectW(
 	sessionHndl uintptr,
 	serverName string,
@@ -246,7 +235,6 @@ func InternetConnectW(
 	var proc string = "InternetConnectW"
 	var tmp *uint16
 
-	// Convert to Windows types
 	if password != "" {
 		if tmp, err = windows.UTF16PtrFromString(password); err != nil {
 			return 0, convertFail(password, err)
@@ -288,7 +276,6 @@ func InternetConnectW(
 	return connHndl, nil
 }
 
-// InternetOpenW is from wininet.h
 func InternetOpenW(
 	userAgent string,
 	accessType uintptr,
@@ -304,7 +291,6 @@ func InternetOpenW(
 	var sessionHndl uintptr
 	var tmp *uint16
 
-	// Convert to Windows types
 	if userAgent != "" {
 		if tmp, err = windows.UTF16PtrFromString(userAgent); err != nil {
 			return 0, convertFail(userAgent, err)
@@ -344,7 +330,6 @@ func InternetOpenW(
 	return sessionHndl, nil
 }
 
-// InternetQueryDataAvailable is from wininet.h
 func InternetQueryDataAvailable(
 	reqHndl uintptr,
 	bytesAvailable *int64,
@@ -366,7 +351,6 @@ func InternetQueryDataAvailable(
 	return nil
 }
 
-// InternetReadFile is from wininet.h
 func InternetReadFile(
 	reqHndl uintptr,
 	buffer *[]byte,
@@ -399,7 +383,6 @@ func InternetReadFile(
 	return nil
 }
 
-// InternetSetOptionW is from wininet.h
 func InternetSetOptionW(
 	hndl uintptr,
 	opt uintptr,
@@ -410,7 +393,6 @@ func InternetSetOptionW(
 	var proc string = "InternetSetOptionW"
 	var success uintptr
 
-	// Pointer to data if provided
 	if valLen == 0 {
 		val = make([]byte, 1)
 	}
@@ -428,7 +410,6 @@ func InternetSetOptionW(
 	return nil
 }
 
-// InternetErrorDlg is from wininet.h
 func InternetErrorDlg(
 	hWnd uintptr,
 	hRequest uintptr,
@@ -440,7 +421,7 @@ func InternetErrorDlg(
 	var proc string = "InternetErrorDlg"
 	var success uintptr
 
-	buf = make([]byte, 1024) //arbitrary size (safe?)
+	buf = make([]byte, 1024)
 
 	success, _, _ = wininet.NewProc(proc).Call(
 		uintptr(hWnd),
@@ -449,7 +430,6 @@ func InternetErrorDlg(
 		uintptr(dwFlags),
 		uintptr(unsafe.Pointer(&buf[0])),
 	)
-	// we expect 12032 if user hits okay, otherwise we return the response code as an error
 	if uint32(success) != ERROR_INTERNET_FORCE_RETRY {
 		return success, fmt.Errorf("%s: %v", proc, success)
 	}

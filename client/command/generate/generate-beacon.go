@@ -19,7 +19,6 @@ var (
 	ErrBeaconIntervalTooShort = fmt.Errorf("beacon interval must be %v or greater", minBeaconInterval)
 )
 
-// GenerateBeaconCmd - The main command used to generate implant binaries
 func GenerateBeaconCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if shouldRunGenerateBeaconForm(cmd, con, args) {
 		compiler, _ := compilerTargets(con)
@@ -71,14 +70,7 @@ func parseBeaconFlags(cmd *cobra.Command, config *clientpb.ImplantConfig) error 
 	interval += time.Duration(hours) * time.Hour
 	interval += time.Duration(minutes) * time.Minute
 
-	/*
-		If seconds has not been specified but any of the other time units have, then do not add
-		the default 60 seconds to the interval.
-
-		If seconds have been specified, then add them regardless.
-	*/
 	if (!cmd.Flags().Changed("seconds") && interval.Seconds() == 0) || (cmd.Flags().Changed("seconds")) {
-		// if (ctx.Flags["seconds"].IsDefault && interval.Seconds() == 0) || (!ctx.Flags["seconds"].IsDefault) {
 		seconds, _ := cmd.Flags().GetInt64("seconds")
 		interval += time.Duration(seconds) * time.Second
 	}

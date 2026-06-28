@@ -11,7 +11,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util"
 )
 
-// GenerateBeaconFormResult captures the inputs needed to drive the generate beacon command.
 type GenerateBeaconFormResult struct {
 	OS      string
 	Arch    string
@@ -27,7 +26,6 @@ type GenerateBeaconFormResult struct {
 	Jitter  string
 }
 
-// GenerateBeaconForm prompts for generate beacon flags and returns the collected values.
 func GenerateBeaconForm(compiler *clientpb.Compiler) (*GenerateBeaconFormResult, error) {
 	result := &GenerateBeaconFormResult{
 		OS:     "windows",

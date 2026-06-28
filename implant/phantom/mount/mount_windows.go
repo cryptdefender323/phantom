@@ -2,23 +2,6 @@
 
 package mount
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -35,7 +18,7 @@ import (
 
 const (
 	pathLength             = windows.MAX_PATH + 1
-	volumePathsLength      = 32769 // 32K + 1 for a null terminator
+	volumePathsLength      = 32769
 	universalNameInfoLevel = 1
 	remoteNameInfoLevel    = 2
 	remoteNameMaxLength    = 1024
@@ -57,12 +40,10 @@ func findAllVolumes() ([]string, error) {
 
 	volumes = append(volumes, windows.UTF16ToString(volumeGuid))
 
-	// Keep gathering volumes until we cannot find anymore
 	for {
 		err = windows.FindNextVolume(handle, &volumeGuid[0], pathLength)
 		if err != nil {
 			if err == windows.ERROR_NO_MORE_FILES {
-				// Then we are done
 				break
 			} else {
 				return volumes, err
@@ -87,8 +68,6 @@ func findMountPointsForVolume(volumeName string) ([]string, error) {
 	err = windows.GetVolumePathNamesForVolumeName(volNameUint, &mountsForVolume[0], volumePathsLength, &returnedInformationLength)
 	if err != nil {
 		if err == windows.ERROR_MORE_DATA {
-			// Then we need to make the buffer bigger and try again
-			// We will try one more time
 			mountsForVolume := make([]uint16, returnedInformationLength)
 			err = windows.GetVolumePathNamesForVolumeName(volNameUint, &mountsForVolume[0], volumePathsLength, &returnedInformationLength)
 			if err != nil {
@@ -99,10 +78,6 @@ func findMountPointsForVolume(volumeName string) ([]string, error) {
 		}
 	}
 
-	/*
-		Because the buffer contains multiple strings separated by a null terminator, we will read the
-		buffer in chunks and separate the strings
-	*/
 	volumeMounts = splitStringBuffer(mountsForVolume)
 
 	return volumeMounts, nil
@@ -116,7 +91,6 @@ func splitStringBuffer(buffer []uint16) []string {
 func getAllDrives() ([]string, error) {
 	var logicalDrives []string
 
-	// Get necessary buffer size
 	n, err := windows.GetLogicalDriveStrings(0, nil)
 	driveStrings := make([]uint16, n)
 	_, err = windows.GetLogicalDriveStrings(n, &driveStrings[0])
@@ -135,7 +109,6 @@ func getDriveType(driveSpec string) string {
 		return ""
 	}
 
-	// Convert type to string (client will handle translation)
 	driveTypeValue := strconv.FormatUint(uint64(windows.GetDriveType(driveUTF16)), 10)
 
 	return driveTypeValue
@@ -161,12 +134,10 @@ func getUniversalName(driveSpec string) (string, error) {
 	)
 
 	if returnCode != 0 {
-		// Then there was an error
 		return "", fmt.Errorf("%v", windows.Errno(returnCode).Error())
 	}
 
 	bufferStrings := splitStringBuffer(universalNameBuffer.UniversalName[:])
-	// There is some junk returned at the beginning of the structure. The actual UNC path starts after the first null terminator.
 	if len(bufferStrings) > 1 {
 		return bufferStrings[1], nil
 	} else {
@@ -195,7 +166,6 @@ func getDiskStats(driveSpec string) (uint64, uint64, uint64, error) {
 }
 
 func getDriveInfo(driveSpec string) (string, string) {
-	// Get label and filesystem type
 	driveUTF16, err := windows.UTF16PtrFromString(driveSpec)
 	if err != nil {
 		return "", ""
@@ -250,10 +220,7 @@ func GetMountInformation() ([]*phantompb.MountInfo, error) {
 		mountData.MountPoint = drive
 		mountData.VolumeType = getDriveType(drive)
 
-		// Drive type of 4 is "Remote"
-		// As per https://cs.opensource.google/go/x/sys/+/refs/tags/v0.18.0:windows/syscall_windows.go;l=33
 		if mountData.VolumeType == "4" {
-			// Then this is a network drive, so let's figure out the UNC path
 			networkPath, err := getUniversalName(drive)
 			if err != nil {
 				return mountInfo, err

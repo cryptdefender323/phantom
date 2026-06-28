@@ -1,5 +1,3 @@
-// Package basex provides fast base encoding / decoding of any given alphabet using bitcoin style leading zero compression.
-// It is a GO port of https://github.com/cryptocoinjs/base-x
 package basex
 
 import (
@@ -12,22 +10,12 @@ var (
 	ErrAmbiguousAlphabet = errors.New("ambiguous alphabet")
 )
 
-// Encoding is a custom base encoding defined by an alphabet.
-// It should bre created using NewEncoding function
 type Encoding struct {
 	base        int
 	alphabet    []rune
 	alphabetMap map[rune]int
 }
 
-// NewEncoding returns a custom base encoder defined by the alphabet string.
-// The alphabet should contain non-repeating characters.
-// Ordering is important.
-// Example alphabets:
-//   - base2: 01
-//   - base16: 0123456789abcdef
-//   - base32: 0123456789ABCDEFGHJKMNPQRSTVWXYZ
-//   - base62: 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
 func NewEncoding(alphabet string) (*Encoding, error) {
 	runes := []rune(alphabet)
 	runeMap := make(map[rune]int)
@@ -47,7 +35,6 @@ func NewEncoding(alphabet string) (*Encoding, error) {
 	}, nil
 }
 
-// Encode function receives a byte slice and encodes it to a string using the alphabet provided
 func (e *Encoding) Encode(source []byte) string {
 	if len(source) == 0 {
 		return ""
@@ -83,8 +70,6 @@ func (e *Encoding) Encode(source []byte) string {
 	return res.String()
 }
 
-// Decode function decodes a string previously obtained from Encode, using the same alphabet and returns a byte slice
-// In case the input is not valid an arror will be returned
 func (e *Encoding) Decode(source string) ([]byte, error) {
 	if len(source) == 0 {
 		return []byte{}, nil
@@ -118,7 +103,6 @@ func (e *Encoding) Decode(source string) ([]byte, error) {
 		bytes = append(bytes, 0)
 	}
 
-	// Reverse bytes
 	for i, j := 0, len(bytes)-1; i < j; i, j = i+1, j-1 {
 		bytes[i], bytes[j] = bytes[j], bytes[i]
 	}

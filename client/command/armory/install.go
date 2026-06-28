@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -41,7 +24,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util/minisign"
 )
 
-// ErrPackageNotFound - The package was not found
 var ErrPackageNotFound = errors.New("package not found")
 var ErrPackageAlreadyInstalled = errors.New("package is already installed")
 
@@ -50,7 +32,6 @@ const (
 	doNotInstallPackageName = "do not install"
 )
 
-// ArmoryInstallCmd - The armory install command
 func ArmoryInstallCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var promptToOverwrite bool
 	names := []string{}
@@ -74,10 +55,8 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 		return
 	}
 
-	// Find PK for the armory name
 	armoryPK := getArmoryPublicKey(armoryName)
 
-	// If the armory with the name is not found, print a warning
 	if cmd.Flags().Changed("armory") && armoryPK == "" {
 		con.PrintWarnf("Could not find a configured armory named %q - searching all configured armories\n\n", armoryName)
 	}
@@ -159,7 +138,6 @@ func ArmoryInstallCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 			if err == nil {
 				continue
 			}
-			// If we have made it here, then there was not a bundle or package that matched the provided name
 			if armoryPK == "" {
 				con.PrintErrorf("No package or bundle named %q was found\n", name)
 			} else {
@@ -251,9 +229,6 @@ func getInstalledPackageNames() []string {
 		}
 		if len(extension.ExtCommand) == 0 {
 			extensionOld := &extensions.ExtensionManifest_{}
-			// Some extension manifests are using an older version
-			// To maintain compatibility with those extensions, we will
-			// re-unmarshal the data as the older version
 			err = json.Unmarshal(manifestData, extensionOld)
 			if err != nil {
 				continue
@@ -273,7 +248,6 @@ func getInstalledPackageNames() []string {
 	return packageNames
 }
 
-// This is a convenience function to get the names of the commands in the cache
 func getCommandsInCache(armoryPK string) []string {
 	commandNames := []string{}
 
@@ -338,7 +312,6 @@ func getPackageIDFromUser(name string, options map[string]string) string {
 	selectedPackageKey := ""
 	optionKeys := util.Keys(options)
 	slices.Sort(optionKeys)
-	// Add a cancel option
 	optionKeys = append(optionKeys, doNotInstallOption)
 	options[doNotInstallOption] = doNotInstallPackageName
 	forms.Select(fmt.Sprintf("More than one package contains the command %s. Please choose an option from the list below:", name), optionKeys, &selectedPackageKey)
@@ -351,7 +324,6 @@ func getPackageForCommand(name, armoryPK, minimumVersion string) (*pkgCacheEntry
 	packagesWithCommand := getPackagesWithCommandName(name, armoryPK, minimumVersion)
 
 	if len(packagesWithCommand) > 1 {
-		// Build an option map for the user to choose from (option -> pkgID)
 		optionMap := make(map[string]string)
 		for _, packageEntry := range packagesWithCommand {
 			var optionName string
@@ -392,19 +364,12 @@ func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPack
 	packageInstallList := []string{}
 	installedPackages := getInstalledPackageNames()
 
-	/*
-		Gather information about what we are working with
-
-		Find all conflicts within aliases for a given name (or all names), same thing with extensions
-		Then if there are aliases and extensions with a given name, make sure to note that for when we ask the user what to do
-	*/
 	var requestedPackageList []string
 	if name == "all" {
 		requestedPackageList = []string{}
 		allCommands := getCommandsInCache(armoryPK)
 		for _, cmdName := range allCommands {
 			if !slices.Contains(installedPackages, cmdName) || forceInstallation {
-				// Check to see if there is a package pending with that name
 				if _, ok := pendingPackages[cmdName]; !ok {
 					requestedPackageList = append(requestedPackageList, cmdName)
 				}
@@ -412,7 +377,6 @@ func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPack
 		}
 	} else {
 		if !slices.Contains(installedPackages, name) || forceInstallation {
-			// Check to see if there is a package pending with that name
 			if _, ok := pendingPackages[name]; !ok {
 				requestedPackageList = []string{name}
 			}
@@ -423,7 +387,6 @@ func buildInstallList(name, armoryPK string, forceInstallation bool, pendingPack
 
 	for _, packageName := range requestedPackageList {
 		if _, ok := pendingPackages[packageName]; ok {
-			// We are already going to install a package with this name, so do not try to resolve it
 			continue
 		}
 		packageEntry, err := getPackageForCommand(packageName, armoryPK, "")
@@ -641,7 +604,7 @@ func installAliasPackage(entry *pkgCacheEntry, promptToOverwrite bool, clientCon
 	}
 	defer os.Remove(tmpFileName)
 
-	con.Printf(console.Clearln + "\r") // Clear the line
+	con.Printf(console.Clearln + "\r")
 
 	installPath := alias.InstallFromFile(tmpFileName, entry.Alias.CommandName, promptToOverwrite, con)
 	if installPath == nil {
@@ -657,30 +620,26 @@ func installAliasPackage(entry *pkgCacheEntry, promptToOverwrite bool, clientCon
 	return nil
 }
 
-const maxDepDepth = 10 // Arbitrary recursive limit for dependencies
+const maxDepDepth = 10
 
 func resolveExtensionPackageDependencies(pkg *pkgCacheEntry, deps map[string]*pkgCacheEntry, pendingPackages map[string]string) error {
 	for _, multiExt := range pkg.Extension.ExtCommand {
 		if multiExt.DependsOn == "" {
-			continue // Avoid adding empty dependency
+			continue
 		}
 
 		if multiExt.DependsOn == pkg.Extension.Name {
-			continue // Avoid infinite loop of something that depends on itself
+			continue
 		}
-		// We also need to look out for circular dependencies, so if we've already
-		// seen this dependency, we stop resolving
 		if _, ok := deps[multiExt.DependsOn]; ok {
-			continue // Already resolved
+			continue
 		}
-		// Check to make sure we are not already going to install a package with this name
 		if _, ok := pendingPackages[multiExt.DependsOn]; ok {
 			continue
 		}
 		if maxDepDepth < len(deps) {
 			continue
 		}
-		// Figure out what package we need for the dependency
 		dependencyEntry, err := getPackageForCommand(multiExt.DependsOn, "", "")
 		if err != nil {
 			return fmt.Errorf("could not resolve dependency %s for %s: %s", multiExt.DependsOn, pkg.Extension.Name, err)
@@ -730,7 +689,7 @@ func installExtensionPackage(entry *pkgCacheEntry, promptToOverwrite bool, clien
 	}
 	defer os.Remove(tmpFileName)
 
-	con.Printf(console.Clearln + "\r") // Clear download message
+	con.Printf(console.Clearln + "\r")
 
 	extensions.InstallFromDir(tmpFileName, promptToOverwrite, con, true)
 

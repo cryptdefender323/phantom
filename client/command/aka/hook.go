@@ -14,8 +14,6 @@ func Cmdhook(args []string) ([]string, error) {
 
 		expandedArgs = append(expandedArgs, aliasArgs.Command)
 		expandedArgs = append(expandedArgs, aliasArgs.DefaultArgs...)
-		// join the user passed args so the shell processes it without flags if
-		// available
 		if len(args[1:]) > 0 {
 			expandedArgs = append(expandedArgs, strings.Join(args[1:], " "))
 		}

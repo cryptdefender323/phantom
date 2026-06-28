@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	infoCmd := &cobra.Command{
 		Use:   consts.InfoStr,
@@ -30,7 +29,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{infoCmd}
 }
 
-// PhantomCommands returns all info commands working on an active target.
 func PhantomCommands(con *console.PhantomClient) []*cobra.Command {
 	pingCmd := &cobra.Command{
 		Use:   consts.PingStr,

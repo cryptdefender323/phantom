@@ -22,7 +22,6 @@ var skStates = [...]string{
 	"TIME_WAIT",
 }
 
-// Socket states
 const (
 	Closed SkState = 0 << iota
 	Listen

@@ -9,7 +9,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util"
 )
 
-// GenerateProfilesNewBeaconFormResult captures the inputs needed to drive the profiles new beacon command.
 type GenerateProfilesNewBeaconFormResult struct {
 	ProfileName string
 	OS          string
@@ -25,7 +24,6 @@ type GenerateProfilesNewBeaconFormResult struct {
 	Jitter      string
 }
 
-// GenerateProfilesNewBeaconForm prompts for profiles new beacon flags and returns the collected values.
 func GenerateProfilesNewBeaconForm() (*GenerateProfilesNewBeaconFormResult, error) {
 	result := &GenerateProfilesNewBeaconFormResult{
 		OS:     "windows",

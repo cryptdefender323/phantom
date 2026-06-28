@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// PingCmd - Send a round trip C2 message to an implant (does not use ICMP).
 func PingCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {

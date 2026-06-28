@@ -3,9 +3,7 @@
 package tunnel_handlers
 
 import (
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"os"
 
@@ -24,9 +22,7 @@ func ShellResizeReqHandler(envelope *phantompb.Envelope, connection *transports.
 	req := &phantompb.ShellResizeReq{}
 	err := proto.Unmarshal(envelope.Data, req)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("[shell] Failed to unmarshal protobuf %s", err)
-		// {{end}}
 	} else if tun := connection.Tunnel(req.TunnelID); tun != nil {
 		rows := req.GetRows()
 		cols := req.GetCols()
@@ -34,9 +30,7 @@ func ShellResizeReqHandler(envelope *phantompb.Envelope, connection *transports.
 			if resizer, ok := tun.Writer.(ptyResizer); ok {
 				err := resizer.Resize(rows, cols)
 				if err != nil {
-					// {{if .Config.Debug}}
 					log.Printf("[shell] Failed to resize PTY: %s", err)
-					// {{end}}
 				}
 			} else if f, ok := tun.Writer.(*os.File); ok {
 				if rows > 0xffff {
@@ -47,9 +41,7 @@ func ShellResizeReqHandler(envelope *phantompb.Envelope, connection *transports.
 				}
 				err := pty.Setsize(f, &pty.Winsize{Rows: uint16(rows), Cols: uint16(cols)})
 				if err != nil {
-					// {{if .Config.Debug}}
 					log.Printf("[shell] Failed to resize PTY: %s", err)
-					// {{end}}
 				}
 			}
 		}

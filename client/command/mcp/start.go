@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// McpStartCmd starts the local MCP server.
 func McpStartCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	rawTransport, _ := cmd.Flags().GetString("transport")
 	transport, err := phantommcp.ParseTransport(rawTransport)

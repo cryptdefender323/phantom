@@ -17,12 +17,9 @@ const (
 )
 
 var (
-	// GithubReleasesURL - Check this Github releases API for updates
 	GithubReleasesURL string
 )
 
-// Release - A single Github release object
-// https://developer.github.com/v3/repos/releases/
 type Release struct {
 	ID          int     `json:"id"`
 	Name        string  `json:"name"`
@@ -38,8 +35,6 @@ type Release struct {
 	Assets      []Asset `json:"assets"`
 }
 
-// Asset - Asset from a release
-// https://developer.github.com/v3/repos/releases/
 type Asset struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
@@ -49,19 +44,14 @@ type Asset struct {
 	BrowserDownloadURL string `json:"browser_download_url"`
 }
 
-// Created - Get the time the release was created
 func (r *Release) Created() (time.Time, error) {
 	return time.Parse(dateLayout, r.CreatedAt)
 }
 
-// Published - Get the time the release was published
 func (r *Release) Published() (time.Time, error) {
 	return time.Parse(dateLayout, r.PublishedAt)
 }
 
-// CheckForUpdates - Checks Github releases for newer versions, if any error
-// occurs we don't really try to recover. If client is nil we just use the Go
-// default client with default settings.
 func CheckForUpdates(client *http.Client, prereleases bool) (*Release, error) {
 	releases, err := fetchReleases(client)
 	if err != nil {
@@ -93,7 +83,6 @@ func CheckForUpdates(client *http.Client, prereleases bool) (*Release, error) {
 	return nil, nil
 }
 
-// LatestRelease - Returns the latest release without comparing to the current version.
 func LatestRelease(client *http.Client, prereleases bool) (*Release, error) {
 	releases, err := fetchReleases(client)
 	if err != nil {

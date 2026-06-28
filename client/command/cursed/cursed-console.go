@@ -1,22 +1,5 @@
 package cursed
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -70,7 +53,7 @@ func selectDebugTarget(targets []overlord.ChromeDebugTarget, con *console.Phanto
 	}
 	table.Flush()
 	options := strings.Split(outputBuf.String(), "\n")
-	options = options[:len(options)-1] // Remove the last empty option
+	options = options[:len(options)-1]
 	selected := ""
 	err := forms.Select("Select a debug target:", options, &selected)
 	if err != nil {
@@ -86,7 +69,7 @@ func selectDebugTarget(targets []overlord.ChromeDebugTarget, con *console.Phanto
 }
 
 var helperHooks = []string{
-	"console.log = (...a) => {return a;}", // console.log
+	"console.log = (...a) => {return a;}",
 }
 
 func startCursedConsole(curse *core.CursedProcess, helpers bool, target *overlord.ChromeDebugTarget, con *console.PhantomClient) {
@@ -94,14 +77,12 @@ func startCursedConsole(curse *core.CursedProcess, helpers bool, target *overlor
 	shell := readline.NewShell()
 	shell.History.AddFromFile("cursed history", tmpFile.Name())
 	shell.Prompt.Primary(func() string { return console.StyleRed.Render("cursed »") + " " })
-	// 	EOFPrompt:         "exit",
 
 	if con.Settings.VimMode {
 		shell.Config.Set("editing-mode", "vi")
 	}
 
 	if helpers {
-		// Execute helper hooks
 		ctx, _, _ := overlord.GetChromeContext(target.WebSocketDebuggerURL, curse)
 		for _, hook := range helperHooks {
 			_, err := overlord.ExecuteJS(ctx, target.WebSocketDebuggerURL, target.ID, hook)

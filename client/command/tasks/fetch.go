@@ -1,22 +1,5 @@
 package tasks
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -45,7 +28,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// TasksFetchCmd - Manage beacon tasks.
 func TasksFetchCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	beacon := con.ActiveTarget.GetBeaconInteractive()
 	if beacon == nil {
@@ -122,7 +104,6 @@ func filterTasksByTaskType(taskType string, tasks []*clientpb.BeaconTask) []*cli
 	return filteredTasks
 }
 
-// PrintTask - Print the details of a beacon task.
 func PrintTask(task *clientpb.BeaconTask, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableWithBordersStyle(con))
@@ -169,15 +150,11 @@ func emojiState(state string) string {
 	}
 }
 
-// Decode and render message specific content.
 func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 	reqEnvelope := &phantompb.Envelope{}
 	proto.Unmarshal(task.Request, reqEnvelope)
 	switch reqEnvelope.Type {
 
-	// ---------------------
-	// Environment commands
-	// ---------------------
 	case phantompb.MsgEnvReq:
 		envInfo := &phantompb.EnvInfo{}
 		err := proto.Unmarshal(task.Response, envInfo)
@@ -217,9 +194,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		environment.PrintUnsetEnvInfo(unsetEnvReq.Name, unsetEnv, con)
 
-	// ---------------------
-	// Call extension commands
-	// ---------------------
 	case phantompb.MsgCallExtensionReq:
 		callExtension := &phantompb.CallExtension{}
 		err := proto.Unmarshal(task.Response, callExtension)
@@ -229,9 +203,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		extensions.PrintExtOutput("", "", nil, callExtension, con)
 
-	// ---------------------
-	// Exec commands
-	// ---------------------
 	case phantompb.MsgInvokeExecuteAssemblyReq:
 		fallthrough
 	case phantompb.MsgInvokeInProcExecuteAssemblyReq:
@@ -260,7 +231,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 
 		exec.HandleExecuteAssemblyResponse(execAssembly, assemblyPath, hostname, assemblyCmd, con)
 
-	// execute-shellcode
 	case phantompb.MsgTaskReq:
 		shellcodeExec := &phantompb.Task{}
 		err := proto.Unmarshal(task.Response, shellcodeExec)
@@ -360,10 +330,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		exec.PrintSSHCmd(sshCommand, con)
 
-	// ---------------------
-	// File system commands
-	// ---------------------
-	// Cat = download
 	case phantompb.MsgCdReq:
 		pwd := &phantompb.Pwd{}
 		err := proto.Unmarshal(task.Response, pwd)
@@ -495,9 +461,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		filesystem.PrintRmMemfile(memfilesRm, con)
 
-	// ---------------------
-	// Network commands
-	// ---------------------
 	case phantompb.MsgIfconfigReq:
 		ifconfig := &phantompb.Ifconfig{}
 		err := proto.Unmarshal(task.Response, ifconfig)
@@ -521,9 +484,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		network.PrintNetstat(netstat, beacon.PID, beacon.ActiveC2, false, con)
 
-	// ---------------------
-	// Privilege commands
-	// ---------------------
 	case phantompb.MsgGetPrivsReq:
 		privs := &phantompb.GetPrivs{}
 		err := proto.Unmarshal(task.Response, privs)
@@ -605,9 +565,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		privilege.PrintRunAs(runAs, runAsReq.ProcessName, runAsReq.Args, beacon.Name, con)
 
-	// ---------------------
-	// Processes commands
-	// ---------------------
 	case phantompb.MsgProcessDumpReq:
 		dump := &phantompb.ProcessDump{}
 		err := proto.Unmarshal(task.Response, dump)
@@ -630,7 +587,7 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 			return
 		}
 
-		f := pflag.NewFlagSet("ps", pflag.ContinueOnError) // Create the flag set.
+		f := pflag.NewFlagSet("ps", pflag.ContinueOnError)
 		f.IntP("pid", "p", -1, "filter based on pid")
 		f.StringP("exe", "e", "", "filter based on executable name")
 		f.StringP("owner", "o", "", "filter based on owner")
@@ -653,9 +610,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		processes.PrintTerminate(terminate, con)
 
-	// ---------------------
-	// Registry commands
-	// ---------------------
 	case phantompb.MsgRegistryCreateKeyReq:
 		createKeyReq := &phantompb.RegistryCreateKeyReq{}
 		err := proto.Unmarshal(task.Request, createKeyReq)
@@ -734,9 +688,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		registry.PrintRegWrite(regWrite, con)
 
-	// ---------------------
-	// Screenshot
-	// ---------------------
 	case phantompb.MsgScreenshotReq:
 		screenshot := &phantompb.Screenshot{}
 		err := proto.Unmarshal(task.Response, screenshot)
@@ -746,9 +697,6 @@ func renderTaskResponse(task *clientpb.BeaconTask, con *console.PhantomClient) {
 		}
 		promptSaveToFile(screenshot.Data, con)
 
-	// ---------------------
-	// Default
-	// ---------------------
 	default:
 		con.PrintErrorf("Cannot render task response for msg type %v\n", reqEnvelope.Type)
 	}

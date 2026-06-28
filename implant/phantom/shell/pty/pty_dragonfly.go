@@ -8,16 +8,14 @@ import (
 	"unsafe"
 )
 
-// same code as pty_darwin.go
 func open() (pty, tty *os.File, err error) {
 	p, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
 	if err != nil {
 		return nil, nil, err
 	}
-	// In case of error after this point, make sure we close the ptmx fd.
 	defer func() {
 		if err != nil {
-			_ = p.Close() // Best effort.
+			_ = p.Close()
 		}
 	}()
 

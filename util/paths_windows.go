@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-// ResolvePath - Resolve a path from an assumed root path, whilst dealing with
-// Windows' stupid file system paths.
 func ResolvePath(in string) string {
 	if strings.Contains(in, ":\\") {
 		parts := strings.Split(in, ":\\")

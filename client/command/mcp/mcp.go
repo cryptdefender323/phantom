@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// McpCmd prints the current MCP server state.
 func McpCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	status := clientmcp.GetStatus()
 	state := "stopped"

@@ -1,29 +1,10 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
-	// {{if .Config.Debug}}
 
 	"log"
 
-	// {{end}}
 	"time"
 
 	rportfwd "github.com/cryptdefender3232/phantom/implant/phantom/rportfwd"
@@ -42,7 +23,6 @@ var (
 	}
 )
 
-// GetRportFwdHandlers - Returns a map of reverse port forwarding handlers
 func GetRportFwdHandlers() map[uint32]TunnelHandler {
 	return genericRportFwdHandlers
 }
@@ -119,9 +99,7 @@ func rportFwdStartListenerHandler(envelope *pb.Envelope, connection *transports.
 	go func() {
 		err := tcpProxy.Run()
 		if err != nil {
-			// {{if .Config.Debug}}
 			log.Printf("Proxy error %s", err)
-			// {{end}}
 		}
 	}()
 	resp.BindAddress = req.BindAddress

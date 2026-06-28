@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// ImportResult captures changes made by RenameImport.
 type ImportResult struct {
 	OldImportPrefix string
 	NewImportPrefix string
@@ -18,7 +17,6 @@ type ImportResult struct {
 	ImportsUpdated  int
 }
 
-// RenameImport rewrites import paths that match oldImportPrefix within the directory tree.
 func RenameImport(dir, oldImportPrefix, newImportPrefix string) (*ImportResult, error) {
 	oldImportPrefix = strings.TrimSpace(oldImportPrefix)
 	newImportPrefix = strings.TrimSpace(newImportPrefix)

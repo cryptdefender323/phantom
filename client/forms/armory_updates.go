@@ -7,18 +7,15 @@ import (
 	"github.com/cryptdefender3232/phantom/client/theme"
 )
 
-// ArmoryUpdateOption represents an update option in the armory update form.
 type ArmoryUpdateOption struct {
 	ID    string
 	Label string
 }
 
-// ArmoryUpdateFormResult captures the selection from the armory update form.
 type ArmoryUpdateFormResult struct {
 	SelectedIDs []string
 }
 
-// ArmoryUpdateForm prompts for armory updates to apply.
 func ArmoryUpdateForm(options []ArmoryUpdateOption) (*ArmoryUpdateFormResult, error) {
 	if len(options) == 0 {
 		return nil, errors.New("armory update options are required")
@@ -40,7 +37,6 @@ func ArmoryUpdateForm(options []ArmoryUpdateOption) (*ArmoryUpdateFormResult, er
 		Title("Select updates to apply").
 		Description("Use space to select and enter to apply.").
 		Options(selectOptions...).
-		// huh.MultiSelect Height includes title/description, so add 2 lines for them.
 		Height(listHeight(len(selectOptions)) + 2).
 		Value(&result.SelectedIDs)
 

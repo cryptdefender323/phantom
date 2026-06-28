@@ -1,22 +1,5 @@
 package creds
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -32,7 +15,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CredsCmd - Manage credentials.
 func CredsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	creds, err := con.Rpc.Creds(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -86,7 +68,6 @@ func printCollection(collection string, creds []*clientpb.Credential, con *conso
 	con.Printf("%s\n", tw.Render())
 }
 
-// CredsHashTypeCompleter completes hash types.
 func CredsHashTypeCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		results := make([]string, 0)
@@ -100,7 +81,6 @@ func CredsHashTypeCompleter(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// CredsHashFileFormatCompleter completes file formats for hash-files.
 func CredsHashFileFormatCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionValuesDescribed(
 		UserColonHashNewlineFormat, "One hash per line.",
@@ -109,7 +89,6 @@ func CredsHashFileFormatCompleter(con *console.PhantomClient) carapace.Action {
 	).Tag("hash file formats")
 }
 
-// CredsCollectionCompleter completes existing creds collection names.
 func CredsCollectionCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		results := make([]string, 0)
@@ -132,7 +111,6 @@ func CredsCollectionCompleter(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// CredsCredentialIDCompleter completes credential IDs.
 func CredsCredentialIDCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		results := make([]string, 0)

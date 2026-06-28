@@ -16,7 +16,6 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// Result captures changes made by RenameModule.
 type Result struct {
 	OldModule      string
 	NewModule      string
@@ -25,7 +24,6 @@ type Result struct {
 	ImportsUpdated int
 }
 
-// RenameModule updates go.mod and rewrites import paths within the module tree.
 func RenameModule(dir, newModule string) (*Result, error) {
 	newModule = strings.TrimSpace(newModule)
 	if newModule == "" {

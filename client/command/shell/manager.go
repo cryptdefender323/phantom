@@ -82,8 +82,6 @@ func (s *managedShell) startReader(remove func()) {
 	}()
 }
 
-// swapWriter is an io.Writer whose underlying destination can be swapped at runtime.
-// This is used so detached shells can keep draining output without clobbering the REPL.
 type swapWriter struct {
 	mu sync.RWMutex
 	w  io.Writer

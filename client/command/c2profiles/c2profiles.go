@@ -1,22 +1,5 @@
 package c2profiles
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -47,7 +30,6 @@ var (
 	ErrNoSelection = errors.New("no selection")
 )
 
-// C2ProfileCmd list available http profiles
 func C2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	profileName, _ := cmd.Flags().GetString("name")
 
@@ -89,7 +71,6 @@ func ImportC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args []s
 
 	overwrite, _ := cmd.Flags().GetBool("overwrite")
 
-	// retrieve and unmarshal profile config
 	jsonFile, err := os.Open(filepath)
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
@@ -170,7 +151,6 @@ func ExportC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args []s
 
 func GenerateC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 
-	// load template to use as starting point
 	template, err := cmd.Flags().GetString("template")
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
@@ -195,7 +175,6 @@ func GenerateC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args [
 		return
 	}
 
-	// read urls files and replace segments
 	filepath, err := cmd.Flags().GetString("file")
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
@@ -220,7 +199,6 @@ func GenerateC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args [
 		return
 	}
 
-	// save or display config
 	importC2Profile, err := cmd.Flags().GetBool("import")
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
@@ -239,7 +217,6 @@ func GenerateC2ProfileCmd(cmd *cobra.Command, con *console.PhantomClient, args [
 	}
 }
 
-// convert protobuf to json
 func C2ConfigToJSON(profileName string, profile *clientpb.HTTPC2Config) (*assets.HTTPC2Config, error) {
 	implantConfig := assets.HTTPC2ImplantConfig{
 		UserAgent:          profile.ImplantConfig.UserAgent,
@@ -322,14 +299,12 @@ func C2ConfigToJSON(profileName string, profile *clientpb.HTTPC2Config) (*assets
 	return &config, nil
 }
 
-// convert json to protobuf
 func C2ConfigToProtobuf(profileName string, config *assets.HTTPC2Config) *clientpb.HTTPC2Config {
 
 	httpC2UrlParameters := []*clientpb.HTTPC2URLParameter{}
 	httpC2Headers := []*clientpb.HTTPC2Header{}
 	pathSegments := []*clientpb.HTTPC2PathSegment{}
 
-	// files
 	for _, file := range config.ImplantConfig.Files {
 		pathSegments = append(pathSegments, &clientpb.HTTPC2PathSegment{
 			IsFile: true,
@@ -381,7 +356,6 @@ func C2ConfigToProtobuf(profileName string, config *assets.HTTPC2Config) *client
 		PathSegments:       pathSegments,
 	}
 
-	// Server Config
 	serverHeaders := []*clientpb.HTTPC2Header{}
 	for _, serverHeader := range config.ServerConfig.Headers {
 		serverHeaders = append(serverHeaders, &clientpb.HTTPC2Header{
@@ -411,7 +385,6 @@ func C2ConfigToProtobuf(profileName string, config *assets.HTTPC2Config) *client
 	}
 }
 
-// PrintImplantBuilds - Print the implant builds on the server
 func PrintC2Profiles(profile *clientpb.HTTPC2Config, con *console.PhantomClient) {
 
 	tw := table.NewWriter()
@@ -421,14 +394,12 @@ func PrintC2Profiles(profile *clientpb.HTTPC2Config, con *console.PhantomClient)
 		"Value",
 	})
 
-	// Profile metadata
 
 	tw.AppendRow(table.Row{
 		"Profile Name",
 		profile.Name,
 	})
 
-	// Server side configuration
 
 	var serverHeaders []string
 	for _, header := range profile.ServerConfig.Headers {
@@ -453,7 +424,6 @@ func PrintC2Profiles(profile *clientpb.HTTPC2Config, con *console.PhantomClient)
 		profile.ServerConfig.RandomVersionHeaders,
 	})
 
-	// Client side configuration
 
 	var clientHeaders []string
 	for _, header := range profile.ImplantConfig.Headers {
@@ -570,7 +540,6 @@ func selectC2Profile(c2profiles []*clientpb.HTTPC2Config) (string, error) {
 }
 
 func updateC2Profile(template *assets.HTTPC2Config, urls []string) (*assets.HTTPC2Config, error) {
-	// update the template with the urls
 
 	var (
 		paths      []string
@@ -610,7 +579,6 @@ func updateC2Profile(template *assets.HTTPC2Config, urls []string) (*assets.HTTP
 	slices.Sort(filenames)
 	filenames = slices.Compact(filenames)
 
-	// 5 is arbitrarily used as a minimum value
 	if len(paths) < 5 {
 		return nil, fmt.Errorf("got %d paths need at least 5", len(paths))
 	}

@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"github.com/cryptdefender3232/phantom/protobuf/clientpb"
@@ -24,7 +7,6 @@ import (
 	"github.com/cryptdefender3232/phantom/server/db/models"
 )
 
-// PhantomExternal - Generates the cryptographic keys for the implant but compiles no code
 func PhantomExternal(name string, config *clientpb.ImplantConfig) (*clientpb.ExternalImplantConfig, error) {
 	config.IncludeMTLS = config.IncludeMTLS || models.IsC2Enabled([]string{"mtls"}, config.C2)
 	config.IncludeWG = config.IncludeWG || models.IsC2Enabled([]string{"wg"}, config.C2)
@@ -33,7 +15,6 @@ func PhantomExternal(name string, config *clientpb.ImplantConfig) (*clientpb.Ext
 	config.IncludeNamePipe = config.IncludeNamePipe || models.IsC2Enabled([]string{"namedpipe"}, config.C2)
 	config.IncludeTCP = config.IncludeTCP || models.IsC2Enabled([]string{"tcppivot"}, config.C2)
 
-	// set file extension for external builds
 	if config.IsSharedLib {
 		switch config.GOOS {
 		case WINDOWS:

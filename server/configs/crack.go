@@ -1,22 +1,5 @@
 package configs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -38,7 +21,6 @@ var (
 	crackConfigLog = log.NamedLogger("config", "crack")
 )
 
-// getCrackConfigPath - File path to config.yaml
 func getCrackConfigPath() string {
 	appDir := assets.GetRootAppDir()
 	confPath := filepath.Join(appDir, "configs", crackConfigFileName)
@@ -121,7 +103,6 @@ func crackConfigToYAML(config *clientpb.CrackConfig) ([]byte, error) {
 	return yaml.Marshal(raw)
 }
 
-// Save - Save config file to disk
 func SaveCrackConfig(config *clientpb.CrackConfig) error {
 	configPath := getCrackConfigPath()
 	configDir := filepath.Dir(configPath)
@@ -144,14 +125,13 @@ func SaveCrackConfig(config *clientpb.CrackConfig) error {
 	return nil
 }
 
-// LoadCrackConfig - Get config value
 func LoadCrackConfig() (*clientpb.CrackConfig, error) {
 	configPath := getCrackConfigPath()
 	legacyPath := getCrackLegacyConfigPath()
-	const defaultMaxFileSize = 10 * 1024 * 1024 * 1024 // 10GB  - max size of any one file
-	const defaultMaxDiskUsage = 5 * defaultMaxFileSize // 50GB  - total disk usage for all files
-	const maxChunkSize = 1024 * 1024 * 1024            // 1GB   - max size of any one chunk
-	const defaultChunkSize = 1024 * 1024 * 64          // 64MB - default size of chunk
+	const defaultMaxFileSize = 10 * 1024 * 1024 * 1024
+	const defaultMaxDiskUsage = 5 * defaultMaxFileSize
+	const maxChunkSize = 1024 * 1024 * 1024
+	const defaultChunkSize = 1024 * 1024 * 64
 	config := &clientpb.CrackConfig{
 		AutoFire:     true,
 		MaxFileSize:  defaultMaxFileSize,
@@ -212,7 +192,7 @@ func LoadCrackConfig() (*clientpb.CrackConfig, error) {
 		crackConfigLog.Warnf("Max disk usage is smaller than max file size, setting to %d", config.MaxFileSize)
 		config.MaxDiskUsage = config.MaxFileSize
 	}
-	err := SaveCrackConfig(config) // This updates the config with any missing fields
+	err := SaveCrackConfig(config)
 	if err != nil {
 		crackConfigLog.Errorf("Failed to save default config %s", err)
 		return config, err

@@ -11,7 +11,6 @@ import (
 	consts "github.com/cryptdefender3232/phantom/client/constants"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	envCmd := &cobra.Command{
 		Use:   consts.EnvStr,

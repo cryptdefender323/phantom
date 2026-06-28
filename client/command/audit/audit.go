@@ -11,7 +11,6 @@ import (
 	"golang.org/x/net/context"
 )
 
-// AuditLogsCmd - Display audit log entries
 func AuditLogsCmd(cmd *cobra.Command, con *console.PhantomClient) {
 	operatorFilter, _ := cmd.Flags().GetString("operator")
 	actionFilter, _ := cmd.Flags().GetString("action")

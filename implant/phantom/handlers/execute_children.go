@@ -7,9 +7,7 @@ import (
 	"sync"
 	"time"
 
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
@@ -46,7 +44,6 @@ func trimTrackedExecuteChildrenLocked() {
 		return
 	}
 
-	// Prefer trimming completed entries first, oldest exit time first.
 	exited := make([]*executeChildEntry, 0, len(trackedExecuteChildren))
 	for _, entry := range trackedExecuteChildren {
 		if entry.Exited {
@@ -189,9 +186,7 @@ func executeChildrenHandler(data []byte, resp RPCResponse) {
 	req := &phantompb.ExecuteChildrenReq{}
 	err := proto.Unmarshal(data, req)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("error decoding message: %v", err)
-		// {{end}}
 		return
 	}
 

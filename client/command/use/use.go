@@ -1,22 +1,5 @@
 package use
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -110,7 +93,6 @@ func filterCompletionValues(values []string, prefix string) []string {
 	return filtered
 }
 
-// UseCmd - Change the active session
 func UseCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var session *clientpb.Session
 	var beacon *clientpb.Beacon
@@ -121,7 +103,6 @@ func UseCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 		idArg = args[0]
 	}
 
-	// idArg := ctx.Args.String("id")
 	if idArg != "" {
 		session, beacon, err = SessionOrBeaconByID(idArg, con)
 	} else {
@@ -140,7 +121,6 @@ func UseCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// SessionOrBeaconByID - Select a session or beacon by ID
 func SessionOrBeaconByID(id string, con *console.PhantomClient) (*clientpb.Session, *clientpb.Beacon, error) {
 	sessions, err := con.Rpc.GetSessions(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -164,9 +144,7 @@ func SessionOrBeaconByID(id string, con *console.PhantomClient) (*clientpb.Sessi
 	return nil, nil, fmt.Errorf("no session or beacon found with ID %s", id)
 }
 
-// SelectSessionOrBeacon - Select a session or beacon
 func SelectSessionOrBeacon(con *console.PhantomClient) (*clientpb.Session, *clientpb.Beacon, error) {
-	// Get and sort sessions
 	sessions, err := con.Rpc.GetSessions(context.Background(), &commonpb.Empty{})
 	if err != nil {
 		return nil, nil, err
@@ -181,7 +159,6 @@ func SelectSessionOrBeacon(con *console.PhantomClient) (*clientpb.Session, *clie
 	}
 	sort.Strings(sessionKeys)
 
-	// Get and sort beacons
 	beacons, err := con.Rpc.GetBeacons(context.Background(), &commonpb.Empty{})
 	if err != nil {
 		return nil, nil, err
@@ -200,7 +177,6 @@ func SelectSessionOrBeacon(con *console.PhantomClient) (*clientpb.Session, *clie
 		return nil, nil, fmt.Errorf("no sessions or beacons 🙁")
 	}
 
-	// Render selection table
 	outputBuf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(outputBuf, 0, 2, 2, ' ', 0)
 
@@ -231,7 +207,7 @@ func SelectSessionOrBeacon(con *console.PhantomClient) (*clientpb.Session, *clie
 	table.Flush()
 
 	options := strings.Split(outputBuf.String(), "\n")
-	options = options[:len(options)-1] // Remove the last empty option
+	options = options[:len(options)-1]
 	selected := ""
 	_ = forms.Select("Select a session or beacon:", options, &selected)
 	if selected == "" {
@@ -248,7 +224,6 @@ func SelectSessionOrBeacon(con *console.PhantomClient) (*clientpb.Session, *clie
 	return nil, nil, nil
 }
 
-// BeaconAndSessionIDCompleter - BeaconAndSessionIDCompleter for beacon / session ids
 func BeaconAndSessionIDCompleter(con *console.PhantomClient) carapace.Action {
 	comps := func(ctx carapace.Context) carapace.Action {
 		var action carapace.Action
@@ -262,7 +237,6 @@ func BeaconAndSessionIDCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(comps)
 }
 
-// SessionIDCompleter completes session IDs
 func SessionIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		results := make([]string, 0)

@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"net/url"
@@ -34,28 +17,22 @@ var (
 	modelLog = log.NamedLogger("models", "implant")
 )
 
-// ImplantBuild - Represents an implant
 type ImplantBuild struct {
 	ID        uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt time.Time `gorm:"->;<-:create;"`
 
 	Name string `gorm:"unique;"`
 
-	// Checksums stores of the implant binary
 	MD5    string
 	SHA1   string
 	SHA256 string
 
-	// Burned indicates whether the implant
-	// has been seen on threat intel platforms
 	Burned bool
 
-	// Resource ID referencing build
 	ImplantID uint64
 
 	ImplantConfigID uuid.UUID
 
-	// ECC
 	PeerPublicKey           string
 	PeerPublicKeyDigest     string
 	PeerPrivateKey          string
@@ -63,19 +40,16 @@ type ImplantBuild struct {
 	AgeServerPublicKey      string
 	MinisignServerPublicKey string
 
-	// MTLS
 	MtlsCACert string
 	MtlsCert   string
 	MtlsKey    string
 
-	// WireGuard
 	WGImplantPrivKey string
 	WGServerPubKey   string
 
 	Stage bool
 }
 
-// BeforeCreate - GORM hook
 func (ib *ImplantBuild) BeforeCreate(tx *gorm.DB) (err error) {
 	ib.ID, err = uuid.NewV4()
 	if err != nil {
@@ -85,7 +59,6 @@ func (ib *ImplantBuild) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// Convert ImplantBuild To Protobuf
 func (ib *ImplantBuild) ToProtobuf() *clientpb.ImplantBuild {
 	build := clientpb.ImplantBuild{
 		ID:                      ib.ID.String(),
@@ -141,7 +114,6 @@ func ImplantBuildFromProtobuf(ib *clientpb.ImplantBuild) *ImplantBuild {
 	return &build
 }
 
-// ImplantConfig - An implant build configuration
 type ImplantConfig struct {
 	ID               uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	ImplantProfileID *uuid.UUID
@@ -149,7 +121,6 @@ type ImplantConfig struct {
 	ImplantBuilds []ImplantBuild
 	CreatedAt     time.Time `gorm:"->;<-:create;"`
 
-	// Go
 	GOOS   string
 	GOARCH string
 
@@ -168,11 +139,9 @@ type ImplantConfig struct {
 	MaxConnectionErrors uint32
 	ConnectionStrategy  string
 	SGNEnabled          bool
-	// ShellcodeEncoder - client-side post-processing applied to shellcode output
 	ShellcodeEncoder int32
 	Exports          string
 
-	// WireGuard
 	WGPeerTunIP       string
 	WGKeyExchangePort uint32
 	WGTcpCommsPort    uint32
@@ -188,7 +157,6 @@ type ImplantConfig struct {
 	IncludeNamePipe bool
 	IncludeTCP      bool
 
-	// Limits
 	LimitDomainJoined bool
 	LimitHostname     string
 	LimitUsername     string
@@ -196,16 +164,13 @@ type ImplantConfig struct {
 	LimitFileExists   string
 	LimitLocale       string
 
-	// Output Format
 	Format clientpb.OutputFormat
 
-	// For 	IsSharedLib bool
 	IsSharedLib bool
 	IsService   bool
 	IsShellcode bool
 
 	RunAtLoad bool
-	// Shellcode options (Windows: Donut; macOS/Linux: Compress only)
 	DonutEntropy  uint32
 	DonutCompress uint32
 	DonutExitOpt  uint32
@@ -222,7 +187,6 @@ type ImplantConfig struct {
 	Extension              string
 }
 
-// BeforeCreate - GORM hook
 func (ic *ImplantConfig) BeforeCreate(tx *gorm.DB) (err error) {
 	ic.ID, err = uuid.NewV4()
 	if err != nil {
@@ -232,7 +196,6 @@ func (ic *ImplantConfig) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ToProtobuf - Convert ImplantProfile to protobuf equiv
 func (ip *ImplantProfile) ToProtobuf() *clientpb.ImplantProfile {
 	profile := &clientpb.ImplantProfile{
 		ID:     ip.ID.String(),
@@ -243,7 +206,6 @@ func (ip *ImplantProfile) ToProtobuf() *clientpb.ImplantProfile {
 	return profile
 }
 
-// ToProtobuf - Convert ImplantConfig to protobuf equiv
 func (ic *ImplantConfig) ToProtobuf() *clientpb.ImplantConfig {
 	implantBuilds := []*clientpb.ImplantBuild{}
 	for _, implantBuild := range ic.ImplantBuilds {
@@ -316,19 +278,16 @@ func (ic *ImplantConfig) ToProtobuf() *clientpb.ImplantConfig {
 		config.ImplantProfileID = ic.ImplantProfileID.String()
 	}
 
-	// Copy Canary Domains
 	config.CanaryDomains = []string{}
 	for _, canaryDomain := range ic.CanaryDomains {
 		config.CanaryDomains = append(config.CanaryDomains, canaryDomain.Domain)
 	}
 
-	// Copy Assets
 	config.Assets = []*commonpb.File{}
 	for _, asset := range ic.Assets {
 		config.Assets = append(config.Assets, asset.ToProtobuf())
 	}
 
-	// Copy C2
 	config.C2 = []*clientpb.ImplantC2{}
 	for _, c2 := range ic.C2 {
 		config.C2 = append(config.C2, c2.ToProtobuf())
@@ -336,7 +295,6 @@ func (ic *ImplantConfig) ToProtobuf() *clientpb.ImplantConfig {
 	return config
 }
 
-// CanaryDomainsList - Get string slice of canary domains
 func (ic *ImplantConfig) CanaryDomainsList() []string {
 	domains := []string{}
 	for _, canaryDomain := range ic.CanaryDomains {
@@ -345,7 +303,6 @@ func (ic *ImplantConfig) CanaryDomainsList() []string {
 	return domains
 }
 
-// CanaryDomain - Canary domain, belongs to ImplantConfig
 type CanaryDomain struct {
 	ID              uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	ImplantConfigID uuid.UUID
@@ -354,7 +311,6 @@ type CanaryDomain struct {
 	Domain string
 }
 
-// BeforeCreate - GORM hook
 func (c *CanaryDomain) BeforeCreate(tx *gorm.DB) (err error) {
 	c.ID, err = uuid.NewV4()
 	if err != nil {
@@ -364,9 +320,7 @@ func (c *CanaryDomain) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ImplantC2 - C2 struct
 type ImplantC2 struct {
-	// gorm.Model
 
 	ID              uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	ImplantConfigID uuid.UUID
@@ -377,7 +331,6 @@ type ImplantC2 struct {
 	Options  string
 }
 
-// BeforeCreate - GORM hook
 func (c2 *ImplantC2) BeforeCreate(tx *gorm.DB) (err error) {
 	if c2.ID == uuid.Nil {
 		c2.ID, err = uuid.NewV4()
@@ -389,7 +342,6 @@ func (c2 *ImplantC2) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ToProtobuf - Convert to protobuf version
 func (c2 *ImplantC2) ToProtobuf() *clientpb.ImplantC2 {
 	return &clientpb.ImplantC2{
 		ID:       c2.ID.String(),
@@ -403,9 +355,7 @@ func (c2 *ImplantC2) String() string {
 	return c2.URL
 }
 
-// ImplantProfile - An implant build configuration
 type ImplantProfile struct {
-	// gorm.Model
 
 	ID        uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt time.Time `gorm:"->;<-:create;"`
@@ -414,7 +364,6 @@ type ImplantProfile struct {
 	ImplantConfig *ImplantConfig
 }
 
-// BeforeCreate - GORM hook
 func (ip *ImplantProfile) BeforeCreate(tx *gorm.DB) (err error) {
 	ip.ID, err = uuid.NewV4()
 	if err != nil {
@@ -424,8 +373,6 @@ func (ip *ImplantProfile) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// EncoderAsset - Tracks which assets were embedded into the implant
-// but we currently don't keep a copy of the actual data
 type EncoderAsset struct {
 	ID              uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	ImplantConfigID uuid.UUID
@@ -439,7 +386,6 @@ func (t *EncoderAsset) ToProtobuf() *commonpb.File {
 
 const defaultTemplateName = "phantom"
 
-// ImplantProfileFromProtobuf - Create a native profile struct from Protobuf
 func ImplantProfileFromProtobuf(pbProfile *clientpb.ImplantProfile) *ImplantProfile {
 	cfg := ImplantProfile{}
 	id, _ := uuid.FromString(pbProfile.ID)
@@ -451,7 +397,6 @@ func ImplantProfileFromProtobuf(pbProfile *clientpb.ImplantProfile) *ImplantProf
 	return &cfg
 }
 
-// ImplantConfigFromProtobuf - Create a native config struct from Protobuf
 func ImplantConfigFromProtobuf(pbConfig *clientpb.ImplantConfig) *ImplantConfig {
 	implantBuilds := []ImplantBuild{}
 	for _, implantBuild := range pbConfig.ImplantBuilds {

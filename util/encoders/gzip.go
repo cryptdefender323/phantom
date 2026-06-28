@@ -1,22 +1,5 @@
 package encoders
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -26,10 +9,9 @@ import (
 	"sync"
 )
 
-// Gzip - Gzip compression encoder
 type Gzip struct{}
 
-const DefaultMaxGzipDecodeLen = 2 * 1024 * 1024 * 1024 // 2GB
+const DefaultMaxGzipDecodeLen = 2 * 1024 * 1024 * 1024
 
 var gzipWriterPools = &sync.Pool{}
 
@@ -42,7 +24,6 @@ func init() {
 	}
 }
 
-// GzipBuf - Gzip a buffer
 func GzipBuf(data []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	gzipWriter := gzipWriterPools.Get().(*gzip.Writer)
@@ -53,7 +34,6 @@ func GzipBuf(data []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// GzipBufBestCompression - Gzip a buffer using the best compression setting
 func GzipBufBestCompression(data []byte) []byte {
 	gzipWriter, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed)
 	var buf bytes.Buffer
@@ -63,7 +43,6 @@ func GzipBufBestCompression(data []byte) []byte {
 	return buf.Bytes()
 }
 
-// GunzipBuf - Gunzip a buffer
 func GunzipBuf(data []byte) []byte {
 	zip, _ := gzip.NewReader(bytes.NewBuffer(data))
 	var buf bytes.Buffer
@@ -71,7 +50,6 @@ func GunzipBuf(data []byte) []byte {
 	return buf.Bytes()
 }
 
-// Encode - Compress data with gzip
 func (g Gzip) Encode(data []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	gzipWriter := gzipWriterPools.Get().(*gzip.Writer)
@@ -82,12 +60,10 @@ func (g Gzip) Encode(data []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// Decode - Uncompressed data with gzip
 func (g Gzip) Decode(data []byte) ([]byte, error) {
 	return g.DecodeWithMaxLen(data, DefaultMaxGzipDecodeLen)
 }
 
-// DecodeWithMaxLen - Uncompress data with gzip while enforcing a max output size.
 func (g Gzip) DecodeWithMaxLen(data []byte, maxLen int64) ([]byte, error) {
 	if maxLen < 0 {
 		return nil, fmt.Errorf("invalid max decode length: %d", maxLen)

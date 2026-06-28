@@ -7,23 +7,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util"
 )
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 const (
 	sample1 = `{
@@ -138,7 +121,7 @@ func TestParseExtensionManifest(t *testing.T) {
 	if extManifest.RepoURL != "https://example.com/" {
 		t.Errorf("Expected repo URL 'https://example.com/', got '%s'", extManifest.RepoURL)
 	}
-	for _, extCmd := range extManifest.ExtCommand { //should only be a single manfiest here, so should pass
+	for _, extCmd := range extManifest.ExtCommand {
 		if extCmd.CommandName != "test1" {
 			t.Errorf("Expected extension command name 'test1', got '%s'", extCmd.CommandName)
 		}
@@ -159,7 +142,7 @@ func TestParseExtensionManifest(t *testing.T) {
 		}
 	}
 
-	mextManifest2, err := ParseExtensionManifest([]byte(sample2)) //checking old manifests work good too
+	mextManifest2, err := ParseExtensionManifest([]byte(sample2))
 	if err != nil {
 		t.Fatalf("Error parsing extension manifest (2): %s", err)
 	}
@@ -212,13 +195,12 @@ func TestParseMultipleCmdManifest(t *testing.T) {
 	if mextManifest.ExtCommand[1].Entrypoint != "Test2" {
 		t.Errorf("expected entrypoint Test2, got %s", mextManifest.ExtCommand[1].Entrypoint)
 	}
-	if mextManifest.ExtCommand[0].Files[0].Path != expectedPath { // path normalization is platform-specific
+	if mextManifest.ExtCommand[0].Files[0].Path != expectedPath {
 		t.Errorf("expected path %s, got %s", expectedPath, mextManifest.ExtCommand[0].Files[0].Path)
 	}
-	if mextManifest.ExtCommand[1].Files[0].Path != expectedPath { // path normalization is platform-specific
+	if mextManifest.ExtCommand[1].Files[0].Path != expectedPath {
 		t.Errorf("expected path %s, got %s", expectedPath, mextManifest.ExtCommand[1].Files[0].Path)
 	}
-	//maybe some more? args?
 }
 
 func TestParseExtensionManifestErrors(t *testing.T) {

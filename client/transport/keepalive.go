@@ -11,8 +11,6 @@ var (
 	kaParams *keepalive.ClientParameters
 )
 
-// SetKeepaliveParams configures gRPC keepalive pings for future MTLSConnect dials.
-// Behavior is unchanged unless this is called.
 func SetKeepaliveParams(p keepalive.ClientParameters) {
 	kaMu.Lock()
 	kaParams = &p

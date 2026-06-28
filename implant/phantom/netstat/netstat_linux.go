@@ -1,31 +1,5 @@
 package netstat
 
-/*
- Package netstat provides primitives for getting socket information on a
- Linux based operating system.
-
- MIT License
-
- Copyright (c) 2018 Cihangir Akturk
-
- Permission is hereby granted, free of charge, to any person obtaining a copy
- of this software and associated documentation files (the "Software"), to deal
- in the Software without restriction, including without limitation the rights
- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- copies of the Software, and to permit persons to whom the Software is
- furnished to do so, subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE.
-*/
 
 import (
 	"bufio"
@@ -51,7 +25,6 @@ const (
 	ipv6StrLen = 32
 )
 
-// Socket states
 const (
 	Established SkState = 0x01
 	SynSent             = 0x02
@@ -74,14 +47,13 @@ var skStates = [...]string{
 	"FIN_WAIT1",
 	"FIN_WAIT2",
 	"TIME_WAIT",
-	"", // CLOSE
+	"",
 	"CLOSE_WAIT",
 	"LAST_ACK",
 	"LISTEN",
 	"CLOSING",
 }
 
-// Errors returned by gonetstat
 var (
 	ErrNotEnoughFields = errors.New("gonetstat: not enough fields in the line")
 )
@@ -142,13 +114,11 @@ func parseSocktab(r io.Reader, accept AcceptFn) ([]SockTabEntry, error) {
 	br := bufio.NewScanner(r)
 	tab := make([]SockTabEntry, 0, 4)
 
-	// Discard title
 	br.Scan()
 
 	for br.Scan() {
 		var e SockTabEntry
 		line := br.Text()
-		// Skip comments
 		if i := strings.Index(line, "#"); i >= 0 {
 			line = line[:i]
 		}
@@ -209,7 +179,6 @@ func getProcName(s []byte) string {
 }
 
 func (p *procFd) iterFdDir() {
-	// link name is of the form socket:[5860846]
 	fddir := path.Join(p.base, "/fd")
 	fi, err := os.ReadDir(fddir)
 	if err != nil {
@@ -270,7 +239,6 @@ func extractProcInfo(sktab []SockTabEntry) {
 	}
 }
 
-// doNetstat - collect information about network port status
 func doNetstat(path string, fn AcceptFn) ([]SockTabEntry, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -285,26 +253,18 @@ func doNetstat(path string, fn AcceptFn) ([]SockTabEntry, error) {
 	return tabs, nil
 }
 
-// TCPSocks returns a slice of active TCP sockets containing only those
-// elements that satisfy the accept function
 func osTCPSocks(accept AcceptFn) ([]SockTabEntry, error) {
 	return doNetstat(pathTCPTab, accept)
 }
 
-// TCP6Socks returns a slice of active TCP IPv4 sockets containing only those
-// elements that satisfy the accept function
 func osTCP6Socks(accept AcceptFn) ([]SockTabEntry, error) {
 	return doNetstat(pathTCP6Tab, accept)
 }
 
-// UDPSocks returns a slice of active UDP sockets containing only those
-// elements that satisfy the accept function
 func osUDPSocks(accept AcceptFn) ([]SockTabEntry, error) {
 	return doNetstat(pathUDPTab, accept)
 }
 
-// UDP6Socks returns a slice of active UDP IPv6 sockets containing only those
-// elements that satisfy the accept function
 func osUDP6Socks(accept AcceptFn) ([]SockTabEntry, error) {
 	return doNetstat(pathUDP6Tab, accept)
 }

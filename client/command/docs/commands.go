@@ -7,12 +7,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands returns the docs command.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{newDocsCommand(consts.PhantomCoreHelpGroup, con)}
 }
 
-// ServerCommands returns the docs command for the top-level client REPL.
 func ServerCommands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{newDocsCommand(consts.GenericHelpGroup, con)}
 }

@@ -1,22 +1,5 @@
 package cryptography
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -116,7 +99,7 @@ func TestAgeKeyEx(t *testing.T) {
 	decrypted, err := AgeKeyExFromImplant(
 		serverAgeKeyPair.Private,
 		implantPeerAgeKeyPair.Private,
-		ciphertext[32:], // Remove prepended public key hash
+		ciphertext[32:],
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +117,6 @@ func TestAgeKeyExTamper(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Tamper with the ciphertext
 	ciphertext := allCiphertext[32:]
 	ciphertext[insecureRand.Intn(len(ciphertext))] ^= 0xFF
 	_, err = AgeKeyExFromImplant(
@@ -146,7 +128,6 @@ func TestAgeKeyExTamper(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Leave an invalid header with valid ciphertext
 	_, err = AgeKeyExFromImplant(
 		serverAgeKeyPair.Private,
 		implantPeerAgeKeyPair.Private,
@@ -184,7 +165,6 @@ func TestAgeKeyExReplay(t *testing.T) {
 	}
 }
 
-// TestEncryptDecrypt - Test AEAD functions
 func TestEncryptDecrypt(t *testing.T) {
 	key := RandomSymmetricKey()
 	cipher1, err := Encrypt(key, sample1)
@@ -213,7 +193,6 @@ func TestEncryptDecrypt(t *testing.T) {
 	}
 }
 
-// TestTamperData - Detect tampered ciphertext
 func TestTamperData(t *testing.T) {
 	key := RandomSymmetricKey()
 	cipher1, err := Encrypt(key, sample1)
@@ -230,7 +209,6 @@ func TestTamperData(t *testing.T) {
 	}
 }
 
-// TestWrongKey - Attempt to decrypt with wrong key
 func TestWrongKey(t *testing.T) {
 	key := RandomSymmetricKey()
 	cipher1, err := Encrypt(key, sample1)
@@ -244,7 +222,6 @@ func TestWrongKey(t *testing.T) {
 	}
 }
 
-// TestCipherContext - Test CipherContext
 func TestCipherContext(t *testing.T) {
 	testKey := RandomSymmetricKey()
 	cipherCtx1 := &CipherContext{
@@ -281,7 +258,6 @@ func TestCipherContext(t *testing.T) {
 	}
 }
 
-// TestEncryptDecrypt - Test AEAD functions
 func TestImplantEncryptDecrypt(t *testing.T) {
 	key := RandomSymmetricKey()
 	cipher1, err := Encrypt(key, sample1)

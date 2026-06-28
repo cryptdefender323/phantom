@@ -9,20 +9,18 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 )
 
-// A PsTree is a tree of *commonpb.Process
 type PsTree struct {
-	printableTree treeprint.Tree // only used for rendering
+	printableTree treeprint.Tree
 	implantPID    int32
-	procTree      *node // used to hold the tree structure
+	procTree      *node
 }
 
 type node struct {
-	Value    *commonpb.Process // The process information
-	Children map[int32]*node   // The children of this node
-	Parent   *node             // The parent of this node
+	Value    *commonpb.Process
+	Children map[int32]*node
+	Parent   *node
 }
 
-// NewPsTree creates a new PsTree
 func NewPsTree(pid int32) *PsTree {
 	return &PsTree{
 		printableTree: treeprint.New(),
@@ -50,16 +48,12 @@ func (n *node) insert(proc *commonpb.Process) {
 }
 
 func (n *node) findParent(proc *commonpb.Process) *node {
-	// Empty node
 	if n.Value == nil {
 		return nil
 	}
-	// Skip self when called from reorder
-	// otherwise things might explode, see #1340
 	if n.Value.Pid == proc.Pid {
 		return nil
 	}
-	// Found parent
 	if n.Value.Pid == proc.Ppid {
 		return n
 	}
@@ -74,29 +68,23 @@ func (n *node) findParent(proc *commonpb.Process) *node {
 func reorder(root *node) {
 	toDelete := make([]int32, 0)
 	for pid, child := range root.Children {
-		// skip root node
 		if child.Value.Pid == -1 {
 			continue
 		}
-		// Skip edge case of [System Process] on Windows
 		if child.Value.Ppid == pid {
 			continue
 		}
-		// only focus on children without parent
 		if child.Parent.Value.Pid == -1 {
 			if parent := root.findParent(child.Value); parent != nil {
 				child.Parent = parent
 				if parent.Children == nil {
 					parent.Children = make(map[int32]*node)
 				}
-				// copy to new parent
 				parent.Children[pid] = child
-				// mark for deletion
 				toDelete = append(toDelete, pid)
 			}
 		}
 	}
-	// delete children that were moved
 	for _, pid := range toDelete {
 		delete(root.Children, pid)
 	}

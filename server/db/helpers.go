@@ -1,27 +1,5 @@
 package db
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	----------------------------------------------------------------------
-
-    IMPORTANT: These should be read-only functions and cannot rely on any
-               packages outside of /server/db/models
-
-*/
 
 import (
 	"crypto/sha256"
@@ -42,11 +20,9 @@ import (
 )
 
 var (
-	// ErrRecordNotFound - Record not found error
 	ErrRecordNotFound = gorm.ErrRecordNotFound
 )
 
-// ImplantConfigByID - Fetch implant config by id
 func ImplantConfigByID(id string) (*clientpb.ImplantConfig, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -65,7 +41,6 @@ func ImplantConfigByID(id string) (*clientpb.ImplantConfig, error) {
 	return config.ToProtobuf(), err
 }
 
-// ImplantConfigWithC2sByID - Fetch implant build by name
 func ImplantConfigWithC2sByID(id string) (*clientpb.ImplantConfig, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -93,7 +68,6 @@ func ImplantConfigWithC2sByID(id string) (*clientpb.ImplantConfig, error) {
 	return config.ToProtobuf(), err
 }
 
-// ImplantBuildByPublicKeyDigest - Fetch implant build by it's ecc public key
 func ImplantBuildByPublicKeyDigest(publicKeyDigest [32]byte) (*clientpb.ImplantBuild, error) {
 	build := models.ImplantBuild{}
 	err := Session().Where(&models.ImplantBuild{
@@ -105,7 +79,6 @@ func ImplantBuildByPublicKeyDigest(publicKeyDigest [32]byte) (*clientpb.ImplantB
 	return build.ToProtobuf(), err
 }
 
-// ImplantBuilds - Return all implant builds
 func ImplantBuilds() (*clientpb.ImplantBuilds, error) {
 	builds := []*models.ImplantBuild{}
 	err := Session().Where(&models.ImplantBuild{}).Find(&builds).Error
@@ -136,7 +109,6 @@ func ImplantBuilds() (*clientpb.ImplantBuilds, error) {
 	return pbBuilds, err
 }
 
-// SaveImplantBuild
 func SaveImplantBuild(ib *clientpb.ImplantBuild) (*clientpb.ImplantBuild, error) {
 	dbSession := Session()
 	var implantBuild *models.ImplantBuild
@@ -161,7 +133,6 @@ func SaveImplantBuild(ib *clientpb.ImplantBuild) (*clientpb.ImplantBuild, error)
 	return implantBuild.ToProtobuf(), nil
 }
 
-// SaveImplantConfig
 func SaveImplantConfig(ic *clientpb.ImplantConfig) (*clientpb.ImplantConfig, error) {
 	dbSession := Session()
 	var implantConfig *models.ImplantConfig
@@ -185,7 +156,6 @@ func SaveImplantConfig(ic *clientpb.ImplantConfig) (*clientpb.ImplantConfig, err
 	return implantConfig.ToProtobuf(), nil
 }
 
-// ImplantBuildByName - Fetch implant build by name
 func ImplantBuildByName(name string) (*clientpb.ImplantBuild, error) {
 	if len(name) < 1 {
 		return nil, ErrRecordNotFound
@@ -200,7 +170,6 @@ func ImplantBuildByName(name string) (*clientpb.ImplantBuild, error) {
 	return build.ToProtobuf(), err
 }
 
-// ImplantBuildByResourceID - Fetch implant build from resource ID
 func ImplantBuildByResourceID(resourceID uint64) (*clientpb.ImplantBuild, error) {
 	build := models.ImplantBuild{}
 	err := Session().Where(&models.ImplantBuild{
@@ -212,7 +181,6 @@ func ImplantBuildByResourceID(resourceID uint64) (*clientpb.ImplantBuild, error)
 	return build.ToProtobuf(), nil
 }
 
-// ImplantBuildByID - Fetch implant build from ID
 func ImplantBuildByID(id string) (*clientpb.ImplantBuild, error) {
 	build := models.ImplantBuild{}
 	uuid, _ := uuid.FromString(id)
@@ -225,7 +193,6 @@ func ImplantBuildByID(id string) (*clientpb.ImplantBuild, error) {
 	return build.ToProtobuf(), nil
 }
 
-// ImplantProfiles - Fetch a map of name<->profiles current in the database
 func ImplantProfiles() ([]*clientpb.ImplantProfile, error) {
 	profiles := []*models.ImplantProfile{}
 	err := Session().Where(&models.ImplantProfile{}).Preload("ImplantConfig").Find(&profiles).Error
@@ -244,7 +211,6 @@ func ImplantProfiles() ([]*clientpb.ImplantProfile, error) {
 	return pbProfiles, nil
 }
 
-// ImplantProfileByName - Fetch implant build by name
 func ImplantProfileByName(name string) (*clientpb.ImplantProfile, error) {
 	if len(name) < 1 {
 		return nil, ErrRecordNotFound
@@ -274,7 +240,6 @@ func ImplantProfileByName(name string) (*clientpb.ImplantProfile, error) {
 	return pbProfile, err
 }
 
-// load c2 for a given implant config
 func loadC2s(config *clientpb.ImplantConfig) error {
 	id, _ := uuid.FromString(config.ID)
 	c2s := []models.ImplantC2{}
@@ -320,7 +285,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load implant configuration
 	c2ImplantConfig := models.HttpC2ImplantConfig{}
 	err = Session().Where(&models.HttpC2ImplantConfig{
 		HttpC2ConfigID: c2Config.ID,
@@ -329,7 +293,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load url parameters
 	c2UrlParameters := []models.HttpC2URLParameter{}
 	err = Session().Where(&models.HttpC2URLParameter{
 		HttpC2ImplantConfigID: c2ImplantConfig.ID,
@@ -338,7 +301,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load headers
 	c2ImplantHeaders := []models.HttpC2Header{}
 	err = Session().Where(&models.HttpC2Header{
 		HttpC2ImplantConfigID: &c2ImplantConfig.ID,
@@ -347,7 +309,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load path segments
 	c2PathSegments := []models.HttpC2PathSegment{}
 	err = Session().Where(&models.HttpC2PathSegment{
 		HttpC2ImplantConfigID: c2ImplantConfig.ID,
@@ -359,7 +320,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 	c2ImplantConfig.Headers = c2ImplantHeaders
 	c2ImplantConfig.PathSegments = c2PathSegments
 
-	// load server configuration
 	c2ServerConfig := models.HttpC2ServerConfig{}
 	err = Session().Where(&models.HttpC2ServerConfig{
 		HttpC2ConfigID: c2Config.ID,
@@ -368,7 +328,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load headers
 	c2ServerHeaders := []models.HttpC2Header{}
 	err = Session().Where(&models.HttpC2Header{
 		HttpC2ServerConfigID: &c2ServerConfig.ID,
@@ -377,7 +336,6 @@ func LoadHTTPC2ConfigByName(name string) (*clientpb.HTTPC2Config, error) {
 		return nil, err
 	}
 
-	// load cookies
 	c2ServerCookies := []models.HttpC2Cookie{}
 	err = Session().Where(&models.HttpC2Cookie{
 		HttpC2ServerConfigID: c2ServerConfig.ID,
@@ -556,7 +514,6 @@ func UpdateHTTPC2Listener(listenerConf *clientpb.ListenerJob) error {
 	return nil
 }
 
-// UpdateListenerJobID - Update a listener record's job id while preserving listener configuration rows.
 func UpdateListenerJobID(oldJobID uint32, newJobID uint32) error {
 	if oldJobID == newJobID {
 		return nil
@@ -637,9 +594,7 @@ func ListenerJobs() ([]*clientpb.ListenerJob, error) {
 }
 
 func DeleteListener(JobID uint32) error {
-	// Determine which type of listener this is and delete its record from the corresponding table
 	var deleteErr error
-	// JobID is unique so if the JobID exists, it is the only record in the table with that JobID
 	listener := &models.ListenerJob{}
 	result := Session().Where(&models.ListenerJob{JobID: JobID}).First(&listener)
 	if result.Error != nil {
@@ -673,7 +628,6 @@ func DeleteC2(c2ID uuid.UUID) error {
 	return Session().Where(&models.ImplantC2{ID: c2ID}).Delete(&models.ImplantC2{}).Error
 }
 
-// ImplantProfileNames - Fetch a list of all build names
 func ImplantProfileNames() ([]string, error) {
 	profiles := []*models.ImplantProfile{}
 	err := Session().Where(&models.ImplantProfile{}).Find(&profiles).Error
@@ -687,7 +641,6 @@ func ImplantProfileNames() ([]string, error) {
 	return names, nil
 }
 
-// ProfileByName - Fetch a single profile from the database
 func ProfileByName(name string) (*clientpb.ImplantProfile, error) {
 	if len(name) < 1 {
 		return nil, ErrRecordNotFound
@@ -707,7 +660,6 @@ func ProfileByName(name string) (*clientpb.ImplantProfile, error) {
 	return pbProfile, err
 }
 
-// DeleteProfile - Delete a profile from the database
 func DeleteProfile(name string) error {
 	profile, err := ProfileByName(name)
 	if err != nil {
@@ -716,18 +668,14 @@ func DeleteProfile(name string) error {
 
 	uuid, _ := uuid.FromString(profile.Config.ID)
 
-	// delete linked ImplantC2
 	err = Session().Where(&models.ImplantC2{ImplantConfigID: uuid}).Delete(&models.ImplantC2{}).Error
 
-	// delete linked ImplantConfig
 	err = Session().Where(&models.ImplantConfig{ID: uuid}).Delete(&models.ImplantConfig{}).Error
 
-	// delete profile
 	err = Session().Where(&models.ImplantProfile{Name: name}).Delete(&models.ImplantProfile{}).Error
 	return err
 }
 
-// ListCanaries - List of all embedded canaries
 func ListCanaries() ([]*clientpb.DNSCanary, error) {
 	canaries := []*models.DNSCanary{}
 	err := Session().Where(&models.DNSCanary{}).Find(&canaries).Error
@@ -739,7 +687,6 @@ func ListCanaries() ([]*clientpb.DNSCanary, error) {
 	return pbCanaries, err
 }
 
-// CanaryByDomain - Check if a canary exists
 func CanaryByDomain(domain string) (*clientpb.DNSCanary, error) {
 	if len(domain) < 1 {
 		return nil, ErrRecordNotFound
@@ -750,7 +697,6 @@ func CanaryByDomain(domain string) (*clientpb.DNSCanary, error) {
 	return canary.ToProtobuf(), err
 }
 
-// WebsiteByName - Get website by name
 func WebsiteByName(name string, webContentDir string) (*clientpb.Website, error) {
 	if len(name) < 1 {
 		return nil, ErrRecordNotFound
@@ -763,7 +709,6 @@ func WebsiteByName(name string, webContentDir string) (*clientpb.Website, error)
 	return website.ToProtobuf(webContentDir), nil
 }
 
-// Websites - Return all websites
 func Websites(webContentDir string) ([]*clientpb.Website, error) {
 	websites := []*models.Website{}
 	err := Session().Where(&models.Website{}).Find(&websites).Error
@@ -776,7 +721,6 @@ func Websites(webContentDir string) ([]*clientpb.Website, error) {
 	return pbWebsites, err
 }
 
-// WebContent by ID and path
 func WebContentByIDAndPath(id string, path string, webContentDir string, eager bool) (*clientpb.WebContent, error) {
 	uuid, _ := uuid.FromString(id)
 	content := models.WebContent{}
@@ -797,7 +741,6 @@ func WebContentByIDAndPath(id string, path string, webContentDir string, eager b
 	return content.ToProtobuf(&data), err
 }
 
-// AddWebsite - Return website, create if it does not exist
 func AddWebSite(webSiteName string, webContentDir string) (*clientpb.Website, error) {
 	pbWebSite, err := WebsiteByName(webSiteName, webContentDir)
 	if errors.Is(err, ErrRecordNotFound) {
@@ -813,7 +756,6 @@ func AddWebSite(webSiteName string, webContentDir string) (*clientpb.Website, er
 	return pbWebSite, nil
 }
 
-// AddContent - Add content to website
 func AddContent(pbWebContent *clientpb.WebContent, webContentDir string) (*clientpb.WebContent, error) {
 	dbWebContent, err := WebContentByIDAndPath(pbWebContent.WebsiteID, pbWebContent.Path, webContentDir, false)
 	if errors.Is(err, ErrRecordNotFound) {
@@ -861,8 +803,6 @@ func RemoveWebSite(id string) error {
 	return err
 }
 
-// WGPeerIPs - Fetch a list of all persisted WireGuard tunnel IPs and
-// reservations across both the C2 and multiplayer features.
 func WGPeerIPs() ([]string, error) {
 	wgPeers := []*models.WGPeer{}
 	err := Session().Where(&models.WGPeer{}).Find(&wgPeers).Error
@@ -892,7 +832,6 @@ func WGPeerIPs() ([]string, error) {
 	return ips, nil
 }
 
-// ListHosts - List of all hosts in the database
 func ListHosts() ([]*clientpb.Host, error) {
 	hosts := []*models.Host{}
 	err := Session().Where(
@@ -907,7 +846,6 @@ func ListHosts() ([]*clientpb.Host, error) {
 	return pbHosts, err
 }
 
-// HostByHostID - Get host by the session's reported HostUUID
 func HostByHostID(id uuid.UUID) (*clientpb.Host, error) {
 	host := models.Host{}
 	err := Session().Where(&models.Host{ID: id}).First(&host).Error
@@ -917,7 +855,6 @@ func HostByHostID(id uuid.UUID) (*clientpb.Host, error) {
 	return host.ToProtobuf(), nil
 }
 
-// HostByHostUUID - Get host by the session's reported HostUUID
 func HostByHostUUID(id string) (*models.Host, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -936,7 +873,6 @@ func HostByHostUUID(id string) (*models.Host, error) {
 	return &host, nil
 }
 
-// IOCByID - Select an IOC by ID
 func IOCByID(id string) (*clientpb.IOC, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -952,7 +888,6 @@ func IOCByID(id string) (*clientpb.IOC, error) {
 	return ioc.ToProtobuf(), err
 }
 
-// BeaconByID - Select a Beacon by ID
 func BeaconByID(id string) (*models.Beacon, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -969,9 +904,6 @@ func BeaconByID(id string) (*models.Beacon, error) {
 	return beacon, err
 }
 
-// BeaconTasksByBeaconID - Get all tasks for a specific beacon
-// by default will not fetch the request/response columns since
-// these could be arbitrarily large.
 func BeaconTasksByBeaconID(beaconID string) ([]*clientpb.BeaconTask, error) {
 	if len(beaconID) < 1 {
 		return nil, ErrRecordNotFound
@@ -981,24 +913,15 @@ func BeaconTasksByBeaconID(beaconID string) ([]*clientpb.BeaconTask, error) {
 		return nil, ErrRecordNotFound
 	}
 	beaconTasks := []*models.BeaconTask{}
-	/*
-		Even though we are fetching the request/response columns here, we will not send
-		them back in the response
-		If we SELECT those columns out, that will bypass GORM's reflection-based field
-		to column mapping and can cause GORM not to map the created_at field correctly
-	*/
 	err := Session().Where(&models.BeaconTask{BeaconID: id}).Find(&beaconTasks).Error
 
 	pbBeaconTasks := []*clientpb.BeaconTask{}
 	for _, beaconTask := range beaconTasks {
-		// Do not preserve the request and response columns
 		pbBeaconTasks = append(pbBeaconTasks, beaconTask.ToProtobuf(false))
 	}
 	return pbBeaconTasks, err
 }
 
-// BeaconTaskByID - Select a specific BeaconTask by ID, this
-// will fetch the full request/response
 func BeaconTaskByID(id string) (*clientpb.BeaconTask, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -1017,7 +940,6 @@ func BeaconTaskByID(id string) (*clientpb.BeaconTask, error) {
 	return task.ToProtobuf(true), err
 }
 
-// ListBeacons - Select a Beacon by ID
 func ListBeacons() ([]*clientpb.Beacon, error) {
 	beacons := []*models.Beacon{}
 	err := Session().Where(&models.Beacon{}).Find(&beacons).Error
@@ -1029,7 +951,6 @@ func ListBeacons() ([]*clientpb.Beacon, error) {
 	return pbBeacons, err
 }
 
-// RenameBeacon - Rename a beacon
 func RenameBeacon(id string, name string) error {
 	if len(id) < 1 {
 		return ErrRecordNotFound
@@ -1047,7 +968,6 @@ func RenameBeacon(id string, name string) error {
 	return nil
 }
 
-// PendingBeaconTasksByBeaconID - Select a Beacon by ID, ordered by creation time
 func PendingBeaconTasksByBeaconID(id string) ([]*models.BeaconTask, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -1067,7 +987,6 @@ func PendingBeaconTasksByBeaconID(id string) ([]*models.BeaconTask, error) {
 	return tasks, err
 }
 
-// UpdateBeaconCheckinByID - Update the beacon's last / next checkin
 func UpdateBeaconCheckinByID(id string, next int64) error {
 	if len(id) < 1 {
 		return ErrRecordNotFound
@@ -1085,7 +1004,6 @@ func UpdateBeaconCheckinByID(id string, next int64) error {
 	return err
 }
 
-// BeaconTasksByEnvelopeID - Select a (sent) BeaconTask by its envelope ID
 func BeaconTaskByEnvelopeID(beaconID string, envelopeID int64) (*clientpb.BeaconTask, error) {
 	if len(beaconID) < 1 {
 		return nil, ErrRecordNotFound
@@ -1105,7 +1023,6 @@ func BeaconTaskByEnvelopeID(beaconID string, envelopeID int64) (*clientpb.Beacon
 	return task.ToProtobuf(true), err
 }
 
-// CountTasksByBeaconID - Select a (sent) BeaconTask by its envelope ID
 func CountTasksByBeaconID(beaconID string) (int64, int64, error) {
 	beaconUUID, _ := uuid.FromString(beaconID)
 	if beaconUUID == uuid.Nil {
@@ -1130,7 +1047,6 @@ func CountTasksByBeaconID(beaconID string) (int64, int64, error) {
 	return allTasks, completedTasks, err
 }
 
-// OperatorByToken - Select an operator by token value
 func OperatorByToken(value string) (*models.Operator, error) {
 	if len(value) < 1 {
 		return nil, ErrRecordNotFound
@@ -1142,7 +1058,6 @@ func OperatorByToken(value string) (*models.Operator, error) {
 	return operator, err
 }
 
-// OperatorAll - Select all operators from the database
 func OperatorAll() ([]*models.Operator, error) {
 	operators := []*models.Operator{}
 	err := Session().Distinct("Name").Find(&operators).Error
@@ -1150,7 +1065,6 @@ func OperatorAll() ([]*models.Operator, error) {
 	return operators, err
 }
 
-// GetKeyValue - Get a value from a key
 func GetKeyValue(key string) (string, error) {
 	keyValue := &models.KeyValue{}
 	err := Session().Where(&models.KeyValue{
@@ -1159,7 +1073,6 @@ func GetKeyValue(key string) (string, error) {
 	return keyValue.Value, err
 }
 
-// SetKeyValue - Set the value for a key/value pair
 func SetKeyValue(key string, value string) error {
 	err := Session().Where(&models.KeyValue{
 		Key: key,
@@ -1180,14 +1093,12 @@ func SetKeyValue(key string, value string) error {
 	return err
 }
 
-// DeleteKeyValue - Delete a key/value pair
 func DeleteKeyValue(key string, value string) error {
 	return Session().Delete(&models.KeyValue{
 		Key: key,
 	}).Error
 }
 
-// CrackstationByHostUUID - Get crackstation by the session's reported HostUUID
 func CrackstationByHostUUID(hostUUID string) (*models.Crackstation, error) {
 	id := uuid.FromStringOrNil(hostUUID)
 	if id == uuid.Nil {
@@ -1203,7 +1114,6 @@ func CrackstationByHostUUID(hostUUID string) (*models.Crackstation, error) {
 	return &crackstation, nil
 }
 
-// CredentialsByHashType
 func CredentialsByHashType(hashType clientpb.HashType) ([]*clientpb.Credential, error) {
 	credentials := []*models.Credential{}
 	err := Session().Where(&models.Credential{
@@ -1218,7 +1128,6 @@ func CredentialsByHashType(hashType clientpb.HashType) ([]*clientpb.Credential, 
 	return pbCredentials, err
 }
 
-// CredentialsByHashType
 func CredentialsByCollection(collection string) ([]*clientpb.Credential, error) {
 	credentials := []*models.Credential{}
 	err := Session().Where(&models.Credential{
@@ -1232,7 +1141,6 @@ func CredentialsByCollection(collection string) ([]*clientpb.Credential, error) 
 	return pbCredentials, err
 }
 
-// PlaintextCredentials
 func PlaintextCredentialsByHashType(hashType clientpb.HashType) ([]*clientpb.Credential, error) {
 	credentials := []*models.Credential{}
 	err := Session().Where(&models.Credential{
@@ -1246,7 +1154,6 @@ func PlaintextCredentialsByHashType(hashType clientpb.HashType) ([]*clientpb.Cre
 	return pbCredentials, err
 }
 
-// CredentialsByID
 func CredentialByID(id string) (*clientpb.Credential, error) {
 	credential := &models.Credential{}
 	credID := uuid.FromStringOrNil(id)
@@ -1267,7 +1174,6 @@ func CredentialByID(id string) (*clientpb.Credential, error) {
 	return nil, ErrRecordNotFound
 }
 
-// GetCrackTaskByID - Get a crack task by its ID
 func GetCrackTaskByID(id string) (*models.CrackTask, error) {
 	taskID := uuid.FromStringOrNil(id)
 	if taskID == uuid.Nil {
@@ -1281,7 +1187,6 @@ func GetCrackTaskByID(id string) (*models.CrackTask, error) {
 	return task, nil
 }
 
-// GetByCrackFileByID - Get a crack task by its ID
 func GetByCrackFileByID(id string) (*models.CrackFile, error) {
 	crackFileID := uuid.FromStringOrNil(id)
 	if crackFileID == uuid.Nil {
@@ -1295,7 +1200,6 @@ func GetByCrackFileByID(id string) (*models.CrackFile, error) {
 	return crackFile, nil
 }
 
-// CrackFilesByType - Get all files by crack file type
 func CrackFilesByType(fileType clientpb.CrackFileType) ([]*models.CrackFile, error) {
 	crackFiles := []*models.CrackFile{}
 	err := Session().Where(&models.CrackFile{
@@ -1322,7 +1226,6 @@ func AllCrackFiles() ([]*models.CrackFile, error) {
 	return crackFiles, nil
 }
 
-// CrackWordlistByName - Get all files by crack file type
 func CrackWordlistByName(name string) (*models.CrackFile, error) {
 	crackFile := &models.CrackFile{}
 	err := Session().Where(&models.CrackFile{
@@ -1335,7 +1238,6 @@ func CrackWordlistByName(name string) (*models.CrackFile, error) {
 	return crackFile, nil
 }
 
-// CrackFilesDiskUsage - Get all files by crack file type
 func CrackFilesDiskUsage() (int64, error) {
 	crackFiles := []*models.CrackFile{}
 	err := Session().Where(&models.CrackFile{}).Find(&crackFiles).Error
@@ -1349,19 +1251,15 @@ func CrackFilesDiskUsage() (int64, error) {
 	return sum, nil
 }
 
-// CheckKeyExReplay - Store the hash of a key exchange to prevent replays
 func CheckKeyExReplay(ciphertext []byte) error {
 	keyExSha256Hash := sha256.Sum256(ciphertext)
 	return Session().Create(
-		// The Sha256 is a primary key, do duplicates/nulls will
-		// result in an error
 		&models.KeyExHistory{
 			Sha256: hex.EncodeToString(keyExSha256Hash[:]),
 		},
 	).Error
 }
 
-// AIConversationsByOperator - List AI conversations, optionally scoped to an operator.
 func AIConversationsByOperator(operatorName string) ([]*clientpb.AIConversation, error) {
 	conversations := []*models.AIConversation{}
 	query := Session().Model(&models.AIConversation{})
@@ -1380,7 +1278,6 @@ func AIConversationsByOperator(operatorName string) ([]*clientpb.AIConversation,
 	return pbConversations, nil
 }
 
-// AIConversationByID - Fetch an AI conversation by ID, optionally scoped to an operator.
 func AIConversationByID(id string, operatorName string, includeMessages bool) (*clientpb.AIConversation, error) {
 	if len(id) < 1 {
 		return nil, ErrRecordNotFound
@@ -1462,7 +1359,6 @@ func aiConversationWithSystemPromptMessage(conversation *clientpb.AIConversation
 	return conversation
 }
 
-// SaveAIConversation - Create or update an AI conversation thread.
 func SaveAIConversation(conversation *clientpb.AIConversation, operatorName string) (*clientpb.AIConversation, error) {
 	dbConversation := models.AIConversationFromProtobuf(conversation)
 	if dbConversation.OperatorName == "" && operatorName != "" {
@@ -1507,7 +1403,6 @@ func SaveAIConversation(conversation *clientpb.AIConversation, operatorName stri
 	return AIConversationByID(existing.ID.String(), "", true)
 }
 
-// DeleteAIConversation - Delete an AI conversation thread and all related messages.
 func DeleteAIConversation(id string, operatorName string) error {
 	conversation, err := AIConversationByID(id, "", false)
 	if err != nil {
@@ -1531,7 +1426,6 @@ func DeleteAIConversation(id string, operatorName string) error {
 	}).Delete(&models.AIConversation{}).Error
 }
 
-// AIConversationMessagesByID - Fetch all messages for a conversation.
 func AIConversationMessagesByID(id string, operatorName string) (*clientpb.AIConversationMessages, error) {
 	conversation, err := AIConversationByID(id, operatorName, true)
 	if err != nil {
@@ -1544,7 +1438,6 @@ func AIConversationMessagesByID(id string, operatorName string) (*clientpb.AICon
 	}, nil
 }
 
-// SaveAIConversationMessage - Create or update a single AI conversation message.
 func SaveAIConversationMessage(message *clientpb.AIConversationMessage, operatorName string) (*clientpb.AIConversationMessage, error) {
 	dbMessage := models.AIConversationMessageFromProtobuf(message)
 	if dbMessage.ConversationID == uuid.Nil {
@@ -1660,7 +1553,6 @@ func SaveAIConversationMessage(message *clientpb.AIConversationMessage, operator
 	return savedMessage.ToProtobuf(), nil
 }
 
-// watchtower - List configurations
 func WatchTowerConfigs() ([]*clientpb.MonitoringProvider, error) {
 	var monitoringProviders []*models.MonitoringProvider
 	err := Session().Where(&models.MonitoringProvider{}).Find(&monitoringProviders).Error
@@ -1690,7 +1582,6 @@ func WatchTowerConfigDel(m *clientpb.MonitoringProvider) error {
 	return Session().Where(&models.MonitoringProvider{ID: id}).Delete(&models.MonitoringProvider{}).Error
 }
 
-// ResourceID queries
 func ResourceIDByType(resourceType string) ([]*clientpb.ResourceID, error) {
 	resourceIDs := []*models.ResourceID{}
 	err := Session().Where(&models.ResourceID{
@@ -1722,7 +1613,6 @@ func ResourceIDs() ([]*clientpb.ResourceID, error) {
 	return pbResourceIDs, nil
 }
 
-// ResourceID by name
 func ResourceIDByName(name string) (*clientpb.ResourceID, error) {
 	resourceID := &models.ResourceID{}
 	err := Session().Where(&models.ResourceID{
@@ -1737,7 +1627,6 @@ func ResourceIDByName(name string) (*clientpb.ResourceID, error) {
 	return pbResourceID, nil
 }
 
-// ResourceID by value
 func ResourceIDByValue(id uint64) (*clientpb.ResourceID, error) {
 	resourceID := &models.ResourceID{}
 	err := Session().Where(&models.ResourceID{
@@ -1767,17 +1656,13 @@ func SaveResourceID(r *clientpb.ResourceID) error {
 	return nil
 }
 
-// Certificates
 func GetCertificateInfo(categoryOptions uint32, cn string) ([]*models.Certificate, error) {
-	// Enumerate the options for transport and role
-	// First, defining the transport filters
 	const (
 		MTLSTransport uint32 = 1 << iota
 		HTTPSTransport
 		AllTransports
 	)
 
-	// Now, defining the role filters
 	const (
 		ServerRole uint32 = 8 << iota
 		ImplantRole
@@ -1813,7 +1698,6 @@ func GetCertificateInfo(categoryOptions uint32, cn string) ([]*models.Certificat
 				&models.Certificate{CAType: "mtls-implant"})).Find(&certInfo).Error
 		}
 	case HTTPSTransport | ImplantRole:
-		// This does not currently exist (HTTPS certs are not issued for implants), so return nothing
 		return certInfo, nil
 	case (HTTPSTransport | ServerRole), (HTTPSTransport | AllRoles):
 		if cn != "" {
@@ -1845,11 +1729,9 @@ func GetCertificateInfo(categoryOptions uint32, cn string) ([]*models.Certificat
 	if err != nil {
 		return nil, err
 	}
-	// Processing of the data can occur at the caller. It does not need to happen here.
 	return certInfo, nil
 }
 
-// CertificateAuthorities - Return all certificate authorities
 func CertificateAuthorities() ([]*models.CertificateAuthority, error) {
 	authorities := []*models.CertificateAuthority{}
 	err := Session().Where(&models.CertificateAuthority{}).Find(&authorities).Error

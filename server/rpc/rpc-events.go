@@ -12,7 +12,6 @@ var (
 	rpcEventsLog = log.NamedLogger("rpc", "events")
 )
 
-// Events - Stream events to client
 func (rpc *Server) Events(_ *commonpb.Empty, stream rpcpb.PhantomRPC_EventsServer) error {
 	commonName := rpc.getClientCommonName(stream.Context())
 	client := core.NewClient(commonName)

@@ -19,9 +19,6 @@ func runForm(form *huh.Form) error {
 	return form.Run()
 }
 
-// Console logging swaps stdout/stderr to pipes so the session can be tee'd to
-// disk. Bubble Tea forms need a real TTY output, so temporarily bind them back
-// to the controlling terminal when the interactive console has piped stdio.
 func configureFormTTY(form *huh.Form) func() {
 	if form == nil {
 		return nil

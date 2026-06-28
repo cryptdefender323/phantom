@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	wgConfigCmd := &cobra.Command{
 		Use:   consts.WgConfigStr,
@@ -37,7 +36,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{wgConfigCmd}
 }
 
-// PhantomCommands returns all Wireguard commands that can be used on an active target.
 func PhantomCommands(con *console.PhantomClient) []*cobra.Command {
 	wgPortFwdCmd := &cobra.Command{
 		Use:     consts.WgPortFwdStr,

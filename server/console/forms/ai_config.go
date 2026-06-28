@@ -9,7 +9,6 @@ import (
 	"github.com/cryptdefender3232/phantom/server/ai"
 )
 
-// AIConfigFormResult captures the server-side AI configuration collected from the form.
 type AIConfigFormResult struct {
 	Provider        string
 	Models          []string
@@ -26,7 +25,6 @@ type AIConfigFormResult struct {
 	UseBedrock      bool
 }
 
-// AIConfig prompts for the server-side AI configuration stored in ai.yaml.
 func AIConfig(result *AIConfigFormResult) error {
 	if result == nil {
 		return errors.New("AI config result is required")
@@ -38,7 +36,6 @@ func AIConfig(result *AIConfigFormResult) error {
 	return EditAIConfig(result)
 }
 
-// SelectAIProvider prompts for the AI provider to edit.
 func SelectAIProvider(result *AIConfigFormResult) error {
 	if result == nil {
 		return errors.New("AI config result is required")
@@ -78,7 +75,6 @@ func SelectAIProvider(result *AIConfigFormResult) error {
 	return nil
 }
 
-// EditAIConfig prompts for the provider-independent and provider-specific AI settings.
 func EditAIConfig(result *AIConfigFormResult) error {
 	if result == nil {
 		return errors.New("AI config result is required")

@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	executeCmd := &cobra.Command{
 		Use:   consts.ExecuteStr,

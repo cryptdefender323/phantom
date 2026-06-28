@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/md5"
@@ -45,7 +28,6 @@ import (
 var (
 	storageLog = log.NamedLogger("generate", "storage")
 
-	// ErrImplantBuildFileNotFound - More descriptive 'key not found' error
 	ErrImplantBuildFileNotFound = errors.New("implant build file not found")
 )
 
@@ -61,7 +43,6 @@ func getBuildsDir() (string, error) {
 	return buildsDir, nil
 }
 
-// ImplantConfigSave - Save only the config to the database
 func ImplantConfigSave(config *clientpb.ImplantConfig) (*clientpb.ImplantConfig, error) {
 
 	dbConfig, err := db.ImplantConfigByID(config.ID)
@@ -84,7 +65,6 @@ func ImplantConfigSave(config *clientpb.ImplantConfig) (*clientpb.ImplantConfig,
 			modelConfig.ImplantProfileID = &id
 		}
 
-		// this avoids gorm saving duplicate c2 objects ...
 		tempC2 := modelConfig.C2
 		modelConfig.C2 = nil
 		err = dbSession.Save(modelConfig).Error
@@ -94,7 +74,6 @@ func ImplantConfigSave(config *clientpb.ImplantConfig) (*clientpb.ImplantConfig,
 	return modelConfig.ToProtobuf(), err
 }
 
-// ImplantBuildSave - Saves a binary file into the database
 func ImplantBuildSave(build *clientpb.ImplantBuild, config *clientpb.ImplantConfig, fPath string) error {
 	rootAppDir, _ := filepath.Abs(assets.GetRootAppDir())
 	fPath, _ = filepath.Abs(fPath)
@@ -144,7 +123,6 @@ func ImplantBuildSave(build *clientpb.ImplantBuild, config *clientpb.ImplantConf
 	return os.WriteFile(filepath.Join(buildsDir, implantBuild.ID), data, 0600)
 }
 
-// ImplantBuildUpdateFile updates an existing build's stored binary and checksums.
 func ImplantBuildUpdateFile(build *clientpb.ImplantBuild, data []byte) error {
 	if build == nil {
 		return errors.New("nil implant build")
@@ -174,8 +152,6 @@ func ImplantBuildUpdateFile(build *clientpb.ImplantBuild, data []byte) error {
 	return os.WriteFile(filepath.Join(buildsDir, build.ID), data, 0600)
 }
 
-// overwriteImplantBuild replaces dst message content without copying internal
-// proto runtime state that includes lock values.
 func overwriteImplantBuild(dst *clientpb.ImplantBuild, src *clientpb.ImplantBuild) {
 	if dst == nil || src == nil {
 		return
@@ -232,7 +208,6 @@ func computeHashes(data []byte) (string, string, string) {
 	return md5Hash, sha1Hash, sha256Hash
 }
 
-// ImplantFileFromBuild - Saves a binary file into the database
 func ImplantFileFromBuild(build *clientpb.ImplantBuild) ([]byte, error) {
 	buildsDir, err := getBuildsDir()
 	if err != nil {
@@ -245,7 +220,6 @@ func ImplantFileFromBuild(build *clientpb.ImplantBuild) ([]byte, error) {
 	return os.ReadFile(buildFilePath)
 }
 
-// ImplantFileDelete - Delete the implant from the file system
 func ImplantFileDelete(build *clientpb.ImplantBuild) error {
 	buildsDir, err := getBuildsDir()
 	if err != nil {

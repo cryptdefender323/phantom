@@ -35,8 +35,6 @@ import (
 const dnsE2EEchoMsgType = uint32(0x7fffffff)
 
 func TestDNS_EndToEndPingRPC(t *testing.T) {
-	// NOTE: If you run this test in a restricted environment where writes to
-	// `~/.phantom` are blocked, set `PHANTOM_ROOT_DIR` to a writable temp dir.
 
 	t.Cleanup(func() {
 		for _, session := range core.Sessions.All() {
@@ -83,7 +81,6 @@ func TestDNS_EndToEndPingRPC(t *testing.T) {
 		_ = db.DeleteListener(dnsListener.JobID)
 	})
 
-	// Give the UDP listener a moment to bind before the implant starts sending queries.
 	time.Sleep(50 * time.Millisecond)
 
 	stopImplant := startTestDNSImplant(t, dnsParent, dnsPort)
@@ -106,8 +103,6 @@ func TestDNS_EndToEndPingRPC(t *testing.T) {
 		t.Fatalf("ping nonce mismatch: %d != %d", pingResp.Nonce, pingReq.Nonce)
 	}
 
-	// Extra validation: send a larger request/response directly via the session to
-	// force message fragmentation and reassembly over the DNS C2 transport.
 	session := core.Sessions.Get(sessionID)
 	if session == nil {
 		t.Fatalf("session not found: %s", sessionID)
@@ -208,8 +203,6 @@ func startTestDNSImplant(t *testing.T, dnsParent string, dnsPort uint32) func() 
 		ForceResolvers:     fmt.Sprintf("127.0.0.1:%d", dnsPort),
 	}
 
-	// Starting the UDP listener is asynchronous relative to the gRPC call that
-	// created it. Retry session init for a short time to avoid flakes.
 	var (
 		client *dnsclient.PhantomDNSClient
 		err    error
@@ -273,7 +266,6 @@ func startTestDNSImplant(t *testing.T, dnsParent string, dnsPort uint32) func() 
 			case dnsclient.ErrClosed:
 				return
 			default:
-				// Treat transient resolver errors as retryable in this test loop.
 				continue
 			}
 

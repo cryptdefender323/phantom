@@ -54,7 +54,7 @@ func parseDDL(strs ...string) (*ddl, error) {
 
 				if sc := string(c); separatorRegexp.MatchString(sc) {
 					if c == next {
-						buf += sc // Skip escaped quote
+						buf += sc
 						idx++
 					} else if quote > 0 {
 						quote = 0
@@ -139,7 +139,6 @@ func parseDDL(strs ...string) (*ddl, error) {
 						}
 					}
 
-					// data type length
 					matches := regRealDataType.FindAllStringSubmatch(columnType.DataTypeValue.String, -1)
 					if len(matches) == 1 && len(matches[0]) == 2 {
 						size, _ := strconv.Atoi(matches[0][1])

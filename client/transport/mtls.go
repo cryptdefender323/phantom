@@ -1,22 +1,5 @@
 package transport
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -41,8 +24,7 @@ const (
 	mb = kb * 1024
 	gb = mb * 1024
 
-	// ClientMaxReceiveMessageSize - Max gRPC message size ~2Gb
-	ClientMaxReceiveMessageSize = (2 * gb) - 1 // 2Gb - 1 byte
+	ClientMaxReceiveMessageSize = (2 * gb) - 1
 
 	defaultTimeout = time.Duration(10 * time.Second)
 )
@@ -64,10 +46,8 @@ const (
 	connectStatusGRPCMTLSOverWireGuard = "grpc/mtls over wireguard"
 )
 
-// ConnectStatusFn receives human-readable connection phase updates.
 type ConnectStatusFn func(string)
 
-// Return value is mapped to request headers.
 func (t TokenAuth) GetRequestMetadata(ctx context.Context, in ...string) (map[string]string, error) {
 	return map[string]string{
 		"Authorization": "Bearer " + t.token,
@@ -78,13 +58,10 @@ func (TokenAuth) RequireTransportSecurity() bool {
 	return true
 }
 
-// MTLSConnect - Connect to the phantom server
 func MTLSConnect(config *assets.ClientConfig) (rpcpb.PhantomRPCClient, *grpc.ClientConn, error) {
 	return MTLSConnectWithStatus(config, nil)
 }
 
-// MTLSConnectWithStatus connects to the phantom server and optionally reports
-// transport phase updates, such as WireGuard setup and gRPC dialing.
 func MTLSConnectWithStatus(config *assets.ClientConfig, statusFn ConnectStatusFn) (rpcpb.PhantomRPCClient, *grpc.ClientConn, error) {
 	strategy, err := selectMultiplayerDialStrategy(config)
 	if err != nil {
@@ -159,8 +136,6 @@ func dialRPCClient(target string, options []grpc.DialOption, closer connectionCl
 	}
 	registerConnCloser(connection, closer)
 
-	// Preserve the legacy grpc.DialContext + grpc.WithBlock behavior: block
-	// until the channel becomes READY or the timeout expires.
 	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
 	defer cancel()
 	for {
@@ -188,15 +163,13 @@ func getTLSConfig(caCertificate string, certificate string, privateKey string) (
 		return nil, err
 	}
 
-	// Load CA cert
 	caCertPool := x509.NewCertPool()
 	caCertPool.AppendCertsFromPEM([]byte(caCertificate))
 
-	// Setup config with custom certificate validation routine
 	tlsConfig := &tls.Config{
 		Certificates:       []tls.Certificate{certPEM},
 		RootCAs:            caCertPool,
-		InsecureSkipVerify: true, // Don't worry I sorta know what I'm doing
+		InsecureSkipVerify: true,
 		VerifyPeerCertificate: func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
 			return RootOnlyVerifyCertificate(caCertificate, rawCerts)
 		},
@@ -204,9 +177,6 @@ func getTLSConfig(caCertificate string, certificate string, privateKey string) (
 	return tlsConfig, nil
 }
 
-// RootOnlyVerifyCertificate - Go doesn't provide a method for only skipping hostname validation so
-// we have to disable all of the certificate validation and re-implement everything.
-// https://github.com/golang/go/issues/21971
 func RootOnlyVerifyCertificate(caCertificate string, rawCerts [][]byte) error {
 	roots := x509.NewCertPool()
 	ok := roots.AppendCertsFromPEM([]byte(caCertificate))
@@ -215,15 +185,12 @@ func RootOnlyVerifyCertificate(caCertificate string, rawCerts [][]byte) error {
 		os.Exit(3)
 	}
 
-	cert, err := x509.ParseCertificate(rawCerts[0]) // We should only get one cert
+	cert, err := x509.ParseCertificate(rawCerts[0])
 	if err != nil {
 		log.Printf("Failed to parse certificate: %v", err)
 		return err
 	}
 
-	// Basically we only care if the certificate was signed by our authority
-	// Go selects sensible defaults for time and EKU, basically we're only
-	// skipping the hostname check, I think?
 	options := x509.VerifyOptions{
 		Roots: roots,
 	}

@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// GenerateInfoCmd - Display information about the Phantom server's compiler configuration.
 func GenerateInfoCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	compiler, err := con.Rpc.GetCompiler(context.Background(), &commonpb.Empty{})
 	if err != nil {

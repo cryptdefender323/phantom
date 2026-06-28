@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -28,7 +11,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// RmCmd - Remove a directory from the remote file system.
 func RmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -36,7 +18,6 @@ func RmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 
 	filePath := args[0]
-	// filePath := ctx.Args.String("path")
 
 	if filePath == "" {
 		con.PrintErrorf("Missing parameter: file or directory name\n")
@@ -71,7 +52,6 @@ func RmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintRm - Print the rm response.
 func PrintRm(rm *phantompb.Rm, con *console.PhantomClient) {
 	if rm.Response != nil && rm.Response.Err != "" {
 		con.PrintErrorf("%s\n", rm.Response.Err)

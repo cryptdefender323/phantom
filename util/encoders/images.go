@@ -1,22 +1,5 @@
 package encoders
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -28,20 +11,13 @@ import (
 )
 
 const (
-	// The Alpha channel is not used, as any values other
-	// than 255 (no transparency) will cause the RGB value blending,
-	// resulting in modifications to RGB values to compensate. For our
-	// use case (lossless data), we cannot use the alpha channel.
 	immutableAlpha = 255
 
-	// we can shove three bytes into each pixel: R, G, and B.
 	bytesPerPixel = 3
 )
 
-// PNGEncoder - PNG image object
 type PNGEncoder struct{}
 
-// Encode outputs a valid PNG file
 func (p PNGEncoder) Encode(data []byte) ([]byte, error) {
 	img := imageFromBytes(data)
 	encoder := &png.Encoder{
@@ -52,7 +28,6 @@ func (p PNGEncoder) Encode(data []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// Decode reads a encoded PNG to get the original binary data
 func (p PNGEncoder) Decode(data []byte) ([]byte, error) {
 	buf := bytes.NewBuffer(data)
 	img, err := png.Decode(buf)
@@ -62,15 +37,12 @@ func (p PNGEncoder) Decode(data []byte) ([]byte, error) {
 	return bytesFromImage(img), nil
 }
 
-// imageFromBytes returns a valid image with data encoded in each pixel
 func imageFromBytes(data []byte) image.Image {
 
-	// The data cannot contain null bytes in order to be valid, so
-	// we escape 0x0 and 0x1 as such:
 	data = bytes.Replace(data, []byte{0x1}, []byte{0x1, 0x1, 0x1}, -1)
 	data = bytes.Replace(data, []byte{0x0}, []byte{0x1, 0x0, 0x1}, -1)
 
-	nearestSquareRoot := math.Sqrt(float64(len(data)/bytesPerPixel)) + 1 // rounding up
+	nearestSquareRoot := math.Sqrt(float64(len(data)/bytesPerPixel)) + 1
 	width := int(nearestSquareRoot)
 	height := int(nearestSquareRoot)
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
@@ -83,7 +55,6 @@ func imageFromBytes(data []byte) image.Image {
 				w = append(w, padding...)
 			}
 			img.Set(x, y, color.NRGBA{
-				// Three bytes per pixel, informing bytesPerPixel.
 				R: w[0],
 				G: w[1],
 				B: w[2],
@@ -105,11 +76,10 @@ func bytesFromImage(img image.Image) []byte {
 		}
 	}
 
-	buf := bytes.Trim(data.Bytes(), "\x00") // May still contain escaped null bytes
+	buf := bytes.Trim(data.Bytes(), "\x00")
 
-	// Unescape null bytes
 	buf = bytes.Replace(buf, []byte{0x1, 0x1, 0x1}, []byte{0x1}, -1)
 	buf = bytes.Replace(buf, []byte{0x1, 0x0, 0x1}, []byte{0x0}, -1)
 
-	return buf // lopping off null padding
+	return buf
 }

@@ -1,26 +1,5 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	------------------------------------------------------------------------
-
-	WARNING: These functions can be invoked by remote implants without user interaction
-
-*/
 
 import (
 	"encoding/json"
@@ -81,7 +60,6 @@ func beaconRegisterHandler(implantConn *core.ImplantConnection, data []byte) *ph
 	beacon.ReconnectInterval = beaconReg.Register.ReconnectInterval
 	beacon.ActiveC2 = beaconReg.Register.ActiveC2
 	beacon.ProxyURL = beaconReg.Register.ProxyURL
-	// beacon.ConfigID = uuid.FromStringOrNil(beaconReg.Register.ConfigID)
 	beacon.Locale = beaconReg.Register.Locale
 
 	beacon.Interval = beaconReg.Interval
@@ -135,11 +113,6 @@ func beaconTasksHandler(implantConn *core.ImplantConnection, data []byte) *phant
 		}
 	}()
 
-	// If the message contains tasks then process it as results
-	// otherwise send the beacon any pending tasks. Currently we
-	// don't receive results and send pending tasks at the same
-	// time. We only send pending tasks if the request is empty.
-	// If we send the Beacon 0 tasks it should not respond at all.
 	if 0 < len(beaconTasks.Tasks) {
 		beaconHandlerLog.Infof("Beacon %s returned %d task result(s)", beaconTasks.ID, len(beaconTasks.Tasks))
 		go beaconTaskResults(beaconTasks.ID, beaconTasks.Tasks)
@@ -148,7 +121,6 @@ func beaconTasksHandler(implantConn *core.ImplantConnection, data []byte) *phant
 
 	beaconHandlerLog.Infof("Beacon %s requested pending task(s)", beaconTasks.ID)
 
-	// Pending tasks are ordered by their creation time.
 	pendingTasks, err := db.PendingBeaconTasksByBeaconID(beaconTasks.ID)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		beaconHandlerLog.Errorf("Beacon task database error: %s", err)

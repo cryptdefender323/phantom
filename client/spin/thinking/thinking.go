@@ -1,5 +1,3 @@
-// Package thinking provides Crush's pending-request animation as a reusable
-// Bubble Tea component.
 package thinking
 
 import (
@@ -25,20 +23,12 @@ const (
 	labelGap      = " "
 	labelGapWidth = 1
 
-	// If the FPS is 20 (50 milliseconds) this means that the ellipsis will
-	// change every 8 frames (400 milliseconds).
 	ellipsisAnimSpeed = 8
 
-	// The maximum amount of time that can pass before a character appears.
-	// This is used to create a staggered entrance effect.
 	maxBirthOffset = time.Second
 
-	// Number of frames to prerender for the animation. After this number of
-	// frames, the animation will loop. This only applies when color cycling is
-	// disabled.
 	prerenderedFrames = 10
 
-	// Default number of cycling chars.
 	defaultNumCyclingChars = 10
 )
 
@@ -47,8 +37,6 @@ var (
 	ellipsisFrames = []string{".", "..", "...", ""}
 )
 
-// Internal ID management. Used during animating to ensure that frame messages
-// are received only by animation components that sent them.
 var lastID int64
 
 func nextID() int {
@@ -66,15 +54,12 @@ type animCache struct {
 
 var animCacheMap sync.Map
 
-// Colors groups the animation's configurable colors.
 type Colors struct {
 	GradientA color.Color
 	GradientB color.Color
 	Label     color.Color
 }
 
-// DefaultColors returns the same color palette Crush uses today for pending
-// and thinking animations.
 func DefaultColors() Colors {
 	return Colors{
 		GradientA: charmtone.Charple,
@@ -104,10 +89,8 @@ func withDefaultColors(opts Settings) Settings {
 	return opts
 }
 
-// StepMsg is a message type used to trigger the next step in the animation.
 type StepMsg struct{ ID string }
 
-// Settings defines animation settings.
 type Settings struct {
 	ID          string
 	Size        int
@@ -119,7 +102,6 @@ type Settings struct {
 	SkipIntro   bool
 }
 
-// Anim is a Bubble Tea component for Crush's pending/thinking animation.
 type Anim struct {
 	mu               sync.RWMutex
 	width            int
@@ -138,7 +120,6 @@ type Anim struct {
 	id               string
 }
 
-// New creates a new animation instance with the specified settings.
 func New(opts Settings) *Anim {
 	a := &Anim{}
 
@@ -258,7 +239,6 @@ func storeAnimCache(key string, cached *animCache) {
 	animCacheMap.Store(key, cached)
 }
 
-// SetLabel updates the label text and re-renders it.
 func (a *Anim) SetLabel(newLabel string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -297,8 +277,6 @@ func (a *Anim) renderLabel(label string) {
 	a.ellipsisFrames = nil
 }
 
-// Width returns the total width of the animation, including the animated
-// ellipsis when a label is present.
 func (a *Anim) Width() int {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -316,12 +294,10 @@ func (a *Anim) Width() int {
 	return w
 }
 
-// Start starts the animation.
 func (a *Anim) Start() tea.Cmd {
 	return a.Step()
 }
 
-// Animate advances the animation to the next step.
 func (a *Anim) Animate(msg StepMsg) tea.Cmd {
 	if msg.ID != a.id {
 		return nil
@@ -347,7 +323,6 @@ func (a *Anim) Animate(msg StepMsg) tea.Cmd {
 	return a.Step()
 }
 
-// Render renders the current state of the animation.
 func (a *Anim) Render() string {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
@@ -381,15 +356,12 @@ func (a *Anim) Render() string {
 	return b.String()
 }
 
-// Step is a command that triggers the next step in the animation.
 func (a *Anim) Step() tea.Cmd {
 	return tea.Tick(time.Second/time.Duration(fps), func(t time.Time) tea.Msg {
 		return StepMsg{ID: a.id}
 	})
 }
 
-// makeGradientRamp returns a slice of colors blended between the given keys.
-// Blending is done as Hcl to stay in gamut.
 func makeGradientRamp(size int, stops ...color.Color) []color.Color {
 	if len(stops) < 2 {
 		return nil

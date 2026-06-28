@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -36,7 +19,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// LsCmd - List the contents of a remote directory.
 func LsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -73,14 +55,12 @@ func LsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintLs - Display an phantompb.Ls object.
 func PrintLs(ls *phantompb.Ls, flags *pflag.FlagSet, con *console.PhantomClient) {
 	if ls.Response != nil && ls.Response.Err != "" {
 		con.PrintErrorf("%s\n", ls.Response.Err)
 		return
 	}
 
-	// Generate metadata to print with the path
 	numberOfFiles := len(ls.Files)
 	var totalSize int64 = 0
 	var pathInfo string
@@ -101,16 +81,10 @@ func PrintLs(ls *phantompb.Ls, flags *pflag.FlagSet, con *console.PhantomClient)
 	outputBuf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(outputBuf, 0, 2, 2, ' ', 0)
 
-	// Extract the flags
 	reverseSort, _ := flags.GetBool("reverse")
 	sortByTime, _ := flags.GetBool("modified")
 	sortBySize, _ := flags.GetBool("size")
 
-	/*
-		By default, name sorting is case sensitive.  Upper case entries come before
-		lower case ones.  Instead, we will level the playing field and sort
-		regardless of case
-	*/
 	if reverseSort {
 		sort.SliceStable(ls.Files, func(i, j int) bool {
 			return strings.ToLower(ls.Files[i].Name) > strings.ToLower(ls.Files[j].Name)
@@ -121,11 +95,6 @@ func PrintLs(ls *phantompb.Ls, flags *pflag.FlagSet, con *console.PhantomClient)
 		})
 	}
 
-	/*
-		After names are sorted properly, take care of the modified time if the
-		user wants to sort by time.  Doing this after sorting by name
-		will make the time sorted entries properly sorted by name if times are equal.
-	*/
 
 	if sortByTime {
 		if reverseSort {

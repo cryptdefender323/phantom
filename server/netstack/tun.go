@@ -1,7 +1,3 @@
-/* SPDX-License-Identifier: MIT
- *
- * Copyright (C) 2017-2025 WireGuard LLC. All Rights Reserved.
- */
 
 package netstack
 
@@ -60,28 +56,21 @@ var (
 type Net netTun
 
 func setupIPTables() *stack.IPTables {
-	// Use the standard clock and a random source for conntrack timeouts.
 	clock := tcpip.NewStdClock()
 
 	n, err := rand.Int(rand.Reader, big.NewInt(0xFFFFFFFF))
 	if err != nil {
 		panic("failed to create random number: " + err.Error())
 	}
-	// DefaultTables uses `math/rand.Rand`
 	rngSrc := insecurerand.NewSource(n.Int64())
 	rng := insecurerand.New(rngSrc)
 
-	// Grab the default tables (which accept everything).
 	ipt := stack.DefaultTables(clock, rng)
 
 	defaultRules := []stack.Rule{
-		// Input -- default drop
 		{Filter: stack.EmptyFilter4(), Target: &stack.ErrorTarget{NetworkProtocol: header.IPv4ProtocolNumber}},
-		// Forward -- default accept
 		{Filter: stack.EmptyFilter4(), Target: &stack.AcceptTarget{NetworkProtocol: header.IPv4ProtocolNumber}},
-		// Output -- default accept
 		{Filter: stack.EmptyFilter4(), Target: &stack.AcceptTarget{NetworkProtocol: header.IPv4ProtocolNumber}},
-		// Prerouting
 		{Filter: stack.EmptyFilter4(), Target: &stack.ErrorTarget{NetworkProtocol: header.IPv4ProtocolNumber}},
 	}
 
@@ -103,9 +92,7 @@ func setupIPTables() *stack.IPTables {
 		},
 	}
 
-	// IPv4
 	ipt.ReplaceTable(stack.FilterID, filterTable, false)
-	// IPv6
 	ipt.ReplaceTable(stack.NATID, filterTable, true)
 
 	return ipt
@@ -116,17 +103,13 @@ type tcpDstPortMatcher struct {
 }
 
 func (m *tcpDstPortMatcher) Match(hook stack.Hook, pkt *stack.PacketBuffer, inNic, outNic string) (bool, bool) {
-	// Only match TCP packets.
 	if pkt.TransportProtocolNumber != header.TCPProtocolNumber {
 		return false, false
 	}
-	// Parse the TCP header and compare the DestPort.
 	tcp := header.TCP(pkt.TransportHeader().Slice())
 	return tcp.DestinationPort() == m.port, false
 }
 
-// allowTCPPort adds a rule to the iptables filter table to allow TCP packets.
-// It only supports IPv4 because we don't care about IPv6 for this use case.
 func allowTCPPort(ipt *stack.IPTables, dstIp tcpip.Address, dstPort uint16) error {
 	tbl := ipt.GetTable(stack.FilterID, false)
 
@@ -136,11 +119,7 @@ func allowTCPPort(ipt *stack.IPTables, dstIp tcpip.Address, dstPort uint16) erro
 	}
 	dstMask := tcpip.AddrFrom4(defaultMask.As4())
 
-	// Create an empty filter first to initialize all fields
-	// otherwise we'll end up with some nil pointers dereference
-	// during the filtering process.
 	filter := stack.EmptyFilter4()
-	// Set the protocol to TCP and the destination address
 	filter.Protocol = header.TCPProtocolNumber
 	filter.Dst = dstIp
 	filter.DstMask = dstMask
@@ -153,15 +132,12 @@ func allowTCPPort(ipt *stack.IPTables, dstIp tcpip.Address, dstPort uint16) erro
 		Target: &stack.AcceptTarget{NetworkProtocol: header.IPv4ProtocolNumber},
 	}
 
-	// Add our rule to the beginning of the rules list
 	tbl.Rules = append([]stack.Rule{acceptRule}, tbl.Rules...)
 
-	// Update the builtin chains to point to the new rule
 	for h, u := range tbl.Underflows {
 		tbl.Underflows[h] = u + 1
 	}
 
-	// Update the builtin chains to point to the new rule
 	for h, idx := range tbl.BuiltinChains {
 		if h != int(stack.Input) {
 			tbl.BuiltinChains[h] = idx + 1
@@ -188,7 +164,7 @@ func CreateNetTUN(localAddresses, dnsServers []netip.Addr, mtu int) (tun.Device,
 		dnsServers:     dnsServers,
 		mtu:            mtu,
 	}
-	sackEnabledOpt := tcpip.TCPSACKEnabled(true) // TCP SACK is disabled by default
+	sackEnabledOpt := tcpip.TCPSACKEnabled(true)
 	tcpipErr := dev.stack.SetTransportProtocolOption(tcp.ProtocolNumber, &sackEnabledOpt)
 	if tcpipErr != nil {
 		return nil, nil, fmt.Errorf("could not enable TCP SACK: %v", tcpipErr)
@@ -548,7 +524,6 @@ func (pc *PingConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
 
 	buf := bytes.NewReader(p)
 	rfa, _ := convertToFullAddr(netip.AddrPortFrom(na, 0))
-	// won't block, no deadlines
 	n64, tcpipErr := pc.ep.Write(buf, tcpip.WriteOptions{
 		To: &rfa,
 	})
@@ -593,7 +568,6 @@ func (pc *PingConn) Read(p []byte) (n int, err error) {
 }
 
 func (pc *PingConn) SetDeadline(t time.Time) error {
-	// pc.SetWriteDeadline is unimplemented
 
 	return pc.SetReadDeadline(t)
 }
@@ -1042,7 +1016,6 @@ func (tnet *Net) LookupContextHost(ctx context.Context, host string) ([]string, 
 			}
 		}
 	}
-	// We don't do RFC6724. Instead just put V6 addresses first if an IPv6 address is enabled
 	var addrs []netip.Addr
 	if tnet.hasV6 {
 		addrs = append(addrsV6, addrsV4...)

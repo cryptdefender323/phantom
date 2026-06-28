@@ -8,19 +8,18 @@ import (
 	"gorm.io/gorm"
 )
 
-// Engagement - Represents a red team engagement / operation
 type Engagement struct {
 	ID          uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt   time.Time `gorm:"->;<-:create;"`
 	UpdatedAt   time.Time
 	Name        string `gorm:"uniqueIndex"`
 	Description string
-	Scope       string // IP ranges, domains, etc.
+	Scope       string
 	StartDate   time.Time
 	EndDate     time.Time
-	Status      string // "active", "completed", "paused"
+	Status      string
 	CreatedBy   string
-	Tags        string // comma-separated tags
+	Tags        string
 
 	Sessions []EngagementSession
 	Beacons  []EngagementBeacon
@@ -67,7 +66,6 @@ func (e *Engagement) ToProtobuf() *clientpb.Engagement {
 	return pb
 }
 
-// EngagementSession - Join table linking sessions to engagements
 type EngagementSession struct {
 	ID           uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt    time.Time `gorm:"->;<-:create;"`
@@ -86,7 +84,6 @@ func (e *EngagementSession) BeforeCreate(tx *gorm.DB) error {
 	return nil
 }
 
-// EngagementBeacon - Join table linking beacons to engagements
 type EngagementBeacon struct {
 	ID           uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt    time.Time `gorm:"->;<-:create;"`
@@ -105,7 +102,6 @@ func (e *EngagementBeacon) BeforeCreate(tx *gorm.DB) error {
 	return nil
 }
 
-// Finding - A finding/vulnerability discovered during an engagement
 type Finding struct {
 	ID           uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt    time.Time `gorm:"->;<-:create;"`
@@ -113,9 +109,9 @@ type Finding struct {
 	EngagementID uuid.UUID `gorm:"type:uuid;index"`
 	Title        string
 	Description  string
-	Severity     string // "critical", "high", "medium", "low", "info"
-	Host         string // affected host
-	Evidence     string // commands run, screenshots, etc.
+	Severity     string
+	Host         string
+	Evidence     string
 	Remediation  string
 	CreatedBy    string
 }

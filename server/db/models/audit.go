@@ -8,15 +8,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// AuditLog - Immutable record of every operator action
 type AuditLog struct {
 	ID           uuid.UUID `gorm:"primaryKey;type:uuid;"`
 	CreatedAt    time.Time `gorm:"->;<-:create;index"`
 	OperatorName string    `gorm:"index"`
-	Action       string    `gorm:"index"` // e.g. "session.execute", "implant.generate"
-	Target       string    // session ID, beacon ID, implant name, etc.
-	TargetType   string    // "session", "beacon", "implant", "server"
-	Details      string    // JSON or human-readable detail
+	Action       string    `gorm:"index"`
+	Target       string
+	TargetType   string
+	Details      string
 	Success      bool
 	RemoteAddr   string
 }

@@ -1,23 +1,5 @@
 package taskmany
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021 Bishop Fox
-	Copyright (C) 2023 ActualTrash
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -48,44 +30,15 @@ func Command(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// Add the relevant beacon commands as a subcommand to taskmany
-	// taskmanyCmds := map[string]bool{
-	// 	consts.ExecuteStr:     true,
-	// 	consts.LsStr:          true,
-	// 	consts.CdStr:          true,
-	// 	consts.MkdirStr:       true,
-	// 	consts.RmStr:          true,
-	// 	consts.UploadStr:      true,
-	// 	consts.DownloadStr:    true,
-	// 	consts.InteractiveStr: true,
-	// 	consts.ChmodStr:       true,
-	// 	consts.ChownStr:       true,
-	// 	consts.ChtimesStr:     true,
-	// 	consts.PwdStr:         true,
-	// 	consts.CatStr:         true,
-	// 	consts.MvStr:          true,
-	// 	consts.PingStr:        true,
-	// 	consts.NetstatStr:     true,
-	// 	consts.PsStr:          true,
-	// 	consts.IfconfigStr:    true,
-	// }
 
-	// for _, c := range PhantomCommands(con)().Commands() {
-	// 	_, ok := taskmanyCmds[c.Use]
-	// 	if ok {
-	// 		taskmanyCmd.AddCommand(WrapCommand(c, con))
-	// 	}
-	// }
 
 	return []*cobra.Command{taskmanyCmd}
 }
 
-// TaskmanyCmd - Task many beacons / sessions
 func TaskmanyCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	con.PrintErrorf("Must specify subcommand. See taskmany --help for supported subcommands.\n")
 }
 
-// Helper function to wrap grumble commands with taskmany logic
 func WrapCommand(c *cobra.Command, con *console.PhantomClient) *cobra.Command {
 	wc := &cobra.Command{
 		Use:   c.Use,
@@ -99,7 +52,6 @@ func WrapCommand(c *cobra.Command, con *console.PhantomClient) *cobra.Command {
 	return wc
 }
 
-// Wrap a function to run it for each beacon / session
 func wrapFunctionWithTaskmany(con *console.PhantomClient, f func(cmd *cobra.Command, args []string)) func(cmd *cobra.Command, args []string) {
 	return func(cmd *cobra.Command, args []string) {
 		defer con.Println()
@@ -113,7 +65,6 @@ func wrapFunctionWithTaskmany(con *console.PhantomClient, f func(cmd *cobra.Comm
 
 		con.Println()
 
-		// Save current active beacon or session
 		origSession, origBeacon := con.ActiveTarget.Get()
 
 		nB := 0
@@ -140,7 +91,6 @@ func wrapFunctionWithTaskmany(con *console.PhantomClient, f func(cmd *cobra.Comm
 			}
 		}
 
-		// Restore active session / beacon
 		con.ActiveTarget.Set(origSession, origBeacon)
 
 		con.PrintInfof("Tasked %d sessions and %d beacons >:D\n", nS, nB)
@@ -151,7 +101,6 @@ func wrapFunctionWithTaskmany(con *console.PhantomClient, f func(cmd *cobra.Comm
 }
 
 func SelectMultipleBeaconsAndSessions(con *console.PhantomClient) ([]*clientpb.Session, []*clientpb.Beacon, error) {
-	// Get and sort sessions
 	sessionsObj, err := con.Rpc.GetSessions(context.Background(), &commonpb.Empty{})
 	if err != nil {
 		return nil, nil, err
@@ -161,7 +110,6 @@ func SelectMultipleBeaconsAndSessions(con *console.PhantomClient) ([]*clientpb.S
 		return sessions[i].ID < sessions[j].ID
 	})
 
-	// Get and sort beacons
 	beaconsObj, err := con.Rpc.GetBeacons(context.Background(), &commonpb.Empty{})
 	if err != nil {
 		return nil, nil, err
@@ -175,7 +123,6 @@ func SelectMultipleBeaconsAndSessions(con *console.PhantomClient) ([]*clientpb.S
 		return nil, nil, fmt.Errorf("no sessions or beacons 🙁")
 	}
 
-	// Render selection table
 	outputBuf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(outputBuf, 0, 2, 2, ' ', 0)
 
@@ -213,7 +160,7 @@ func SelectMultipleBeaconsAndSessions(con *console.PhantomClient) ([]*clientpb.S
 	table.Flush()
 
 	options := strings.Split(outputBuf.String(), "\n")
-	options = options[:len(options)-1] // Remove the last empty option
+	options = options[:len(options)-1]
 	selected := []string{}
 	_ = forms.MultiSelect("Select sessions and beacons:", options, &selected)
 

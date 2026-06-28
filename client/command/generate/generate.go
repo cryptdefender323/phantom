@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -48,28 +31,17 @@ import (
 )
 
 const (
-	// DefaultMTLSLPort is the default port for mtls.
 	DefaultMTLSLPort = 8888
-	// DefaultWGPort is the default port for wg.
 	DefaultWGLPort = 53
-	// DefaultWGNPort is the default n port for wg.
 	DefaultWGNPort = 8888
-	// DefaultWGKeyExPort is the default port for wg key exchange.
 	DefaultWGKeyExPort = 1337
-	// DefaultHTTPLPort is the default port for http.
 	DefaultHTTPLPort = 80
-	// DefaultHTTPSLPort is the default port for https.
 	DefaultHTTPSLPort = 443
-	// DefaultDNSLPortis the default port for dns.
 	DefaultDNSLPort = 53
-	// DefaultTCPPivotPort is the default port for tcp pivots.
 	DefaultTCPPivotPort = 9898
 
-	// DefaultReconnect is the default reconnect time.
 	DefaultReconnect = 60
-	// DefaultPollTimeout is the default poll timeout.
-	DefaultPollTimeout = 360 // 6 minutes
-	// DefaultMaxErrors is the default max reconnection errors before giving up.
+	DefaultPollTimeout = 360
 	DefaultMaxErrors = 1000
 )
 
@@ -78,7 +50,6 @@ const (
 )
 
 var (
-	// SupportedCompilerTargets - Supported compiler targets.
 	SupportedCompilerTargets = map[string]bool{
 		"darwin/amd64":  true,
 		"darwin/arm64":  true,
@@ -99,7 +70,6 @@ const (
 	imageFileDLLCharacteristic = 0x2000
 )
 
-// GenerateCmd - The main command used to generate implant binaries
 func GenerateCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if shouldRunGenerateForm(cmd, con, args) {
 		compiler, _ := compilerTargets(con)
@@ -204,7 +174,6 @@ func applyGenerateForm(cmd *cobra.Command, result *forms.GenerateFormResult) err
 }
 
 func expandPath(path string) string {
-	// unless path starts with ~
 	if len(path) == 0 || path[0] != 126 {
 		return path
 	}
@@ -261,7 +230,6 @@ func nameOfOutputFormat(value clientpb.OutputFormat) string {
 	}
 }
 
-// Shared function that extracts the compile flags from the grumble context
 func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, *clientpb.ImplantConfig) {
 	var name string
 	if nameF, _ := cmd.Flags().GetString("name"); nameF != "" {
@@ -344,7 +312,7 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 	if 0 < len(rawCanaries) {
 		for _, canaryDomain := range strings.Split(rawCanaries, ",") {
 			if !strings.HasSuffix(canaryDomain, ".") {
-				canaryDomain += "." // Ensure we have the FQDN
+				canaryDomain += "."
 			}
 			canaryDomains = append(canaryDomains, canaryDomain)
 		}
@@ -396,7 +364,6 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 		configFormat = clientpb.OutputFormat_SERVICE
 		isService = true
 	default:
-		// Default to exe
 		configFormat = clientpb.OutputFormat_EXECUTABLE
 	}
 
@@ -411,7 +378,6 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 	if configFormat == clientpb.OutputFormat_SHELLCODE {
 		switch targetOS {
 		case "windows":
-			// Server-side implementation supports amd64 and 386 only.
 			if targetArch != "amd64" && targetArch != "386" {
 				con.PrintErrorf("Windows shellcode format is only supported on windows/amd64 and windows/386\n")
 				return "", nil
@@ -436,7 +402,6 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 		return "", nil
 	}
 
-	// Check to see if we can *probably* build the target binary
 	if !checkBuildTargetCompatibility(configFormat, targetOS, targetArch, con) {
 		return "", nil
 	}
@@ -452,7 +417,7 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 		con.PrintErrorf("%s\n", err)
 		return "", nil
 	}
-	sgnEnabled := shellcodeEncoder == clientpb.ShellcodeEncoder_SHIKATA_GA_NAI // legacy field
+	sgnEnabled := shellcodeEncoder == clientpb.ShellcodeEncoder_SHIKATA_GA_NAI
 
 	var tunIP net.IP
 	if wg, _ := cmd.Flags().GetString("wg"); wg != "" {
@@ -467,14 +432,12 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 
 	netGo, _ := cmd.Flags().GetBool("netgo")
 
-	// TODO: Use generics or something to check in a slice
 	connectionStrategy, _ := cmd.Flags().GetString("strategy")
 	if connectionStrategy != "" && connectionStrategy != "s" && connectionStrategy != "r" && connectionStrategy != "rd" {
 		con.PrintErrorf("Invalid connection strategy: %s\n", connectionStrategy)
 		return "", nil
 	}
 
-	// Parse Traffic Encoder Args
 	httpC2Enabled := 0 < len(httpC2)
 	trafficEncodersEnabled, trafficEncoderAssets := parseTrafficEncoderArgs(cmd, httpC2Enabled, con)
 
@@ -500,7 +463,6 @@ func parseCompileFlags(cmd *cobra.Command, con *console.PhantomClient) (string, 
 		includeTCP = true
 	}
 
-	// exports if its a shared library
 
 	config := &clientpb.ImplantConfig{
 		GOOS:             targetOS,
@@ -866,7 +828,6 @@ func imageExportDirectoryToProtobuf(src *assets.ImageExportDirectory) *clientpb.
 }
 
 func parseShellcodeFlags(cmd *cobra.Command, targetOS string, configFormat clientpb.OutputFormat, con *console.PhantomClient) (*clientpb.ShellcodeConfig, error) {
-	// Prefer the new `--shellcode-*` flags. Fall back to hidden deprecated `--donut-*` flags for compatibility.
 	shellcodeEntropy, _ := cmd.Flags().GetUint32("shellcode-entropy")
 	if !cmd.Flags().Changed("shellcode-entropy") {
 		shellcodeEntropy, _ = cmd.Flags().GetUint32("donut-entropy")
@@ -946,10 +907,8 @@ func parseShellcodeFlags(cmd *cobra.Command, targetOS string, configFormat clien
 		cmd.Flags().Changed("donut-unicode") ||
 		cmd.Flags().Changed("donut-oep")
 
-	// macOS and Linux shellcode currently only support compression.
 	if targetOS != "windows" {
 		if targetOS != "darwin" && targetOS != "linux" {
-			// parseCompileFlags normally blocks this, but keep a safe fallback.
 			if anyChanged {
 				con.PrintWarnf("Shellcode options are only supported on Windows, macOS, and Linux shellcode, ignoring.\n")
 			}
@@ -1089,11 +1048,9 @@ func parseShellcodeEncoderFlag(cmd *cobra.Command, targetArch string, configForm
 		return clientpb.ShellcodeEncoder_NONE, err
 	}
 
-	// If no encoder specified, prompt for a compatible encoder (or none).
 	if rawEncoder == "" && !cmd.Flags().Changed("shellcode-encoder") {
 		compatible := compatibleShellcodeEncoderNames(encoderMap, targetArch)
 		if len(compatible) == 0 {
-			// No known compatible encoders for this arch.
 			return clientpb.ShellcodeEncoder_NONE, nil
 		}
 
@@ -1113,7 +1070,6 @@ func parseShellcodeEncoderFlag(cmd *cobra.Command, targetArch string, configForm
 		return encoder, nil
 	}
 
-	// Encoder explicitly specified by name.
 	encoder, ok := shellcodeEncoderEnumForArch(encoderMap, targetArch, rawEncoder)
 	if !ok {
 		compatible := compatibleShellcodeEncoderNames(encoderMap, targetArch)
@@ -1125,7 +1081,6 @@ func parseShellcodeEncoderFlag(cmd *cobra.Command, targetArch string, configForm
 	return encoder, nil
 }
 
-// parseTrafficEncoderArgs - parses the traffic encoder args and returns a bool indicating if traffic encoders are enabled.
 func parseTrafficEncoderArgs(cmd *cobra.Command, httpC2Enabled bool, con *console.PhantomClient) (bool, []*commonpb.File) {
 	trafficEncoders, _ := cmd.Flags().GetString("traffic-encoders")
 	encoders := []*commonpb.File{}
@@ -1147,7 +1102,6 @@ func parseTrafficEncoderArgs(cmd *cobra.Command, httpC2Enabled bool, con *consol
 }
 
 func getTargets(targetOS string, targetArch string, con *console.PhantomClient) (string, string) {
-	/* For UX we convert some synonymous terms */
 	if targetOS == "darwin" || targetOS == "mac" || targetOS == "macos" || targetOS == "osx" {
 		targetOS = "darwin"
 	}
@@ -1179,7 +1133,6 @@ func getTargets(targetOS string, targetArch string, con *console.PhantomClient) 
 	return targetOS, targetArch
 }
 
-// ParseMTLSc2 - Parse mtls connection string arg.
 func ParseMTLSc2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1214,7 +1167,6 @@ func ParseMTLSc2(args string) ([]*clientpb.ImplantC2, error) {
 	return c2s, nil
 }
 
-// ParseWGc2 - Parse wg connect string arg.
 func ParseWGc2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1257,14 +1209,6 @@ func hasValidC2AdvancedOptions(options url.Values) (bool, error) {
 		testValue := value[0]
 
 		switch key {
-		/*
-			The following options are passed through as-is:
-			proxy-username
-			proxy-password
-			host-header
-			force-resolv-conf (validation is handled server side)
-			resolvers
-		*/
 		case "net-timeout", "tls-timeout", "poll-timeout", "timeout", "retry-wait":
 			if _, err := time.ParseDuration(testValue); err != nil {
 				return false, fmt.Errorf("error parsing C2 option \"%s\": %s", key, err.Error())
@@ -1274,7 +1218,6 @@ func hasValidC2AdvancedOptions(options url.Values) (bool, error) {
 				return false, fmt.Errorf("error parsing C2 option \"%s\": %s", key, err.Error())
 			}
 		case "driver":
-			// If this is specified, then it should be wininet (the only alternative driver currently supported)
 			if testValue != "wininet" {
 				return false, fmt.Errorf("C2 option \"driver\" must be empty for the default driver or \"wininet\" for the wininet driver (Windows only)")
 			}
@@ -1320,7 +1263,6 @@ func checkOptionValue(c2Options url.Values, option string, value string) bool {
 
 func uriWithoutProxyOptions(uri *url.URL) {
 	options := uri.Query()
-	// If any of the options do not exist, there is no error
 	options.Del("proxy")
 	options.Del("proxy-username")
 	options.Del("proxy-password")
@@ -1330,7 +1272,6 @@ func uriWithoutProxyOptions(uri *url.URL) {
 	uri.RawQuery = options.Encode()
 }
 
-// ParseHTTPc2 - Parse HTTP connection string arg.
 func ParseHTTPc2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1362,9 +1303,6 @@ func ParseHTTPc2(args string) ([]*clientpb.ImplantC2, error) {
 			Priority: uint32(index),
 			URL:      uri.String(),
 		})
-		/* If a proxy is defined and the operator wants to fallback to connecting directly, add
-		   a C2 that connects directly without the proxy settings.
-		*/
 		if checkOptionValue(uri.Query(), "fallback", "true") && uri.Query().Has("proxy") && !checkOptionValue(uri.Query(), "driver", "wininet") {
 			uriWithoutProxyOptions(uri)
 			c2s = append(c2s, &clientpb.ImplantC2{
@@ -1376,7 +1314,6 @@ func ParseHTTPc2(args string) ([]*clientpb.ImplantC2, error) {
 	return c2s, nil
 }
 
-// ParseDNSc2 - Parse DNS connection string arg.
 func ParseDNSc2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1411,7 +1348,6 @@ func ParseDNSc2(args string) ([]*clientpb.ImplantC2, error) {
 	return c2s, nil
 }
 
-// ParseNamedPipec2 - Parse named pipe connection string arg.
 func ParseNamedPipec2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1455,7 +1391,6 @@ func ParseNamedPipec2(args string) ([]*clientpb.ImplantC2, error) {
 	return c2s, nil
 }
 
-// ParseTCPPivotc2 - Parse tcp pivot connection string arg.
 func ParseTCPPivotc2(args string) ([]*clientpb.ImplantC2, error) {
 	c2s := []*clientpb.ImplantC2{}
 	if args == "" {
@@ -1671,7 +1606,7 @@ func externalBuild(name string, config *clientpb.ImplantConfig, spoofMetadata *c
 	waiting := true
 	spinner := spin.New()
 
-	sigint := make(chan os.Signal, 1) // Catch keyboard interrupts
+	sigint := make(chan os.Signal, 1)
 	signal.Notify(sigint, os.Interrupt)
 
 	con.PrintInfof("Creating external build ... ")
@@ -1953,7 +1888,7 @@ func getLimitsString(config *clientpb.ImplantConfig) string {
 
 func checkBuildTargetCompatibility(format clientpb.OutputFormat, targetOS string, targetArch string, con *console.PhantomClient) bool {
 	if format == clientpb.OutputFormat_EXECUTABLE {
-		return true // We don't need cross-compilers when targeting EXECUTABLE formats
+		return true
 	}
 
 	compilers, err := con.Rpc.GetCompiler(context.Background(), &commonpb.Empty{})

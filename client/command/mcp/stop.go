@@ -11,7 +11,6 @@ import (
 
 const mcpStopTimeout = 5 * time.Second
 
-// McpStopCmd stops the local MCP server.
 func McpStopCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	ctx, cancel := context.WithTimeout(context.Background(), mcpStopTimeout)
 	defer cancel()

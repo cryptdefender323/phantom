@@ -1,22 +1,5 @@
 package tunnel_handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -26,10 +9,8 @@ import (
 	"sync"
 	"time"
 
-	// {{if .Config.Debug}}
 	"log"
 
-	// {{end}}
 
 	"github.com/cryptdefender3232/phantom/implant/phantom/transports"
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
@@ -41,9 +22,7 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 	portfwdReq := &phantompb.PortfwdReq{}
 	err := proto.Unmarshal(envelope.Data, portfwdReq)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("[portfwd] Failed to unmarshal protobuf %s", err)
-		// {{end}}
 		portfwdResp, _ := proto.Marshal(&phantompb.Portfwd{
 			Response: &commonpb.Response{
 				Err: err.Error(),
@@ -55,19 +34,14 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 
 	var defaultDialer = new(net.Dialer)
 
-	// TODO: Configurable context
 	remoteAddress := fmt.Sprintf("%s:%d", portfwdReq.Host, portfwdReq.Port)
-	// {{if .Config.Debug}}
 	log.Printf("[portfwd] Dialing -> %s", remoteAddress)
-	// {{end}}
 
 	ctx, cancelContext := context.WithCancel(context.Background())
 
 	dst, err := defaultDialer.DialContext(ctx, "tcp", remoteAddress)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("[portfwd] Failed to dial remote address %s", err)
-		// {{end}}
 		cancelContext()
 		portfwdResp, _ := proto.Marshal(&phantompb.Portfwd{
 			Response: &commonpb.Response{
@@ -78,9 +52,7 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 		return
 	}
 	if conn, ok := dst.(*net.TCPConn); ok {
-		// {{if .Config.Debug}}
 		log.Printf("[portfwd] Configuring keep alive")
-		// {{end}}
 		if portfwdReq.KeepAlive < 0 {
 			conn.SetKeepAlive(false)
 		} else {
@@ -93,10 +65,7 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 		}
 	}
 
-	// Add tunnel
-	// {{if .Config.Debug}}
 	log.Printf("[portfwd] Creating tcp tunnel")
-	// {{end}}
 	tunnel := transports.NewTunnel(
 		portfwdReq.TunnelID,
 		dst,
@@ -104,7 +73,6 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 	)
 	connection.AddTunnel(tunnel)
 
-	// Send portfwd response
 	portfwdResp, _ := proto.Marshal(&phantompb.Portfwd{
 		Port:     portfwdReq.Port,
 		Host:     portfwdReq.Host,
@@ -119,9 +87,7 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 	once := sync.Once{}
 	cleanup := func(reason error) {
 		once.Do(func() {
-			// {{if .Config.Debug}}
 			log.Printf("[portfwd] Closing tunnel %d (%s)", tunnel.ID, reason)
-			// {{end}}
 			cleanupTunnel := connection.Tunnel(tunnel.ID)
 			if cleanupTunnel == nil {
 				return
@@ -148,12 +114,9 @@ func PortfwdReqHandler(envelope *phantompb.Envelope, connection *transports.Conn
 			tun:  tunnel,
 			conn: connection,
 		}
-		// portfwd only uses one reader, hence the tunnel.Readers[0]
 		n, err := io.Copy(tWriter, tunnel.Readers[0])
-		_ = n // avoid not used compiler error if debug mode is disabled
-		// {{if .Config.Debug}}
+		_ = n
 		log.Printf("[tunnel] Tunnel done, wrote %v bytes", n)
-		// {{end}}
 
 		cleanup(err)
 	}()

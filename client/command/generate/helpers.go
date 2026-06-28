@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// GetPhantomBinary - Get the binary of an implant based on it's profile.
 func GetPhantomBinary(profile *clientpb.ImplantProfile, con *console.PhantomClient) ([]byte, error) {
 	var data []byte
 
@@ -169,7 +168,6 @@ func registerImplantTargetFlagCompletions(cmd *cobra.Command, con *console.Phant
 	registerTargetFlagCompletion(cmd, "arch", compilerArchValues, con)
 }
 
-// FormatCompleter completes builds' architectures.
 func ArchCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		compiler, err := compilerTargets(con)
@@ -181,7 +179,6 @@ func ArchCompleter(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// FormatCompleter completes build operating systems.
 func OSCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		compiler, err := compilerTargets(con)
@@ -193,7 +190,6 @@ func OSCompleter(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// FormatCompleter completes build formats.
 func FormatCompleter() carapace.Action {
 	return carapace.ActionCallback(func(_ carapace.Context) carapace.Action {
 		return carapace.ActionValues([]string{
@@ -202,7 +198,6 @@ func FormatCompleter() carapace.Action {
 	})
 }
 
-// HTTPC2Completer - Completes the HTTP C2 PROFILES
 func HTTPC2Completer(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		grpcCtx, cancel := con.GrpcContext(nil)
@@ -220,7 +215,6 @@ func HTTPC2Completer(con *console.PhantomClient) carapace.Action {
 	})
 }
 
-// TrafficEncoderCompleter - Completes the names of traffic encoders.
 func TrafficEncodersCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		grpcCtx, cancel := con.GrpcContext(nil)

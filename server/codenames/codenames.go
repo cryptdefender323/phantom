@@ -1,22 +1,5 @@
 package codenames
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -39,7 +22,6 @@ var (
 	})
 )
 
-// readLines - Read lines of a text file into a slice
 func readLines(txtFilePath string) ([]string, error) {
 	file, err := os.Open(txtFilePath)
 	if err != nil {
@@ -62,7 +44,6 @@ func readLines(txtFilePath string) ([]string, error) {
 	return words, nil
 }
 
-// getRandomWord - Get a random word from a file, not cryptographically secure
 func getRandomWord(txtFilePath string) (string, error) {
 	appDir := assets.GetRootAppDir()
 	words, err := readLines(filepath.Join(appDir, txtFilePath))
@@ -77,17 +58,14 @@ func getRandomWord(txtFilePath string) (string, error) {
 	return strings.TrimSpace(word), nil
 }
 
-// RandomAdjective - Get a random noun, not cryptographically secure
 func RandomAdjective() (string, error) {
 	return getRandomWord("adjectives.txt")
 }
 
-// RandomNoun - Get a random noun, not cryptographically secure
 func RandomNoun() (string, error) {
 	return getRandomWord("nouns.txt")
 }
 
-// GetCodename - Returns a randomly generated 'codename'
 func GetCodename() (string, error) {
 	adjective, err := RandomAdjective()
 	if err != nil {

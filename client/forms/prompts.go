@@ -13,15 +13,12 @@ import (
 const defaultSelectHeight = 5
 
 func getTerminalWidth() int {
-	// Try to get actual terminal width
 	if width, _, err := term.GetSize(1); err == nil && width > 0 {
 		return width
 	}
-	// Fall back to a reasonable default
 	return 200
 }
 
-// Confirm prompts for a yes/no answer.
 func Confirm(title string, value *bool) error {
 	if value == nil {
 		return errors.New("confirm value is required")
@@ -38,7 +35,6 @@ func Confirm(title string, value *bool) error {
 	return runForm(form)
 }
 
-// Input prompts for a single-line string.
 func Input(title string, value *string) error {
 	if value == nil {
 		return errors.New("input value is required")
@@ -55,7 +51,6 @@ func Input(title string, value *string) error {
 	return runForm(form)
 }
 
-// Text prompts for multi-line input.
 func Text(title string, value *string) error {
 	if value == nil {
 		return errors.New("text value is required")
@@ -73,17 +68,14 @@ func Text(title string, value *string) error {
 	return runForm(form)
 }
 
-// Select prompts for a single selection from options.
 func Select(title string, options []string, value *string) error {
 	return selectPrompt(title, options, value, false)
 }
 
-// SelectRequired prompts for a single selection and requires a non-empty value.
 func SelectRequired(title string, options []string, value *string) error {
 	return selectPrompt(title, options, value, true)
 }
 
-// MultiSelect prompts for selecting multiple values.
 func MultiSelect(title string, options []string, value *[]string) error {
 	if value == nil {
 		return errors.New("multi-select value is required")
@@ -95,7 +87,6 @@ func MultiSelect(title string, options []string, value *[]string) error {
 	field := huh.NewMultiSelect[string]().
 		Title(title).
 		Options(makeStringOptions(options)...).
-		// huh.Select/MultiSelect Height includes title/description, so add 1 for the title line.
 		Height(listHeight(len(options)) + 1).
 		Value(value)
 
@@ -113,14 +104,12 @@ func selectPrompt(title string, options []string, value *string, required bool) 
 		return errors.New("select options are required")
 	}
 
-	// Save the original value in case the form is cancelled
 	originalValue := *value
 	ensureSelectedValue(options, value)
 
 	field := huh.NewSelect[string]().
 		Title(title).
 		Options(makeStringOptions(options)...).
-		// huh.Select Height includes title/description, so add 1 for the title line.
 		Height(listHeight(len(options)) + 1).
 		Value(value)
 
@@ -138,7 +127,6 @@ func selectPrompt(title string, options []string, value *string, required bool) 
 		WithWidth(getTerminalWidth())
 	err := runForm(form)
 
-	// On error restore the originalValue and return err
 	if err != nil {
 		*value = originalValue
 		return err

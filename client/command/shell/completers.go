@@ -8,7 +8,6 @@ import (
 	"github.com/rsteube/carapace"
 )
 
-// ShellIDCompleter completes IDs of managed local shells.
 func ShellIDCompleter(_ *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		results := make([]string, 0)

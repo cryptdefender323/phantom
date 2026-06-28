@@ -9,9 +9,7 @@ import (
 	"fmt"
 	clr "github.com/Ne0nd0g/go-clr"
 	"sync"
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 )
 
 var (
@@ -33,15 +31,11 @@ func (c *CLRInstance) GetRuntimeHost(runtime string) *clr.ICORRuntimeHost {
 	c.Lock()
 	defer c.Unlock()
 	if c.runtimeHost == nil {
-		// {{if .Config.Debug}}
 		log.Printf("Initializing CLR runtime host")
-		// {{end}}
 		c.runtimeHost, _ = clr.LoadCLR(runtime)
 		err := clr.RedirectStdoutStderr()
 		if err != nil {
-			// {{if .Config.Debug}}
 			log.Printf("could not redirect stdout/stderr: %v\n", err)
-			// {{end}}
 		}
 	}
 	return c.runtimeHost
@@ -63,27 +57,18 @@ func LoadAssembly(data []byte, assemblyArgs []string, runtime string) (string, e
 	} else {
 		methodInfo, err = clr.LoadAssembly(rtHost, data)
 		if err != nil {
-			// {{if .Config.Debug}}
 			log.Printf("could not load assembly: %v\n", err)
-			// {{end}}
 			return "", err
 		}
 		addAssembly(methodInfo, data)
 	}
 	if len(assemblyArgs) == 1 && assemblyArgs[0] == "" {
-		// for methods like Main(String[] args), if we pass an empty string slice
-		// the clr loader will not pass the argument and look for a method with
-		// no arguments, which won't work
 		assemblyArgs = []string{" "}
 	}
-	// {{if .Config.Debug}}
 	log.Printf("Assembly loaded, methodInfo: %+v\n", methodInfo)
 	log.Printf("Calling assembly with args: %+v\n", assemblyArgs)
-	// {{end}}
 	stdout, stderr := clr.InvokeAssembly(methodInfo, assemblyArgs)
-	// {{if .Config.Debug}}
 	log.Printf("Got output: %s\n%s\n", stdout, stderr)
-	// {{end}}
 	return fmt.Sprintf("%s\n%s", stdout, stderr), nil
 }
 

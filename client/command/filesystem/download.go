@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -79,7 +62,6 @@ func DownloadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 func prettifyDownloadName(path string) string {
 	nonAlphaNumericRegex, err := regexp.Compile("[^a-zA-Z0-9]+")
 	if err != nil {
-		// Well, we tried.
 		return path
 	}
 
@@ -88,7 +70,6 @@ func prettifyDownloadName(path string) string {
 
 	filteredString := nonAlphaNumericRegex.ReplaceAllString(pathNoSeparators, "_")
 
-	// Collapse multiple underscores into one
 	multipleUnderscoreRegex, err := regexp.Compile("_{2,}")
 	if err != nil {
 		return filteredString
@@ -96,7 +77,6 @@ func prettifyDownloadName(path string) string {
 
 	filteredString = multipleUnderscoreRegex.ReplaceAllString(filteredString, "_")
 
-	// If there is an underscore at the front of the filename, strip that off
 	filteredString, _ = strings.CutPrefix(filteredString, "_")
 
 	return filteredString
@@ -116,10 +96,6 @@ func HandleDownloadResponse(download *phantompb.Download, cmd *cobra.Command, ar
 		}
 	}
 
-	// Use download.Path because a glob matching a single file on the remote will not have the
-	// correct file name - the filename will contain the globs if we use the path from the user
-	// On non-Windows systems, filepath.Base will not see backslashes, so we will replace them
-	// on systems that do not use backslashes as path separators
 	remotePath := download.Path
 	if strings.Contains(download.Path, "\\") && string(os.PathSeparator) != "\\" {
 		remotePath = strings.ReplaceAll(download.Path, "\\", "/")
@@ -134,14 +110,12 @@ func HandleDownloadResponse(download *phantompb.Download, cmd *cobra.Command, ar
 	saveLoot, _ := cmd.Flags().GetBool("loot")
 
 	if download.ReadFiles == 0 {
-		// No files downloaded successfully.
 		con.PrintErrorf("No files downloaded from the implant - check permissions, path, and / or filters.\n")
 		return
 	}
 
 	if saveLoot {
 		lootName, _ := cmd.Flags().GetString("name")
-		// Hand off to the loot package to take care of looting
 		fType, _ := cmd.Flags().GetString("file-type")
 		fileType := loot.ValidateLootFileType(fType, download.Data)
 		loot.LootDownload(download, lootName, fileType, cmd, con)
@@ -160,7 +134,6 @@ func HandleDownloadResponse(download *phantompb.Download, cmd *cobra.Command, ar
 		}
 		if err == nil && fi.IsDir() {
 			if download.IsDir {
-				// Come up with a good file name - filters might make the filename ugly
 				session, beacon := con.ActiveTarget.Get()
 				implantName := ""
 				if session != nil {
@@ -172,17 +145,13 @@ func HandleDownloadResponse(download *phantompb.Download, cmd *cobra.Command, ar
 				fileName = fmt.Sprintf("%s_download_%s_%d.tar.gz", filepath.Base(implantName), filepath.Base(prettifyDownloadName(remotePath)), time.Now().Unix())
 			}
 			if runtime.GOOS == "windows" {
-				// Windows has a file path length of 260 characters
-				// +1 for the path separator before the file name
 				if len(dst)+len(fileName)+1 > 260 {
-					// Make an effort to shorten the file name. If this does not work, the operator will have to find somewhere else to put the file
 					fileName = fmt.Sprintf("down_%d.tar.gz", time.Now().Unix())
 				}
 			}
 			dst = filepath.Join(dst, fileName)
 		}
 
-		// Add an extension to a directory download if one is not provided.
 		if download.IsDir && (!strings.HasSuffix(dst, ".tgz") && !strings.HasSuffix(dst, ".tar.gz")) {
 			dst += ".tar.gz"
 		}

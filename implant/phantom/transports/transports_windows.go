@@ -88,9 +88,7 @@ func namedPipeConnect(uri *url.URL) (*Connection, error) {
 				connection.Cleanup()
 			}()
 			for envelope := range send {
-				// {{if .Config.Debug}}
 				log.Printf("[namedpipe] send loop envelope type %d\n", envelope.Type)
-				// {{end}}
 				pivot.WriteEnvelope(envelope)
 			}
 		}()
@@ -103,28 +101,20 @@ func namedPipeConnect(uri *url.URL) (*Connection, error) {
 					break
 				}
 				if err != nil {
-					// {{if .Config.Debug}}
 					log.Printf("[namedpipe] read envelope error: %s", err)
-					// {{end}}
 					continue
 				}
 				if envelope == nil {
-					// {{if .Config.Debug}}
 					log.Printf("[namedpipe] read nil envelope")
-					// {{end}}
 					continue
 				}
 				if envelope.Type == pb.MsgPivotPeerPing {
-					// {{if .Config.Debug}}
 					log.Printf("[namedpipe] received peer pong")
-					// {{end}}
 					continue
 				}
 				if err == nil {
 					recv <- envelope
-					// {{if .Config.Debug}}
 					log.Printf("[namedpipe] Receive loop envelope type %d\n", envelope.Type)
-					// {{end}}
 				}
 			}
 		}()
@@ -135,4 +125,3 @@ func namedPipeConnect(uri *url.URL) (*Connection, error) {
 	return connection, nil
 }
 
-// {{end}} -IncludeNamePipe

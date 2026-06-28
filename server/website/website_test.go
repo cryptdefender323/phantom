@@ -1,22 +1,5 @@
 package website
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -94,7 +77,6 @@ func TestGetContent(t *testing.T) {
 		t.Error(err)
 	}
 
-	// Website 1
 	content, err := GetContent(website1, "/data1")
 	if err != nil {
 		t.Error(err)
@@ -108,7 +90,6 @@ func TestGetContent(t *testing.T) {
 		t.Errorf("Content does not match sample")
 	}
 
-	// Website 2
 	content2, err := GetContent(website2, "/data2")
 	if err != nil {
 		t.Error(err)

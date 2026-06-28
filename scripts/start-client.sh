@@ -15,7 +15,6 @@ if [ ! -f "$PHANTOM_DIR/phantom-client" ]; then
     exit 1
 fi
 
-# Check for config files
 if [ ! -d "$CONFIG_DIR" ] || [ -z "$(ls -A "$CONFIG_DIR" 2>/dev/null)" ]; then
     echo -e "${RED}[!] No config files found at: $CONFIG_DIR${NC}"
     echo ""
@@ -31,7 +30,6 @@ if [ ! -d "$CONFIG_DIR" ] || [ -z "$(ls -A "$CONFIG_DIR" 2>/dev/null)" ]; then
     exit 1
 fi
 
-# Show available configs
 echo -e "${CYAN}[*] Available operator configs:${NC}"
 ls "$CONFIG_DIR"/*.cfg 2>/dev/null | while read f; do
     echo "    - $(basename $f)"

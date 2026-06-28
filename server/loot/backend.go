@@ -1,22 +1,5 @@
 package loot
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -33,20 +16,16 @@ import (
 )
 
 var (
-	// ErrInvalidLootID - Invalid Loot ID
 	ErrInvalidLootID = errors.New("invalid loot id")
-	// ErrLootNotFound - Loot not found
 	ErrLootNotFound = errors.New("loot not found")
 
 	lootLog = log.NamedLogger("loot", "backend")
 )
 
-// LocalBackend - A loot backend that saves files locally to disk
 type LocalBackend struct {
 	LocalFileDir string
 }
 
-// Add - Add a piece of loot
 func (l *LocalBackend) Add(loot *clientpb.Loot) (*clientpb.Loot, error) {
 	host, err := db.HostByHostUUID(loot.OriginHostUUID)
 	var hostID uuid.UUID
@@ -80,7 +59,6 @@ func (l *LocalBackend) Add(loot *clientpb.Loot) (*clientpb.Loot, error) {
 		}
 	}
 
-	// Fetch a fresh version of the object
 	loot, err = l.GetContent(dbLoot.ID.String(), false)
 	if loot.File != nil {
 		loot.File.Data = nil
@@ -88,7 +66,6 @@ func (l *LocalBackend) Add(loot *clientpb.Loot) (*clientpb.Loot, error) {
 	return loot, err
 }
 
-// Update - Update metadata about loot, currently only 'name' can be changed
 func (l *LocalBackend) Update(lootReq *clientpb.Loot) (*clientpb.Loot, error) {
 	dbSession := db.Session()
 	lootUUID, err := uuid.FromString(lootReq.ID)
@@ -111,7 +88,6 @@ func (l *LocalBackend) Update(lootReq *clientpb.Loot) (*clientpb.Loot, error) {
 	return l.GetContent(lootReq.ID, false)
 }
 
-// Rm - Remove a piece of loot
 func (l *LocalBackend) Rm(lootID string) error {
 	dbSession := db.Session()
 	lootUUID, err := uuid.FromString(lootID)
@@ -124,7 +100,6 @@ func (l *LocalBackend) Rm(lootID string) error {
 		return ErrLootNotFound
 	}
 
-	// File Loot
 	lootLocalFile := filepath.Join(l.LocalFileDir, dbLoot.ID.String())
 	if _, err := os.Stat(lootLocalFile); !os.IsNotExist(err) {
 		err = os.Remove(lootLocalFile)
@@ -137,7 +112,6 @@ func (l *LocalBackend) Rm(lootID string) error {
 	return result.Error
 }
 
-// GetContent - Get the content of a piece of loot
 func (l *LocalBackend) GetContent(lootID string, eager bool) (*clientpb.Loot, error) {
 	dbSession := db.Session()
 	lootUUID, err := uuid.FromString(lootID)
@@ -150,10 +124,8 @@ func (l *LocalBackend) GetContent(lootID string, eager bool) (*clientpb.Loot, er
 		return nil, ErrLootNotFound
 	}
 
-	// Re-construct protobuf object
 	loot := dbLoot.ToProtobuf()
 
-	// File Loot
 	lootLocalFile := filepath.Join(l.LocalFileDir, dbLoot.ID.String())
 	if _, err := os.Stat(lootLocalFile); !os.IsNotExist(err) {
 		data, err := os.ReadFile(lootLocalFile)
@@ -170,7 +142,6 @@ func (l *LocalBackend) GetContent(lootID string, eager bool) (*clientpb.Loot, er
 	return loot, nil
 }
 
-// All - Get all loot
 func (l *LocalBackend) All() *clientpb.AllLoot {
 	dbSession := db.Session()
 	allDBLoot := []*models.Loot{}

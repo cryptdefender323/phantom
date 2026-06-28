@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the hex-edit command.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	hexEditCmd := &cobra.Command{
 		Use:     consts.HexEditStr + " <remote path>",

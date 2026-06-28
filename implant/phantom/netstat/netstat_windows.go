@@ -1,26 +1,3 @@
-/*
- MIT License
-
- Copyright (c) 2018 Cihangir Akturk
-
- Permission is hereby granted, free of charge, to any person obtaining a copy
- of this software and associated documentation files (the "Software"), to deal
- in the Software without restriction, including without limitation the rights
- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- copies of the Software, and to permit persons to whom the Software is
- furnished to do so, subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE.
-*/
 
 package netstat
 
@@ -57,7 +34,6 @@ var (
 	procProcess32Next       = modkernel32.NewProc("Process32Next")
 )
 
-// Socket states
 const (
 	Close       SkState = 0x01
 	Listen              = 0x02
@@ -75,7 +51,7 @@ const (
 
 var skStates = [...]string{
 	"UNKNOWN",
-	"", // CLOSE
+	"",
 	"LISTEN",
 	"SYN_SENT",
 	"SYN_RECV",
@@ -168,8 +144,6 @@ func (t *MibTCPTable2) Rows() []MibTCPRow2 {
 	return s
 }
 
-// MibTCP6Row2 structure contains information that describes an IPv6 TCP
-// connection.
 type MibTCP6Row2 struct {
 	LocalAddr  WinSock6
 	RemoteAddr WinSock6
@@ -182,8 +156,6 @@ func (m *MibTCP6Row2) LocalSock() *SockAddr  { return m.LocalAddr.Sock() }
 func (m *MibTCP6Row2) RemoteSock() *SockAddr { return m.RemoteAddr.Sock() }
 func (m *MibTCP6Row2) SockState() SkState    { return SkState(m.State) }
 
-// MibTCP6Table2 structure contains a table of IPv6 TCP connections on the
-// local computer.
 type MibTCP6Table2 struct {
 	NumEntries uint32
 	Table      [1]MibTCP6Row2
@@ -198,10 +170,6 @@ func (t *MibTCP6Table2) Rows() []MibTCP6Row2 {
 	return s
 }
 
-// MibUDPRowOwnerPID structure contains an entry from the User Datagram
-// Protocol (UDP) listener table for IPv4 on the local computer. The entry also
-// includes the process ID (PID) that issued the call to the bind function for
-// the UDP endpoint
 type MibUDPRowOwnerPID struct {
 	WinSock
 	WinPid
@@ -211,10 +179,6 @@ func (m *MibUDPRowOwnerPID) LocalSock() *SockAddr  { return m.Sock() }
 func (m *MibUDPRowOwnerPID) RemoteSock() *SockAddr { return &SockAddr{net.IPv4zero, 0} }
 func (m *MibUDPRowOwnerPID) SockState() SkState    { return Close }
 
-// MibUDPTableOwnerPID structure contains the User Datagram Protocol (UDP)
-// listener table for IPv4 on the local computer. The table also includes the
-// process ID (PID) that issued the call to the bind function for each UDP
-// endpoint.
 type MibUDPTableOwnerPID struct {
 	NumEntries uint32
 	Table      [1]MibUDPRowOwnerPID
@@ -229,8 +193,6 @@ func (t *MibUDPTableOwnerPID) Rows() []MibUDPRowOwnerPID {
 	return s
 }
 
-// MibUDP6RowOwnerPID serves the same purpose as MibUDPRowOwnerPID, except that
-// the information in this case is for IPv6.
 type MibUDP6RowOwnerPID struct {
 	WinSock6
 	WinPid
@@ -240,7 +202,6 @@ func (m *MibUDP6RowOwnerPID) LocalSock() *SockAddr  { return m.Sock() }
 func (m *MibUDP6RowOwnerPID) RemoteSock() *SockAddr { return &SockAddr{net.IPv4zero, 0} }
 func (m *MibUDP6RowOwnerPID) SockState() SkState    { return Close }
 
-// MibUDP6TableOwnerPID serves the same purpose as MibUDPTableOwnerPID for IPv6
 type MibUDP6TableOwnerPID struct {
 	NumEntries uint32
 	Table      [1]MibUDP6RowOwnerPID
@@ -255,8 +216,6 @@ func (t *MibUDP6TableOwnerPID) Rows() []MibUDP6RowOwnerPID {
 	return s
 }
 
-// Processentry32 describes an entry from a list of the processes residing in
-// the system address space when a snapshot was taken
 type Processentry32 struct {
 	Size                uint32
 	CntUsage            uint32
@@ -296,7 +255,6 @@ func getTCPTable2(proc uintptr, order bool) ([]byte, error) {
 		buf  []byte
 	)
 
-	// determine size
 	err := rawGetTCPTable2(proc, unsafe.Pointer(nil), &size, false)
 	if err != nil && err != errInsuffBuff {
 		return nil, err
@@ -310,7 +268,6 @@ func getTCPTable2(proc uintptr, order bool) ([]byte, error) {
 	return buf, nil
 }
 
-// GetTCPTable2 function retrieves the IPv4 TCP connection table
 func GetTCPTable2(order bool) (*MibTCPTable2, error) {
 	b, err := getTCPTable2(procGetTCPTable2.Addr(), true)
 	if err != nil {
@@ -319,7 +276,6 @@ func GetTCPTable2(order bool) (*MibTCPTable2, error) {
 	return (*MibTCPTable2)(unsafe.Pointer(&b[0])), nil
 }
 
-// GetTCP6Table2 function retrieves the IPv6 TCP connection table
 func GetTCP6Table2(order bool) (*MibTCP6Table2, error) {
 	b, err := getTCPTable2(procGetTCP6Table2.Addr(), true)
 	if err != nil {
@@ -328,11 +284,8 @@ func GetTCP6Table2(order bool) (*MibTCP6Table2, error) {
 	return (*MibTCP6Table2)(unsafe.Pointer(&b[0])), nil
 }
 
-// The UDPTableClass enumeration defines the set of values used to indicate
-// the type of table returned by calls to GetExtendedUDPTable
 type UDPTableClass uint
 
-// Possible table class values
 const (
 	UDPTableBasic UDPTableClass = iota
 	UDPTableOwnerPID
@@ -362,8 +315,6 @@ func getExtendedUDPTable(table unsafe.Pointer, size *uint32, order bool, af uint
 	return nil
 }
 
-// GetExtendedUDPTable function retrieves a table that contains a list of UDP
-// endpoints available to the application
 func GetExtendedUDPTable(order bool, af uint32, cl UDPTableClass) ([]byte, error) {
 	var size uint32
 	err := getExtendedUDPTable(nil, &size, order, af, cl)
@@ -394,12 +345,8 @@ func GetUDP6TableOwnerPID(order bool) (*MibUDP6TableOwnerPID, error) {
 	return (*MibUDP6TableOwnerPID)(unsafe.Pointer(&b[0])), nil
 }
 
-// ProcessSnapshot wraps the syscall.Handle, which represents a snapshot of
-// the specified processes.
 type ProcessSnapshot syscall.Handle
 
-// CreateToolhelp32Snapshot takes a snapshot of the specified processes, as
-// well as the heaps, modules, and threads used by these processes
 func CreateToolhelp32Snapshot(flags uint32, pid uint32) (ProcessSnapshot, error) {
 	r1, _, callErr := syscall.Syscall(
 		procCreateSnapshot.Addr(),
@@ -416,7 +363,6 @@ func CreateToolhelp32Snapshot(flags uint32, pid uint32) (ProcessSnapshot, error)
 	return ret, nil
 }
 
-// ProcPIDToName translates PID to a name
 func (snp ProcessSnapshot) ProcPIDToName(pid uint32) string {
 	var processEntry Processentry32
 	processEntry.Size = uint32(unsafe.Sizeof(processEntry))
@@ -436,13 +382,10 @@ func (snp ProcessSnapshot) ProcPIDToName(pid uint32) string {
 	}
 }
 
-// Close releases underlying win32 handle
 func (snp ProcessSnapshot) Close() error {
 	return syscall.CloseHandle(syscall.Handle(snp))
 }
 
-// Process32First retrieves information about the first process encountered
-// in a system snapshot
 func Process32First(handle syscall.Handle, pe *Processentry32) error {
 	pe.Size = uint32(unsafe.Sizeof(*pe))
 	r1, _, callErr := syscall.Syscall(
@@ -459,8 +402,6 @@ func Process32First(handle syscall.Handle, pe *Processentry32) error {
 	return nil
 }
 
-// Process32Next retrieves information about the next process
-// recorded in a system snapshot
 func Process32Next(handle syscall.Handle, pe *Processentry32) error {
 	pe.Size = uint32(unsafe.Sizeof(*pe))
 	r1, _, callErr := syscall.Syscall(
@@ -477,7 +418,6 @@ func Process32Next(handle syscall.Handle, pe *Processentry32) error {
 	return nil
 }
 
-// StringFromNullTerminated returns a string from a nul-terminated byte slice
 func StringFromNullTerminated(b []byte) string {
 	n := bytes.IndexByte(b, '\x00')
 	if n < 1 {

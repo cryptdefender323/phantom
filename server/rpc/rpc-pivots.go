@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -27,7 +10,6 @@ import (
 	"github.com/cryptdefender3232/phantom/server/core"
 )
 
-// PivotGraph - Return the server's pivot graph
 func (rpc *Server) PivotGraph(ctx context.Context, req *commonpb.Empty) (*clientpb.PivotGraph, error) {
 	pivotGraph := &clientpb.PivotGraph{
 		Children: []*clientpb.PivotGraphEntry{},
@@ -38,7 +20,6 @@ func (rpc *Server) PivotGraph(ctx context.Context, req *commonpb.Empty) (*client
 	return pivotGraph, nil
 }
 
-// PivotSessionListeners - Get a list of all pivot listeners from an implant
 func (rpc *Server) PivotSessionListeners(ctx context.Context, req *phantompb.PivotListenersReq) (*phantompb.PivotListeners, error) {
 	resp := &phantompb.PivotListeners{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(req, resp)
@@ -48,7 +29,6 @@ func (rpc *Server) PivotSessionListeners(ctx context.Context, req *phantompb.Piv
 	return resp, nil
 }
 
-// PivotStartListener - Instruct the implant to start a pivot listener
 func (rpc *Server) PivotStartListener(ctx context.Context, req *phantompb.PivotStartListenerReq) (*phantompb.PivotListener, error) {
 	resp := &phantompb.PivotListener{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(req, resp)
@@ -58,7 +38,6 @@ func (rpc *Server) PivotStartListener(ctx context.Context, req *phantompb.PivotS
 	return resp, nil
 }
 
-// PivotStopListener - Instruct the implant to stop a pivot listener
 func (rpc *Server) PivotStopListener(ctx context.Context, req *phantompb.PivotStopListenerReq) (*commonpb.Empty, error) {
 	resp := &phantompb.PivotListener{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(req, resp)

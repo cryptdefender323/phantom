@@ -9,10 +9,8 @@ import (
 
 const defaultSelectHeight = 10
 
-// ErrUserAborted exposes the huh user-abort sentinel for callers.
 var ErrUserAborted = huh.ErrUserAborted
 
-// SelectOperator prompts for a single operator selection.
 func SelectOperator(title string, operators []string, value *string) error {
 	if value == nil {
 		return errors.New("operator selection value is required")

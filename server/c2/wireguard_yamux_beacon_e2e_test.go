@@ -24,8 +24,6 @@ import (
 )
 
 func TestWGYamux_Beacon_EndToEndAsyncPingRPC(t *testing.T) {
-	// NOTE: If you run this test in a restricted environment where writes to
-	// `~/.phantom` are blocked, set `PHANTOM_ROOT_DIR` to a writable temp dir.
 
 	grpcServer, grpcListener, err := transport.LocalListener()
 	if err != nil {
@@ -106,8 +104,6 @@ func TestWGYamux_Beacon_EndToEndAsyncPingRPC(t *testing.T) {
 }
 
 func TestWGYamux_Beacon_EndToEndAsyncMixedRPCs(t *testing.T) {
-	// NOTE: If you run this test in a restricted environment where writes to
-	// `~/.phantom` are blocked, set `PHANTOM_ROOT_DIR` to a writable temp dir.
 
 	grpcServer, grpcListener, err := transport.LocalListener()
 	if err != nil {

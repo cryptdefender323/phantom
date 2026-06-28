@@ -1,22 +1,5 @@
 package alias
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -33,7 +16,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// AliasesCmd - The alias command.
 func AliasesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) error {
 	if 0 < len(loadedAliases) {
 		PrintAliases(con)
@@ -44,7 +26,6 @@ func AliasesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) e
 	return nil
 }
 
-// PrintAliases - Print a list of loaded aliases.
 func PrintAliases(con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -87,7 +68,6 @@ func PrintAliases(con *console.PhantomClient) {
 	con.Println(tw.Render())
 }
 
-// AliasCommandNameCompleter - Completer for installed extensions command names.
 func AliasCommandNameCompleter(prefix string, args []string, con *console.PhantomClient) []string {
 	results := []string{}
 	for name := range loadedAliases {
@@ -128,7 +108,6 @@ func getInstalledManifests() map[string]*AliasManifest {
 	return installedManifests
 }
 
-// AliasCommandNameCompleter - Completer for installed extensions command names.
 func AliasCompleter() carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		results := []string{}

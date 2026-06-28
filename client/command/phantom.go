@@ -1,22 +1,5 @@
 package command
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -58,7 +41,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// PhantomCommands returns all commands bound to the implant menu.
 func PhantomCommands(con *client.PhantomClient) console.Commands {
 	phantomCommands := func() *cobra.Command {
 		phantom := &cobra.Command{
@@ -72,29 +54,20 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			phantom.SilenceUsage = true
 		}
 
-		// Utility function to be used for binding new commands to
-		// the phantom menu: call the function with the name of the
-		// group under which this/these commands should be added,
-		// and the group will be automatically created if needed.
 		bind := makeBind(phantom, con)
 
-		// [ Core ]
 		bind(consts.PhantomCoreHelpGroup,
 			ai.Commands,
 			docscmd.Commands,
 			reconfig.Commands,
-			// sessions.Commands,
 			sessions.PhantomCommands,
 			kill.Commands,
-			// use.Commands,
 			tasks.Commands,
 			pivots.Commands,
 			aka.ImplantCommands,
 		)
 
-		// [ Info ]
 		bind(consts.InfoHelpGroup,
-			// info.Commands,
 			info.PhantomCommands,
 			screenshot.Commands,
 			environment.Commands,
@@ -102,14 +75,12 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			extensions.PhantomCommands,
 		)
 
-		// [ Filesystem ]
 		bind(consts.FilesystemHelpGroup,
 			edit.Commands,
 			hexedit.Commands,
 			filesystem.Commands,
 		)
 
-		// [ Network tools ]
 		bind(consts.NetworkHelpGroup,
 			network.Commands,
 			rportfwd.Commands,
@@ -118,7 +89,6 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			wireguard.PhantomCommands,
 		)
 
-		// [ Execution ]
 		bind(consts.ExecutionHelpGroup,
 			shell.Commands,
 			exec.Commands,
@@ -128,25 +98,19 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			wasm.Commands,
 		)
 
-		// [ Privileges ]
 		bind(consts.PrivilegesHelpGroup,
 			privilege.Commands,
 		)
 
-		// [ Processes ]
 		bind(consts.ProcessHelpGroup,
 			processes.Commands,
 		)
 
-		// [ Aliases ]
 		bind(consts.AliasHelpGroup)
 
-		// [ Extensions ]
 		bind(consts.ExtensionHelpGroup)
 
-		// [ Post-command declaration setup ]----------------------------------------
 
-		// Load Aliases
 		aliasManifests := assets.GetInstalledAliasManifests()
 		for _, manifest := range aliasManifests {
 			_, err := alias.LoadAlias(manifest, phantom, con)
@@ -156,14 +120,10 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			}
 		}
 
-		// Load Extensions
 		extensionManifests := extensions.GetAllExtensionManifests()
 		for _, manifest := range extensionManifests {
 			mext, err := extensions.LoadExtensionManifest(manifest)
-			// Absorb error in case there's no extensions manifest
 			if err != nil {
-				//con doesn't appear to be initialised here?
-				//con.PrintErrorf("Failed to load extension: %s", err)
 				fmt.Printf("Failed to load extension: %s\n", err)
 				continue
 			}
@@ -173,16 +133,11 @@ func PhantomCommands(con *client.PhantomClient) console.Commands {
 			}
 		}
 
-		// [ Post-command declaration setup ]----------------------------------------
 
-		// Everything below this line should preferably not be any command binding
-		// (although you can do so without fear). If there are any final modifications
-		// to make to the server menu command tree, it time to do them here.
 
 		phantom.InitDefaultHelpCmd()
 		phantom.SetHelpCommandGroupID(consts.PhantomCoreHelpGroup)
 
-		// Compute which commands should be available based on the current session/beacon.
 		con.ExposeCommands()
 
 		return phantom

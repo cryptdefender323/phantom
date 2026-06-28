@@ -1,6 +1,3 @@
-// Copyright (c) 2021 Andreas Auernhammer. All rights reserved.
-// Use of this source code is governed by a license that can be
-// found in the LICENSE file.
 
 package minisign
 
@@ -57,11 +54,11 @@ var unmarshalPublicKeyTests = []struct {
 			bytes: [32]byte{121, 165, 97, 231, 14, 224, 140, 211, 231, 84, 198, 62, 155, 214, 185, 195, 82, 10, 29, 66, 4, 205, 16, 77, 162, 231, 239, 118, 59, 24, 83, 183},
 		},
 	},
-	{ // Invalid algorithm
+	{
 		Text:       "RmQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3",
 		ShouldFail: true,
 	},
-	{ // Invalid public key b/c too long
+	{
 		Text:       "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3bhQ=",
 		ShouldFail: true,
 	},

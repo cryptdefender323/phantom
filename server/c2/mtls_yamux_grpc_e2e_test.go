@@ -31,8 +31,6 @@ import (
 )
 
 func TestMTLSYamux_EndToEndPingRPC(t *testing.T) {
-	// NOTE: If you run this test in a restricted environment where writes to
-	// `~/.phantom` are blocked, set `PHANTOM_ROOT_DIR` to a writable temp dir.
 
 	t.Cleanup(func() {
 		for _, session := range core.Sessions.All() {
@@ -123,8 +121,6 @@ func TestMTLSYamux_EndToEndPingRPC(t *testing.T) {
 }
 
 func TestMTLSYamux_EndToEndMixedRPCs(t *testing.T) {
-	// NOTE: If you run this test in a restricted environment where writes to
-	// `~/.phantom` are blocked, set `PHANTOM_ROOT_DIR` to a writable temp dir.
 
 	t.Cleanup(func() {
 		for _, session := range core.Sessions.All() {

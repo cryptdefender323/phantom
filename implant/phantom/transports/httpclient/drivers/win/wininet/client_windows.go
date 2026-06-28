@@ -19,8 +19,6 @@ const (
 	ERROR_INTERNET_FORCE_RETRY          uint32 = INTERNET_ERROR_BASE + 32
 )
 
-// Client is a struct containing relevant metadata to make HTTP
-// requests.
 type Client struct {
 	handle          uintptr
 	Timeout         time.Duration
@@ -31,15 +29,12 @@ type Client struct {
 	AskProxyCreds bool
 }
 
-// NewClient will return a pointer to a new Client instance that
-// simply wraps the net/http.Client type.
 func NewClient(userAgent string) (*Client, error) {
 	var client = &Client{
 		CookieJar: cookieJar(),
 	}
 	var err error
 
-	// Create session
 	client.handle, err = InternetOpenW(
 		userAgent,
 		InternetOpenTypePreconfig,
@@ -53,7 +48,6 @@ func NewClient(userAgent string) (*Client, error) {
 	return client, nil
 }
 
-// Do will send the HTTP request and return an HTTP response.
 func (c *Client) Do(request *http.Request) (*http.Response, error) {
 	var buf []byte
 	var err error
@@ -207,7 +201,6 @@ func promptUserPassword(reqHandle uintptr) error {
 	return nil
 }
 
-// Jar - CookieJar implementation that ignores domains/origins
 type Jar struct {
 	lk      sync.Mutex
 	cookies []*Cookie
@@ -220,29 +213,22 @@ func cookieJar() *Jar {
 	}
 }
 
-// NewJar - Get a new instance of a cookie jar
 func NewJar() *Jar {
 	jar := new(Jar)
 	jar.cookies = make([]*Cookie, 0)
 	return jar
 }
 
-// SetCookies handles the receipt of the cookies in a reply for the
-// given URL (which is ignored).
 func (jar *Jar) SetCookies(u *url.URL, cookies []*Cookie) {
 	jar.lk.Lock()
 	jar.cookies = append(jar.cookies, cookies...)
 	jar.lk.Unlock()
 }
 
-// Cookies returns the cookies to send in a request for the given URL.
-// It is up to the implementation to honor the standard cookie use
-// restrictions such as in RFC 6265 (which we do not).
 func (jar *Jar) Cookies(u *url.URL) []*Cookie {
 	return jar.cookies
 }
 
-// Close will close the client handle
 func (c *Client) Close() {
 	if c.handle != 0 {
 		InternetCloseHandle(c.handle)

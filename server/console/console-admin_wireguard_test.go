@@ -258,9 +258,6 @@ func runWrappedMultiplayerWireGuardUnaryWithBackgroundStreams(t *testing.T, useE
 		})
 	}
 
-	// Let the background streams settle before issuing the unary call. The
-	// interactive console opens these streams first and only later runs
-	// unary RPC-backed commands like "operators".
 	if useEvents || useTunnel {
 		time.Sleep(2 * time.Second)
 	}

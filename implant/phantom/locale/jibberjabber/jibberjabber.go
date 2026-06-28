@@ -2,13 +2,8 @@ package jibberjabber
 
 import (
 	"errors"
-//	"fmt"
-//	"sort"
 	"strings"
-//	"sync"
 
-//	"golang.org/x/text/language"
-//	"golang.org/x/text/language/display"
 )
 
 var (
@@ -32,13 +27,8 @@ func splitLocale(locale string) (string, string) {
 	return language, territory
 }
 
-/**
- * languageServer
- */
 
 
-// IsError checks an error you received from one of jibberjabber's funcs for a jibberjabber error like `ErrLangDetectFail`.
-// Reason you cannot use e.g. `errors.Is()`: currently, golang does not allow native chain-wrapping errors. Therefore, `errors.Unwrap()`, `errors.Is()` & Co. won't return `true` for jibberjabber errors.
 func IsError(err error, jjError error) bool {
 	return strings.HasPrefix(err.Error(), jjError.Error())
 }

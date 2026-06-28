@@ -26,7 +26,6 @@ const (
 	beaconPollInterval = 1 * time.Second
 )
 
-// HexEditCmd downloads a remote file, opens it in a hex editor, and optionally uploads changes.
 func HexEditCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {

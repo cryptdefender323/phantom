@@ -1,22 +1,5 @@
 package registry
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -30,7 +13,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
 )
 
-// RegListSubKeysCmd - List sub registry keys
 func RegListSubKeysCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -72,7 +54,6 @@ func RegListSubKeysCmd(cmd *cobra.Command, con *console.PhantomClient, args []st
 	}
 }
 
-// PrintListSubKeys - Print the list sub keys command result
 func PrintListSubKeys(regList *phantompb.RegistrySubKeyList, hive string, regPath string, con *console.PhantomClient) {
 	if regList.Response != nil && regList.Response.Err != "" {
 		con.PrintErrorf("%s\n", regList.Response.Err)
@@ -86,7 +67,6 @@ func PrintListSubKeys(regList *phantompb.RegistrySubKeyList, hive string, regPat
 	}
 }
 
-// RegListValuesCmd - List registry values
 func RegListValuesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -123,7 +103,6 @@ func RegListValuesCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 	}
 }
 
-// PrintListValues - Print the registry list values
 func PrintListValues(regList *phantompb.RegistryValuesList, hive string, regPath string, con *console.PhantomClient) {
 	if regList.Response != nil && regList.Response.Err != "" {
 		con.PrintErrorf("%s\n", regList.Response.Err)

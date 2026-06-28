@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ShellcodeEncodersEncodeCmd - Encode shellcode files with server encoders.
 func ShellcodeEncodersEncodeCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	encoderFlag, _ := cmd.Flags().GetString("encoder")
 	if strings.TrimSpace(encoderFlag) == "" {

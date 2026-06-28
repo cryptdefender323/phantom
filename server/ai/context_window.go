@@ -21,8 +21,6 @@ const (
 	openRouterContextWindowCacheTTL       = 6 * time.Hour
 )
 
-// ContextWindowUsage captures the provider-reported token usage for a turn and,
-// when available, the model context window used to render the client-side meter.
 type ContextWindowUsage struct {
 	InputTokens                  int64
 	OutputTokens                 int64

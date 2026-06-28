@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -28,13 +11,11 @@ import (
 )
 
 var (
-	// tunnelsStorage - Holds refs to all tunnels
 	tunnelsStorage *tunnels
 
 	tunnelsSingletonLock = &sync.Mutex{}
 )
 
-// GetTunnels - singleton function that returns or initializes all tunnels
 func GetTunnels() *tunnels {
 	tunnelsSingletonLock.Lock()
 	defer tunnelsSingletonLock.Unlock()
@@ -52,8 +33,6 @@ func GetTunnels() *tunnels {
 	return tunnelsStorage
 }
 
-// Holds the tunnels locally so we can map incoming data
-// messages to the tunnel
 type tunnels struct {
 	tunnels     *map[uint64]*TunnelIO
 	mutex       *sync.RWMutex
@@ -70,7 +49,6 @@ func (t *tunnels) SetStream(stream rpcpb.PhantomRPC_TunnelDataClient) {
 	t.stream = stream
 }
 
-// Get - Get a tunnel
 func (t *tunnels) Get(tunnelID uint64) *TunnelIO {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
@@ -80,8 +58,6 @@ func (t *tunnels) Get(tunnelID uint64) *TunnelIO {
 	return (*t.tunnels)[tunnelID]
 }
 
-// send - safe way to send a message to the stream
-// protobuf stream allow only one writer at a time, so just in case there is a mutex for it
 func (t *tunnels) send(tunnelData *phantompb.TunnelData) error {
 	t.streamMutex.Lock()
 	defer t.streamMutex.Unlock()
@@ -95,7 +71,6 @@ func (t *tunnels) send(tunnelData *phantompb.TunnelData) error {
 	return t.stream.Send(tunnelData)
 }
 
-// Start - Add a tunnel to the core mapper
 func (t *tunnels) Start(tunnelID uint64, sessionID string) *TunnelIO {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
@@ -125,11 +100,10 @@ func (t *tunnels) Start(tunnelID uint64, sessionID string) *TunnelIO {
 		log.Printf("Tunnel Send channel looks closed now. %d", tunnelID)
 	}(tunnel)
 
-	tunnel.Send <- make([]byte, 0) // Send "zero" message to bind client to tunnel
+	tunnel.Send <- make([]byte, 0)
 	return tunnel
 }
 
-// Close - Close the tunnel channels
 func (t *tunnels) Close(tunnelID uint64) {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
@@ -145,7 +119,6 @@ func (t *tunnels) Close(tunnelID uint64) {
 	}
 }
 
-// CloseForSession - closing all tunnels for specified session id
 func (t *tunnels) CloseForSession(sessionID string) {
 	t.mutex.RLock()
 	defer t.mutex.RUnlock()
@@ -153,7 +126,6 @@ func (t *tunnels) CloseForSession(sessionID string) {
 
 	for tunnelID, tunnel := range *t.tunnels {
 		if tunnel.SessionID == sessionID {
-			// Weird way to avoid deadlocks but let it be
 			go func(tunnelID uint64) {
 				GetTunnels().Close(tunnelID)
 			}(tunnelID)
@@ -161,8 +133,6 @@ func (t *tunnels) CloseForSession(sessionID string) {
 	}
 }
 
-// Reset closes all open tunnels and clears the underlying storage/stream.
-// This is used when switching servers inside a single client process.
 func (t *tunnels) Reset() {
 	t.SetStream(nil)
 

@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"os"
@@ -86,12 +69,10 @@ pe:
   #   address_of_name_ordinals: 0
 `
 
-// SpoofMetadataConfig stores default metadata spoofing inputs for generate commands.
 type SpoofMetadataConfig struct {
 	PE *PESpoofMetadataConfig `json:"pe,omitempty" yaml:"pe,omitempty"`
 }
 
-// PESpoofMetadataConfig stores PE-specific spoofing inputs.
 type PESpoofMetadataConfig struct {
 	Source *SpoofMetadataDataSource `json:"source,omitempty" yaml:"source,omitempty"`
 	Icon   *SpoofMetadataDataSource `json:"icon,omitempty" yaml:"icon,omitempty"`
@@ -102,8 +83,6 @@ type PESpoofMetadataConfig struct {
 	ExportDirectory          *ImageExportDirectory          `json:"export_directory,omitempty" yaml:"export_directory,omitempty"`
 }
 
-// SpoofMetadataDataSource points to bytes that should be sent to the server.
-// Either Path or Base64 may be set.
 type SpoofMetadataDataSource struct {
 	Name   string `json:"name,omitempty" yaml:"name,omitempty"`
 	Path   string `json:"path,omitempty" yaml:"path,omitempty"`
@@ -145,14 +124,11 @@ type ImageExportDirectory struct {
 	AddressOfNameOrdinals uint32 `json:"address_of_name_ordinals,omitempty" yaml:"address_of_name_ordinals,omitempty"`
 }
 
-// SpoofMetadataConfigPath returns the spoof metadata config file path.
 func SpoofMetadataConfigPath() string {
 	rootDir, _ := filepath.Abs(GetRootAppDir())
 	return filepath.Join(rootDir, spoofMetadataFileName)
 }
 
-// LoadSpoofMetadataConfig loads spoof metadata config from disk, writing defaults
-// if the file is missing.
 func LoadSpoofMetadataConfig() (*SpoofMetadataConfig, error) {
 	config := defaultSpoofMetadataConfig()
 	configPath := SpoofMetadataConfigPath()
@@ -175,7 +151,6 @@ func LoadSpoofMetadataConfig() (*SpoofMetadataConfig, error) {
 	return config, nil
 }
 
-// SaveSpoofMetadataConfig writes spoof metadata config to disk.
 func SaveSpoofMetadataConfig(config *SpoofMetadataConfig) error {
 	if config == nil {
 		config = defaultSpoofMetadataConfig()

@@ -21,25 +21,18 @@ var (
 	reservedMultiplayerWGIPs = []string{"100.65.0.0", "100.65.0.1"}
 )
 
-// NextAvailableWGIP returns the next unassigned WireGuard tunnel IP candidate.
 func NextAvailableWGIP() (string, error) {
 	return nextAvailableWGIP(C2WireGuardIPCIDR, reservedC2WGIPs)
 }
 
-// NextAvailableMultiplayerWGIP returns the next unassigned multiplayer
-// WireGuard tunnel IP candidate.
 func NextAvailableMultiplayerWGIP() (string, error) {
 	return nextAvailableWGIP(MultiplayerWireGuardIPCIDR, reservedMultiplayerWGIPs)
 }
 
-// IsC2WireGuardIP reports whether the tunnel IP belongs to the C2 WireGuard
-// address space.
 func IsC2WireGuardIP(tunIP string) bool {
 	return ipInCIDR(tunIP, C2WireGuardIPCIDR)
 }
 
-// IsMultiplayerWireGuardIP reports whether the tunnel IP belongs to the
-// multiplayer WireGuard address space.
 func IsMultiplayerWireGuardIP(tunIP string) bool {
 	return ipInCIDR(tunIP, MultiplayerWireGuardIPCIDR)
 }
@@ -70,8 +63,6 @@ func nextAvailableWGIP(cidr string, reserved []string) (string, error) {
 	return "", fmt.Errorf("no available wireguard tunnel IPs remain in %s", cidr)
 }
 
-// ReserveNextAvailableWGIP retries allocation until it can reserve a unique
-// tunnel IP at the database layer.
 func ReserveNextAvailableWGIP(ownerType string, ownerID string) (string, error) {
 	for attempt := 0; attempt < maxWGIPReservationAttempts; attempt++ {
 		tunIP, err := NextAvailableWGIP()
@@ -90,15 +81,12 @@ func ReserveNextAvailableWGIP(ownerType string, ownerID string) (string, error) 
 	return "", fmt.Errorf("failed to reserve a unique wireguard tunnel IP after %d attempts", maxWGIPReservationAttempts)
 }
 
-// ReserveWGIP persists a unique WireGuard tunnel IP reservation.
 func ReserveWGIP(tunIP string, ownerType string, ownerID string) error {
 	return Session().Transaction(func(tx *gorm.DB) error {
 		return ReserveWGIPTx(tx, tunIP, ownerType, ownerID)
 	})
 }
 
-// ReserveWGIPTx persists a unique WireGuard tunnel IP reservation using an
-// existing transaction.
 func ReserveWGIPTx(tx *gorm.DB, tunIP string, ownerType string, ownerID string) error {
 	if tx == nil {
 		return errors.New("transaction is required")
@@ -135,7 +123,6 @@ func ReserveWGIPTx(tx *gorm.DB, tunIP string, ownerType string, ownerID string) 
 	return err
 }
 
-// ReleaseWGIP deletes a reservation for a WireGuard tunnel IP.
 func ReleaseWGIP(tunIP string) error {
 	tunIP = strings.TrimSpace(tunIP)
 	if tunIP == "" {

@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"github.com/rsteube/carapace"
@@ -30,7 +13,6 @@ import (
 	consts "github.com/cryptdefender3232/phantom/client/constants"
 )
 
-// Commands returns the `armory` command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	armoryCmd := &cobra.Command{
 		Use:   consts.ArmoryStr,
@@ -112,7 +94,7 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Use:   consts.AddStr,
 		Short: "Add a new armory",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.AddStr}),
-		Args:  cobra.ExactArgs(1), // the name of the armory
+		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			AddArmoryCmd(cmd, con, args)
 		},
@@ -135,7 +117,7 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Use:   consts.RmStr,
 		Short: "Remove an armory",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.RmStr}),
-		Args:  cobra.ExactArgs(1), // the name of the armory
+		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			RemoveArmoryCmd(cmd, con, args)
 		},
@@ -159,7 +141,7 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Use:   consts.EnableStr,
 		Short: "Enable an armory",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.EnableStr}),
-		Args:  cobra.ExactArgs(1), // The name of the armory
+		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			ChangeArmoryEnabledState(cmd, con, args, true)
 		},
@@ -173,7 +155,7 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Use:   consts.DisableStr,
 		Short: "Disable an armory",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.DisableStr}),
-		Args:  cobra.ExactArgs(1), // The name of the armory
+		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			ChangeArmoryEnabledState(cmd, con, args, false)
 		},
@@ -187,7 +169,7 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Use:   consts.ModifyStr,
 		Short: "Modify an armory configuration",
 		Long:  help.GetHelpFor([]string{consts.ArmoryStr, consts.ModifyStr}),
-		Args:  cobra.ExactArgs(1), // The name of the armory
+		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			ModifyArmoryCmd(cmd, con, args)
 		},

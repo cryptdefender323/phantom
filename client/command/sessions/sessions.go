@@ -1,22 +1,5 @@
 package sessions
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -35,7 +18,6 @@ import (
 	"golang.org/x/term"
 )
 
-// SessionsCmd - Display/interact with sessions.
 func SessionsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	interact, _ := cmd.Flags().GetString("interact")
 	killFlag, _ := cmd.Flags().GetString("kill")
@@ -125,7 +107,6 @@ func SessionsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// PrintSessions - Print the current sessions.
 func PrintSessions(sessions map[string]*clientpb.Session, filter string, filterRegex *regexp.Regexp, con *console.PhantomClient) {
 	width, _, err := term.GetSize(0)
 	if err != nil {
@@ -206,7 +187,7 @@ func PrintSessions(sessions map[string]*clientpb.Session, filter string, filterR
 		if session.Burned {
 			burned = "🔥"
 		}
-		username := strings.TrimPrefix(session.Username, session.Hostname+"\\") // For non-AD Windows users
+		username := strings.TrimPrefix(session.Username, session.Hostname+"\\")
 
 		var rowEntries []string
 		if wideTermWidth {
@@ -241,12 +222,10 @@ func PrintSessions(sessions map[string]*clientpb.Session, filter string, filterR
 				burned + SessionHealth,
 			}
 		}
-		// Build the row struct
 		row := table.Row{}
 		for _, entry := range rowEntries {
 			row = append(row, entry)
 		}
-		// Apply filters if any
 		if filter == "" && filterRegex == nil {
 			tw.AppendRow(row)
 		} else {
@@ -270,7 +249,6 @@ func PrintSessions(sessions map[string]*clientpb.Session, filter string, filterR
 	con.Printf("%s\n", tw.Render())
 }
 
-// ShortSessionID - Shorten the session ID.
 func ShortSessionID(id string) string {
 	return strings.Split(id, "-")[0]
 }

@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/rand"
@@ -30,14 +13,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// Beacon - Represents a host machine
 type Beacon struct {
 	CreatedAt time.Time `gorm:"->;<-:create;"`
 
 	ID                uuid.UUID `gorm:"type:uuid;"`
 	Name              string
 	Hostname          string
-	UUID              uuid.UUID `gorm:"type:uuid;"` // Host UUID
+	UUID              uuid.UUID `gorm:"type:uuid;"`
 	Username          string
 	UID               string
 	GID               string
@@ -64,7 +46,6 @@ type Beacon struct {
 	Tasks []BeaconTask
 }
 
-// BeforeCreate - GORM hook
 func (b *Beacon) BeforeCreate(tx *gorm.DB) (err error) {
 	b.CreatedAt = time.Now()
 	b.Integrity = "-"
@@ -113,7 +94,6 @@ func (b *Beacon) Task(envelope *phantompb.Envelope) (*BeaconTask, error) {
 	return task, nil
 }
 
-// BeaconTask - Represents a host machine
 const (
 	PENDING   = "pending"
 	SENT      = "sent"
@@ -130,11 +110,10 @@ type BeaconTask struct {
 	SentAt      int64
 	CompletedAt int64
 	Description string
-	Request     []byte // *phantompb.Envelope
-	Response    []byte // *phantompb.Envelope
+	Request     []byte
+	Response    []byte
 }
 
-// BeforeCreate - GORM hook
 func (b *BeaconTask) BeforeCreate(tx *gorm.DB) (err error) {
 	b.ID, err = uuid.NewV4()
 	if err != nil {

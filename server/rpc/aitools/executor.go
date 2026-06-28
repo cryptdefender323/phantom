@@ -20,7 +20,6 @@ import (
 
 const aiToolDefaultWaitSeconds = int64(60)
 
-// Backend captures the RPC methods the AI tool executor needs.
 type Backend interface {
 	GetSessions(context.Context, *commonpb.Empty) (*clientpb.Sessions, error)
 	GetBeacons(context.Context, *commonpb.Empty) (*clientpb.Beacons, error)
@@ -165,7 +164,6 @@ type toolTarget struct {
 	BeaconID  string
 }
 
-// NewExecutor returns the Phantom-backed tool executor used by the AI agent loop.
 func NewExecutor(backend Backend, conversation *clientpb.AIConversation) serverai.AgenticToolExecutor {
 	return &executor{
 		backend:      backend,

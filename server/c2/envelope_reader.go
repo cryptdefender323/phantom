@@ -6,12 +6,8 @@ import (
 )
 
 const (
-	// socketEnvelopeDiskSpoolThreshold is the point where envelope payloads are
-	// streamed to disk first to avoid large attacker-triggered allocations.
 	socketEnvelopeDiskSpoolThreshold = 64 * 1024 * 1024
 
-	// socketEnvelopeReadChunkSize bounds peak in-memory usage while reading large
-	// envelopes from the network.
 	socketEnvelopeReadChunkSize = 1 * 1024 * 1024
 )
 

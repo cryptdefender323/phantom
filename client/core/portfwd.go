@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -36,7 +19,6 @@ import (
 )
 
 var (
-	// Portfwds - Struct instance that holds all the portfwds
 	Portfwds = portfwds{
 		forwards: map[int]*Portfwd{},
 		mutex:    &sync.RWMutex{},
@@ -45,7 +27,6 @@ var (
 	portfwdID = 0
 )
 
-// PortfwdMeta - Metadata about a portfwd listener
 type PortfwdMeta struct {
 	ID         int
 	SessionID  string
@@ -53,14 +34,12 @@ type PortfwdMeta struct {
 	RemoteAddr string
 }
 
-// Portfwd - Tracks portfwd<->tcpproxy
 type Portfwd struct {
 	ID           int
 	TCPProxy     *tcpproxy.Proxy
 	ChannelProxy *ChannelProxy
 }
 
-// GetMetadata - Get metadata about the portfwd
 func (p *Portfwd) GetMetadata() *PortfwdMeta {
 	return &PortfwdMeta{
 		ID:         p.ID,
@@ -75,7 +54,6 @@ type portfwds struct {
 	mutex    *sync.RWMutex
 }
 
-// Add - Add a TCP proxy instance
 func (f *portfwds) Add(tcpProxy *tcpproxy.Proxy, channelProxy *ChannelProxy) *Portfwd {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
@@ -88,7 +66,6 @@ func (f *portfwds) Add(tcpProxy *tcpproxy.Proxy, channelProxy *ChannelProxy) *Po
 	return portfwd
 }
 
-// Remove - Remove a TCP proxy instance
 func (f *portfwds) Remove(portfwdID int) bool {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
@@ -100,7 +77,6 @@ func (f *portfwds) Remove(portfwdID int) bool {
 	return false
 }
 
-// List - List all TCP proxy instances
 func (f *portfwds) List() []*PortfwdMeta {
 	f.mutex.RLock()
 	defer f.mutex.RUnlock()
@@ -111,10 +87,6 @@ func (f *portfwds) List() []*PortfwdMeta {
 	return portForwards
 }
 
-// ChannelProxy binds the Phantom Tunnel to a net.Conn object
-// one ChannelProxy per port bind.
-//
-// Implements the Target interface from tcpproxy pkg
 type ChannelProxy struct {
 	Rpc     rpcpb.PhantomRPCClient
 	Session *clientpb.Session
@@ -125,7 +97,6 @@ type ChannelProxy struct {
 	DialTimeout     time.Duration
 }
 
-// HandleConn - Handle a TCP connection
 func (p *ChannelProxy) HandleConn(conn net.Conn) {
 	log.Printf("[tcpproxy] Handling new connection")
 	ctx := context.Background()
@@ -141,7 +112,6 @@ func (p *ChannelProxy) HandleConn(conn net.Conn) {
 		return
 	}
 
-	// Cleanup
 	defer func() {
 		conn.Close()
 		GetTunnels().Close(tunnel.ID)
@@ -151,14 +121,12 @@ func (p *ChannelProxy) HandleConn(conn net.Conn) {
 	go toImplantLoop(conn, tunnel, errs)
 	go fromImplantLoop(conn, tunnel, errs)
 
-	// Block until error, then cleanup
 	err = <-errs
 	if err != nil {
 		log.Printf("[tcpproxy] Closing tunnel %d with error %s", tunnel.ID, err)
 	}
 }
 
-// HostPort - Returns the host and port of the TCP proxy
 func (p *ChannelProxy) HostPort() (string, uint32) {
 	defaultPort := uint32(8080)
 	host, rawPort, err := net.SplitHostPort(p.RemoteAddr)
@@ -179,13 +147,11 @@ func (p *ChannelProxy) HostPort() (string, uint32) {
 	return host, port
 }
 
-// Port - Returns the TCP port of the proxy
 func (p *ChannelProxy) Port() uint32 {
 	_, port := p.HostPort()
 	return port
 }
 
-// Host - Returns the host (i.e., interface) of the TCP proxy
 func (p *ChannelProxy) Host() string {
 	host, _ := p.HostPort()
 	return host
@@ -195,7 +161,6 @@ func (p *ChannelProxy) dialImplant(ctx context.Context) (*TunnelIO, error) {
 
 	log.Printf("[tcpproxy] Dialing implant to create tunnel ...")
 
-	// Create an RPC tunnel, then start it before binding the shell to the newly created tunnel
 	rpcTunnel, err := p.Rpc.CreateTunnel(ctx, &phantompb.Tunnel{
 		SessionID: p.Session.ID,
 	})
@@ -221,7 +186,6 @@ func (p *ChannelProxy) dialImplant(ctx context.Context) (*TunnelIO, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Close tunnel in case of error on the implant side
 	if portfwdResp.Response != nil && portfwdResp.Response.Err != "" {
 		p.Rpc.CloseTunnel(ctx, &phantompb.Tunnel{
 			TunnelID:  tunnel.ID,
@@ -234,12 +198,6 @@ func (p *ChannelProxy) dialImplant(ctx context.Context) (*TunnelIO, error) {
 	return tunnel, nil
 }
 
-// func (p *ChannelProxy) keepAlivePeriod() time.Duration {
-// 	if p.KeepAlivePeriod != 0 {
-// 		return p.KeepAlivePeriod
-// 	}
-// 	return time.Minute
-// }
 
 func (p *ChannelProxy) dialTimeout() time.Duration {
 	if p.DialTimeout > 0 {

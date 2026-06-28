@@ -1,27 +1,8 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
-	// {{if .Config.Debug}}
 	"log"
-	// {{end}}
 
 	"fmt"
 	"net"
@@ -43,16 +24,12 @@ func psHandler(data []byte, resp RPCResponse) {
 	psListReq := &phantompb.PsReq{}
 	err := proto.Unmarshal(data, psListReq)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("error decoding message: %v", err)
-		// {{end}}
 		return
 	}
 	procs, err := ps.Processes(psListReq.FullInfo)
 	if err != nil {
-		// {{if .Config.Debug}}
 		log.Printf("failed to list procs %v", err)
-		// {{end}}
 	}
 
 	psList := &phantompb.Ps{
@@ -83,7 +60,6 @@ func getFdFromPath(path string) (int, error) {
 }
 
 func getUniqueFd(fd int) string {
-	// Returns the unique namespace ID
 	var s unix.Stat_t
 
 	err := unix.Fstat(fd, &s)
@@ -97,9 +73,7 @@ func getUniqueFd(fd int) string {
 
 func ifconfigLinuxHandler(_ []byte, resp RPCResponse) {
 	interfaces := ifconfigLinux()
-	// {{if .Config.Debug}}
 	log.Printf("network interfaces: %#v", interfaces)
-	// {{end}}
 	data, err := proto.Marshal(interfaces)
 	resp(data, err)
 }
@@ -111,9 +85,7 @@ func nsLinuxIfconfig(interfaces *phantompb.Ifconfig) {
 	procContents, err := os.ReadDir(procDir)
 
 	if err != nil {
-		//{{if .Config.Debug}}
 		log.Printf("error reading /proc: %v", err)
-		//{{end}}
 		return
 	}
 
@@ -123,47 +95,37 @@ func nsLinuxIfconfig(interfaces *phantompb.Ifconfig) {
 		}
 		match, _ := filepath.Match("[1-9]*", entry.Name())
 		if match {
-			// Check if /proc/PID/net/ns exists
 			checkPath := filepath.Join(procDir, entry.Name(), "/ns/net")
 
 			if _, err := os.Stat(checkPath); !os.IsNotExist(err) {
-				// path for /proc/PID/ns/net exists
-				// inode used to track unique namespaces
 				var inode uint64
 
 				fileinfo, err := os.Stat(checkPath)
 
 				if err != nil {
-					//{{if .Config.Debug}}
 					log.Printf("error : %v", err)
-					//{{end}}
 					continue
 				}
 				inode = fileinfo.Sys().(*syscall.Stat_t).Ino
-				// Track unique namespaces
 				namespacesFound[inode] = checkPath
 			}
 
 		}
 	}
 
-	// Lock the OS Thread so we don't accidentally switch namespaces
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
-	// Save the current network namespace
 	pidPath := strconv.Itoa(os.Getpid())
 	tidPath := strconv.Itoa(unix.Gettid())
 	origns, _ := getFdFromPath(filepath.Join(procDir, pidPath, "/task", tidPath, "/ns/net"))
 	defer unix.Close(origns)
 
-	// We only need to use the path value
 	for _, nsPath := range namespacesFound {
 		nsFd, err := unix.Open(nsPath, unix.O_RDONLY|unix.O_CLOEXEC, 0)
 		if err != nil {
 			continue
 		}
-		// Ignore origin namespace
 		if getUniqueFd(nsFd) == getUniqueFd(origns) {
 			continue
 		}
@@ -171,17 +133,13 @@ func nsLinuxIfconfig(interfaces *phantompb.Ifconfig) {
 		err = unix.Setns(nsFd, unix.CLONE_NEWNET)
 
 		if err != nil {
-			// Failed to enter namespace
 			continue
 		}
 
 		ifaces, _ := net.Interfaces()
-		// {{if .Config.Debug}}
 		log.Printf("Interfaces: %v\n", ifaces)
-		// {{end}}
 		ifconfigParseInterfaces(ifaces, interfaces, nsPath)
 	}
-	// Switch back to the original namespace
 	unix.Setns(origns, unix.CLONE_NEWNET)
 }
 
@@ -202,7 +160,6 @@ func ifconfigLinux() *phantompb.Ifconfig {
 }
 
 func ifconfigParseInterfaces(netInterfaces []net.Interface, interfaces *phantompb.Ifconfig, namespacePath ...string) {
-	// Append namespace ID if passed in
 	var appendNsId = ""
 	if len(namespacePath) > 0 {
 		appendNsId = fmt.Sprintf(" NS(%v)", namespacePath[0])

@@ -1,22 +1,5 @@
 package packages
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2024  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -51,11 +34,7 @@ func (schema *OutputSchema) Columns() []string {
 }
 
 type PackageOutput interface {
-	// The names of columns followed by any other strings needed, like the data itself
-	// Each type that implements this interface will have to make sure the correct number
-	// of strings are provided
 	IngestData([]byte, []string, ...string) error
-	// Renders the data into a table
 	CreateTable() string
 	Name() string
 }
@@ -75,22 +54,13 @@ func GetNewPackageOutput(name string) PackageOutput {
 	}
 }
 
-/*
-This output schema is suitable for data that is an array of key-value pairs
-*/
 type KeyValueData map[string]string
 type KeyValuePairs struct {
 	columnOrder []string
 	data        []KeyValueData
-	// This field is optional
 	columnToGroupBy string
 }
 
-/*
-This output schema is suitable for one or more key-values pairs grouped
-by a group name. This schema assumes the data is already grouped and
-does not perform the grouping itself.
-*/
 type GroupedKeyValuePairs struct {
 	groupedBy   string
 	columnOrder []string
@@ -111,7 +81,6 @@ func (kvd *KeyValueData) UnmarshalJSON(data []byte) error {
 		case float64:
 			(*kvd)[key] = strconv.FormatFloat(v, 'f', -1, 64)
 		case string:
-			// Newlines and extra whitespace mess up the table
 			(*kvd)[key] = strings.TrimSpace(v)
 		case bool:
 			(*kvd)[key] = strconv.FormatBool(v)
@@ -125,7 +94,6 @@ func (kvd *KeyValueData) UnmarshalJSON(data []byte) error {
 
 func (kvp *KeyValuePairs) IngestData(data []byte, order []string, arguments ...string) error {
 	if len(arguments) > 1 {
-		// Only an optional a column to group by
 		return fmt.Errorf("unexpected number of arguments - expected only an optional column name to group by")
 	}
 	groupByColumn := ""
@@ -141,9 +109,7 @@ func (kvp *KeyValuePairs) IngestData(data []byte, order []string, arguments ...s
 		return nil
 	}
 
-	// If the wrong columns were provided, there will be empty cells
 	kvp.columnOrder = order
-	// If an invalid column name is supplied, it will have no effect
 	kvp.columnToGroupBy = groupByColumn
 	return nil
 }
@@ -201,10 +167,7 @@ func (gkvp *GroupedKeyValuePairs) IngestData(data []byte, order []string, argume
 		return nil
 	}
 
-	// If the wrong columns were provided, there will be empty cells
 	gkvp.columnOrder = order
-	// If an invalid grouped by column is provided, the table will not render correctly,
-	// but there will not be any panics
 	gkvp.groupedBy = groupedBy
 
 	return nil

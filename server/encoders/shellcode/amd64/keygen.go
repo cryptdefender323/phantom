@@ -7,12 +7,10 @@ import (
 
 const xorDynamicKeySize = 8
 
-// XorKeyGen returns a random key suitable for the XOR encoder.
 func XorKeyGen() ([]byte, error) {
 	return randomBytes(xorKeySize)
 }
 
-// XorDynamicKeyGen returns a random key suitable for the XOR dynamic encoder.
 func XorDynamicKeyGen() ([]byte, error) {
 	return randomBytesFiltered(xorDynamicKeySize, xorDynamicBadchars)
 }

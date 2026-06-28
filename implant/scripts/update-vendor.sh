@@ -12,10 +12,8 @@ cleanup() {
   rm -rf "$tempDir"
 }
 
-# we are expecting from run from phantom/implant via 'go generate'
 cd scripts
 
-# copy Go module related files
 pwd="$(pwd)"
 tempDir="$(mktemp -d)"
 cp ../go-mod "${tempDir}/go.mod"
@@ -23,16 +21,11 @@ cp ../go-sum "${tempDir}/go.sum"
 mv ../vendor "${tempDir}/vendor"
 
 
-# Trap when a build fails so we can reset the environment
 trap 'cleanup $? $LINENO' ERR
 
-# build Go file with all imported packages
 go run update-vendor.go "$tempDir"
 cd "$tempDir"
-# update vendor dir
-# go get gvisor.dev/gvisor/runsc@go
 go mod tidy -compat=1.25
 go mod vendor
 
-# move updated files back
 cleanup

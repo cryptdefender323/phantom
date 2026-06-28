@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ShellcodeEncodersCmd - Display supported shellcode encoders and architectures.
 func ShellcodeEncodersCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	grpcCtx, cancel := con.GrpcContext(cmd)
 	defer cancel()
@@ -24,7 +23,6 @@ func ShellcodeEncodersCmd(cmd *cobra.Command, con *console.PhantomClient, args [
 	DisplayShellcodeEncoders(encoderMap, con)
 }
 
-// DisplayShellcodeEncoders - Display shellcode encoder map from server.
 func DisplayShellcodeEncoders(encoderMap *clientpb.ShellcodeEncoderMap, con *console.PhantomClient) {
 	if encoderMap == nil || len(encoderMap.GetEncoders()) == 0 {
 		con.PrintInfof("No shellcode encoders available\n")

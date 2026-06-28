@@ -1,22 +1,5 @@
 package privilege
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
 )
 
-// GetPrivsCmd - Get the current process privileges (Windows only)
 func GetPrivsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -71,9 +53,7 @@ func GetPrivsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// PrintGetPrivs - Print the results of the get privs command
 func PrintGetPrivs(privs *phantompb.GetPrivs, pid int32, con *console.PhantomClient) {
-	// Response is the Envelope (see RPC API), Err is part of it.
 	if privs.Response != nil && privs.Response.Err != "" {
 		con.PrintErrorf("\nNOTE: Information may be incomplete due to an error:\n")
 		con.PrintErrorf("%s\n", privs.Response.Err)
@@ -87,8 +67,6 @@ func PrintGetPrivs(privs *phantompb.GetPrivs, pid int32, con *console.PhantomCli
 		processName = privs.ProcessName
 	}
 
-	// To make things look pretty, figure out the longest name and description
-	// for column width
 	var nameColumnWidth int = 0
 	var descriptionColumnWidth int = 0
 	var introWidth int = 34 + len(processName) + len(strconv.Itoa(int(pid)))
@@ -102,7 +80,6 @@ func PrintGetPrivs(privs *phantompb.GetPrivs, pid int32, con *console.PhantomCli
 		}
 	}
 
-	// Give one more space
 	nameColumnWidth += 1
 	descriptionColumnWidth += 1
 

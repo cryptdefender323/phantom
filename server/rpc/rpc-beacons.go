@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -32,7 +15,6 @@ var (
 	beaconRpcLog = log.NamedLogger("rpc", "beacons")
 )
 
-// GetBeacons - Get a list of beacons from the database
 func (rpc *Server) GetBeacons(ctx context.Context, req *commonpb.Empty) (*clientpb.Beacons, error) {
 	beacons, err := db.ListBeacons()
 	if err != nil {
@@ -50,7 +32,6 @@ func (rpc *Server) GetBeacons(ctx context.Context, req *commonpb.Empty) (*client
 	return &clientpb.Beacons{Beacons: beacons}, nil
 }
 
-// GetBeacon - Get a list of beacons from the database
 func (rpc *Server) GetBeacon(ctx context.Context, req *clientpb.Beacon) (*clientpb.Beacon, error) {
 	beacon, err := db.BeaconByID(req.ID)
 	if err != nil {
@@ -60,7 +41,6 @@ func (rpc *Server) GetBeacon(ctx context.Context, req *clientpb.Beacon) (*client
 	return beacon.ToProtobuf(), nil
 }
 
-// RmBeacon - Delete a beacon and any related tasks
 func (rpc *Server) RmBeacon(ctx context.Context, req *clientpb.Beacon) (*commonpb.Empty, error) {
 	beacon, err := db.BeaconByID(req.ID)
 	if err != nil {
@@ -83,7 +63,6 @@ func (rpc *Server) RmBeacon(ctx context.Context, req *clientpb.Beacon) (*commonp
 	return &commonpb.Empty{}, nil
 }
 
-// GetBeaconTasks - Get a list of tasks for a specific beacon
 func (rpc *Server) GetBeaconTasks(ctx context.Context, req *clientpb.Beacon) (*clientpb.BeaconTasks, error) {
 	beacon, err := db.BeaconByID(req.ID)
 	if err != nil {
@@ -96,7 +75,6 @@ func (rpc *Server) GetBeaconTasks(ctx context.Context, req *clientpb.Beacon) (*c
 	return &clientpb.BeaconTasks{Tasks: tasks}, nil
 }
 
-// GetBeaconTaskContent - Get the content of a specific task
 func (rpc *Server) GetBeaconTaskContent(ctx context.Context, req *clientpb.BeaconTask) (*clientpb.BeaconTask, error) {
 	task, err := db.BeaconTaskByID(req.ID)
 	if err != nil {
@@ -105,7 +83,6 @@ func (rpc *Server) GetBeaconTaskContent(ctx context.Context, req *clientpb.Beaco
 	return task, nil
 }
 
-// CancelBeaconTask - Cancel a beacon task
 func (rpc *Server) CancelBeaconTask(ctx context.Context, req *clientpb.BeaconTask) (*clientpb.BeaconTask, error) {
 	task, err := db.BeaconTaskByID(req.ID)
 	if err != nil {
@@ -121,7 +98,6 @@ func (rpc *Server) CancelBeaconTask(ctx context.Context, req *clientpb.BeaconTas
 			return nil, ErrDatabaseFailure
 		}
 	} else {
-		// No real point to cancel the task if it's already been sent
 		return task, ErrInvalidBeaconTaskCancelState
 	}
 	task, err = db.BeaconTaskByID(req.ID)
@@ -131,7 +107,6 @@ func (rpc *Server) CancelBeaconTask(ctx context.Context, req *clientpb.BeaconTas
 	return task, nil
 }
 
-// UpdateBeaconIntegrityInformation - Update process integrity information for a beacon
 func (rpc *Server) UpdateBeaconIntegrityInformation(ctx context.Context, req *clientpb.BeaconIntegrity) (*commonpb.Empty, error) {
 	resp := &commonpb.Empty{}
 	beacon, err := db.BeaconByID(req.BeaconID)

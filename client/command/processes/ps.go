@@ -1,22 +1,5 @@
 package processes
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -36,80 +19,77 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
 )
 
-// Known security tools shown by `ps`/`pstree`.
-// Process executable -> product name.
 var knownSecurityTools = map[string]string{
-	"ccSvcHst.exe":                    "Symantec Endpoint Protection", // Symantec Endpoint Protection (SEP)
-	"cb.exe":                          "Carbon Black",                 // Carbon Black
-	"RepMgr.exe":                      "Carbon Black Cloud Sensor",    // Carbon Black Cloud Sensor
-	"RepUtils.exe":                    "Carbon Black Cloud Sensor",    // Carbon Black Cloud Sensor
-	"RepUx.exe":                       "Carbon Black Cloud Sensor",    // Carbon Black Cloud Sensor
-	"RepWSC.exe":                      "Carbon Black Cloud Sensor",    // Carbon Black Cloud Sensor
-	"scanhost.exe":                    "Carbon Black Cloud Sensor",    // Carbon Black Cloud Sensor
-	"elastic-agent.exe":               "Elastic Agent",                // Elastic Agent
-	"elastic-endpoint.exe":            "Elastic Agent",                // Elastic Agent
-	"filebeat.exe":                    "Elastic Agent",                // Elastic Agent - log shipper
-	"metricbeat.exe":                  "Elastic Agent",                // Elastic Agent - metric shipper
-	"smartscreen.exe":                 "Windows Smart Screen",         // Windows Defender Smart Screen
-	"MpCmdRun.exe":                    "Windows Defender",             // Windows Defender Command-line
-	"MonitoringHost.exe":              "Windows Defender",             // Microsoft Monitoring Agent
-	"HealthService.exe":               "Windows Defender",             // Microsoft Monitoring Agent
-	"MsMpEng.exe":                     "Windows Defender",             // Windows Defender (Service Executable)
-	"NisSrv.exe":                      "Windows Defender",             // Windows Defender (Network Realtime Inspection)
-	"SenseIR.exe":                     "Windows Defender MDE",         // Windows Defender Endpoint (Live Response Session)
-	"SenseNdr.exe":                    "Windows Defender MDE",         // Windows Defender Endpoint (Network Detection and Response)
-	"SenseSC.exe":                     "Windows Defender MDE",         // Windows Defender Endpoint (Screenshot Capture Module)
-	"SenseCE.exe":                     "Windows Defender MDE",         // Windows Defender Endpoint (Classification Engine Module)
-	"SenseCM.exe":                     "Windows Defender MDE",         // Windows Defender Endpoint (Configuration Management Module)
-	"SenseSampleUploader.exe":         "Windows Defender MDE",         // Windows Defender Endpoint (Sample Uploader Module)
-	"SenseCncProxy.exe":               "Windows Defender MDE",         // Windows Defender Endpoint (Communication Module)
-	"MsSense.exe":                     "Windows Defender MDE",         // Windows Defender Endpoint (Service Executable)
-	"CSFalconService.exe":             "CrowdStrike",                  // Crowdstrike Falcon Service
-	"CSFalconContainer.exe":           "CrowdStrike",                  // CrowdStrike Falcon Container Security
-	"bdservicehost.exe":               "Bitdefender",                  // Bitdefender (Total Security)
-	"bdagent.exe":                     "Bitdefender",                  // Bitdefender (Total Security)
-	"bdredline.exe":                   "Bitdefender",                  // Bitdefender Redline Update Service (Source https://community.bitdefender.com/en/discussion/82135/bdredline-exe-bitdefender-total-security-2020)
-	"Deep Security Manager.exe":       "Trend Micro",                  // TM Deep Security Manager
-	"coreServiceShell.exe":            "Trend Micro",                  // TM Anti-malware scan process
-	"ds_monitor.exe":                  "Trend Micro",                  // TM Deep Security Monitor
-	"Notifier.exe":                    "Trend Micro",                  // TM Deep Security Notifier's process
-	"dsa.exe":                         "Trend Micro",                  // TM Agent's main process
-	"ds_nuagent.exe":                  "Trend Micro",                  // TM Advanced TLS traffic inspection
-	"coreFrameworkHost.exe":           "Trend Micro",                  // TM Anti-malware scan process
-	"SentinelServiceHost.exe":         "SentinelOne",                  // Sentinel One
-	"SentinelStaticEngine.exe":        "SentinelOne",                  // Sentinel One
-	"SentinelStaticEngineScanner.exe": "SentinelOne",                  // Sentinel One
-	"SentinelAgent.exe":               "SentinelOne",                  // Sentinel One
-	"SentinelAgentWorker.exe":         "SentinelOne",                  // Sentinel One
-	"SentinelHelperService.exe":       "SentinelOne",                  // Sentinel One
-	"SentinelBrowserNativeHost.exe":   "SentinelOne",                  // Sentinel One
-	"SentinelUI.exe":                  "SentinelOne",                  // Sentinel One
-	"Sysmon.exe":                      "Sysmon",                       // Sysmon
-	"Sysmon64.exe":                    "Sysmon64",                     // Sysmon64
-	"CylanceSvc.exe":                  "Cylance",                      // Cylance
-	"CylanceUI.exe":                   "Cylance",                      // Cylance
-	"TaniumClient.exe":                "Tanium",                       // Tanium
-	"TaniumCX.exe":                    "Tanium",                       // Tanium
-	"TaniumDetectEngine.exe":          "Tanium",                       // Tanium
-	"collector.exe":                   "Rapid 7 Collector",            // Rapid 7 Insight Platform Collector
-	"ir_agent.exe":                    "Rapid 7 Insight Agent",        // Rapid 7 Insight Agent
-	"eguiproxy.exe":                   "ESET Security",                // ESET Internet Security
-	"ekrn.exe":                        "ESET Security",                // ESET Internet Security
-	"efwd.exe":                        "ESET Security",                // ESET Internet Security
-	"AmSvc.exe":                       "Cybereason ActiveProbe",       // Cybereason ActiveProbe
-	"CrAmTray.exe":                    "Cybereason ActiveProbe",       // Cybereason ActiveProbe
-	"CrsSvc.exe":                      "Cybereason ActiveProbe",       // Cybereason ActiveProbe
-	"CybereasonAV.exe":                "Cybereason ActiveProbe",       // Cybereason ActiveProbe
-	"cortex-xdr-payload.exe":          "Palo Alto Cortex",             // Cortex XDR - offline triage
-	"cysandbox.exe":                   "Palo Alto Cortex",             // Cortex XDR - sandbox
-	"cyuserservice.exe":               "Palo Alto Cortex",             // Cortex XDR - user service
-	"cywscsvc.exe":                    "Palo Alto Cortex",             // Cortex XDR - security center service
-	"tlaworker.exe":                   "Palo Alto Cortex",             // Cortex XDR - local analysis worker
-	"AEEngine.exe":                    "Faronics Anti-Executable",     // Faronics Anti-Executable - security service
-	"Antiexecutable.exe":              "Faronics Anti-Executable",     // Faronics Anti-Executable - gui and tray icon
+	"ccSvcHst.exe":                    "Symantec Endpoint Protection",
+	"cb.exe":                          "Carbon Black",
+	"RepMgr.exe":                      "Carbon Black Cloud Sensor",
+	"RepUtils.exe":                    "Carbon Black Cloud Sensor",
+	"RepUx.exe":                       "Carbon Black Cloud Sensor",
+	"RepWSC.exe":                      "Carbon Black Cloud Sensor",
+	"scanhost.exe":                    "Carbon Black Cloud Sensor",
+	"elastic-agent.exe":               "Elastic Agent",
+	"elastic-endpoint.exe":            "Elastic Agent",
+	"filebeat.exe":                    "Elastic Agent",
+	"metricbeat.exe":                  "Elastic Agent",
+	"smartscreen.exe":                 "Windows Smart Screen",
+	"MpCmdRun.exe":                    "Windows Defender",
+	"MonitoringHost.exe":              "Windows Defender",
+	"HealthService.exe":               "Windows Defender",
+	"MsMpEng.exe":                     "Windows Defender",
+	"NisSrv.exe":                      "Windows Defender",
+	"SenseIR.exe":                     "Windows Defender MDE",
+	"SenseNdr.exe":                    "Windows Defender MDE",
+	"SenseSC.exe":                     "Windows Defender MDE",
+	"SenseCE.exe":                     "Windows Defender MDE",
+	"SenseCM.exe":                     "Windows Defender MDE",
+	"SenseSampleUploader.exe":         "Windows Defender MDE",
+	"SenseCncProxy.exe":               "Windows Defender MDE",
+	"MsSense.exe":                     "Windows Defender MDE",
+	"CSFalconService.exe":             "CrowdStrike",
+	"CSFalconContainer.exe":           "CrowdStrike",
+	"bdservicehost.exe":               "Bitdefender",
+	"bdagent.exe":                     "Bitdefender",
+	"bdredline.exe":                   "Bitdefender",
+	"Deep Security Manager.exe":       "Trend Micro",
+	"coreServiceShell.exe":            "Trend Micro",
+	"ds_monitor.exe":                  "Trend Micro",
+	"Notifier.exe":                    "Trend Micro",
+	"dsa.exe":                         "Trend Micro",
+	"ds_nuagent.exe":                  "Trend Micro",
+	"coreFrameworkHost.exe":           "Trend Micro",
+	"SentinelServiceHost.exe":         "SentinelOne",
+	"SentinelStaticEngine.exe":        "SentinelOne",
+	"SentinelStaticEngineScanner.exe": "SentinelOne",
+	"SentinelAgent.exe":               "SentinelOne",
+	"SentinelAgentWorker.exe":         "SentinelOne",
+	"SentinelHelperService.exe":       "SentinelOne",
+	"SentinelBrowserNativeHost.exe":   "SentinelOne",
+	"SentinelUI.exe":                  "SentinelOne",
+	"Sysmon.exe":                      "Sysmon",
+	"Sysmon64.exe":                    "Sysmon64",
+	"CylanceSvc.exe":                  "Cylance",
+	"CylanceUI.exe":                   "Cylance",
+	"TaniumClient.exe":                "Tanium",
+	"TaniumCX.exe":                    "Tanium",
+	"TaniumDetectEngine.exe":          "Tanium",
+	"collector.exe":                   "Rapid 7 Collector",
+	"ir_agent.exe":                    "Rapid 7 Insight Agent",
+	"eguiproxy.exe":                   "ESET Security",
+	"ekrn.exe":                        "ESET Security",
+	"efwd.exe":                        "ESET Security",
+	"AmSvc.exe":                       "Cybereason ActiveProbe",
+	"CrAmTray.exe":                    "Cybereason ActiveProbe",
+	"CrsSvc.exe":                      "Cybereason ActiveProbe",
+	"CybereasonAV.exe":                "Cybereason ActiveProbe",
+	"cortex-xdr-payload.exe":          "Palo Alto Cortex",
+	"cysandbox.exe":                   "Palo Alto Cortex",
+	"cyuserservice.exe":               "Palo Alto Cortex",
+	"cywscsvc.exe":                    "Palo Alto Cortex",
+	"tlaworker.exe":                   "Palo Alto Cortex",
+	"AEEngine.exe":                    "Faronics Anti-Executable",
+	"Antiexecutable.exe":              "Faronics Anti-Executable",
 }
 
-// PsCmd - List processes on the remote system
 func PsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -137,14 +117,8 @@ func PsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 		return
 	}
 
-	// Get OS information
 	os := getOS(session, beacon)
 
-	/*
-		Because a full list can trigger EDR on some platforms,
-		namely Windows, filtering of the process list must be
-		done on the implant side.
-	*/
 	ps, err := con.Rpc.Ps(context.Background(), &phantompb.PsReq{
 		FullInfo: fullInfo,
 		Request:  con.ActiveTarget.Request(cmd),
@@ -188,7 +162,6 @@ func getOS(session *clientpb.Session, beacon *clientpb.Beacon) string {
 	return ""
 }
 
-// PrintPS - Prints the process list
 func PrintPS(os string, ps *phantompb.Ps, interactive bool, fullInfo bool, flags *pflag.FlagSet, con *console.PhantomClient) {
 	pidFilter, _ := flags.GetInt("pid")
 	exeFilter, _ := flags.GetString("exe")
@@ -205,7 +178,6 @@ func PrintPS(os string, ps *phantompb.Ps, interactive bool, fullInfo bool, flags
 		} else if beacon != nil && beacon.PID != 0 {
 			currentPID = beacon.PID
 		}
-		// Print the process tree
 		sorted := SortProcessesByPID(ps.Processes)
 		tree := NewPsTree(currentPID)
 		for _, p := range sorted {
@@ -277,7 +249,6 @@ func findKnownSecurityProducts(ps *phantompb.Ps) []string {
 	return products
 }
 
-// procRow - Stylizes the process information
 func procRow(proc *commonpb.Process, cmdLine bool, fullInfo bool, con *console.PhantomClient) table.Row {
 	session, beacon := con.ActiveTarget.GetInteractive()
 
@@ -368,7 +339,6 @@ func procRow(proc *commonpb.Process, cmdLine bool, fullInfo bool, con *console.P
 	return row
 }
 
-// GetPIDByName - Get a PID by name from the active session
 func GetPIDByName(cmd *cobra.Command, name string, con *console.PhantomClient) int {
 	ps, err := con.Rpc.Ps(context.Background(), &phantompb.PsReq{
 		Request: con.ActiveTarget.Request(cmd),
@@ -384,7 +354,6 @@ func GetPIDByName(cmd *cobra.Command, name string, con *console.PhantomClient) i
 	return -1
 }
 
-// SortProcessesByPID - Sorts a list of processes by PID
 func SortProcessesByPID(ps []*commonpb.Process) []*commonpb.Process {
 	sort.Slice(ps, func(i, j int) bool {
 		return ps[i].Pid < ps[j].Pid

@@ -1,22 +1,5 @@
 package extensions
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -33,7 +16,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ExtensionMatch holds the details of a matched extension
 
 type ExtensionMatch struct {
 	CommandName string
@@ -41,18 +23,14 @@ type ExtensionMatch struct {
 	BinPath     string
 }
 
-// FindExtensionMatches searches through loaded extensions for matching hashes
-// Returns a map of hash to ExtensionMatch (match will be nil if hash wasn't found)
 func FindExtensionMatches(targetHashes []string) map[string]*ExtensionMatch {
 	results := make(map[string]*ExtensionMatch)
 	pathCache := make(map[string]*ExtensionMatch)
 
-	// Initialize results map with all target hashes
 	for _, hash := range targetHashes {
 		results[hash] = nil
 	}
 
-	// Search for matches
 	for _, extCmd := range loadedExtensions {
 		if extCmd == nil || len(extCmd.Files) == 0 {
 			continue
@@ -61,12 +39,10 @@ func FindExtensionMatches(targetHashes []string) map[string]*ExtensionMatch {
 		for _, file := range extCmd.Files {
 			fullPath := filepath.Join(extCmd.Manifest.RootPath, file.Path)
 
-			// Check cache first
 			var match *ExtensionMatch
 			if cached, exists := pathCache[fullPath]; exists {
 				match = cached
 			} else {
-				// Calculate hash if not cached
 				fileData, err := os.ReadFile(fullPath)
 				if err != nil {
 					continue
@@ -93,7 +69,6 @@ func FindExtensionMatches(targetHashes []string) map[string]*ExtensionMatch {
 	return results
 }
 
-// PrintExtensionMatches prints the extension matches in a formatted table
 func PrintExtensionMatches(matches map[string]*ExtensionMatch, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -125,7 +100,6 @@ func PrintExtensionMatches(matches map[string]*ExtensionMatch, con *console.Phan
 	con.Println(tw.Render())
 }
 
-// ExtensionsListCmd - List all extension loaded on the active session/beacon.
 func ExtensionsListCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {

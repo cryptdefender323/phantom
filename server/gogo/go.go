@@ -1,22 +1,5 @@
 package gogo
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -39,7 +22,6 @@ var (
 	gogoLog = log.NamedLogger("gogo", "compiler")
 )
 
-// GoConfig - Env variables for Go compiler
 type GoConfig struct {
 	ProjectDir string
 
@@ -59,26 +41,22 @@ type GoConfig struct {
 	GOGARBLE    string
 }
 
-// GetGoRootDir - Get the path to GOROOT
 func GetGoRootDir(appDir string) string {
 	return filepath.Join(appDir, goDirName)
 }
 
-// GetGoCache - Get the OS temp dir (used for GOCACHE)
 func GetGoCache(appDir string) string {
 	cachePath := filepath.Join(GetGoRootDir(appDir), "cache")
 	os.MkdirAll(cachePath, 0700)
 	return cachePath
 }
 
-// GetGoModCache - Get the GoMod cache dir
 func GetGoModCache(appDir string) string {
 	cachePath := filepath.Join(GetGoRootDir(appDir), "modcache")
 	os.MkdirAll(cachePath, 0700)
 	return cachePath
 }
 
-// Garble requires $HOME to be defined, if it's not set we use the os temp dir
 func getHomeDir() string {
 	home := os.Getenv("HOME")
 	if home == "" {
@@ -138,7 +116,6 @@ func buildCommandEnv(config GoConfig, extra map[string]string) []string {
 	return append(env, overrides...)
 }
 
-// GarbleCmd - Execute a go command
 func GarbleCmd(config GoConfig, cwd string, command []string) ([]byte, error) {
 	target := fmt.Sprintf("%s/%s", config.GOOS, config.GOARCH)
 	if _, ok := ValidCompilerTargets(config)[target]; !ok {
@@ -175,7 +152,6 @@ func GarbleCmd(config GoConfig, cwd string, command []string) ([]byte, error) {
 	return stdout.Bytes(), err
 }
 
-// GoCmd - Execute a go command
 func GoCmd(config GoConfig, cwd string, command []string) ([]byte, error) {
 	goBinPath := goToolPath(config.GOROOT, "go")
 	cmd := exec.Command(goBinPath, command...)
@@ -201,7 +177,6 @@ func GoCmd(config GoConfig, cwd string, command []string) ([]byte, error) {
 	return stdout.Bytes(), err
 }
 
-// GoBuild - Execute a go build command, returns stdout/error
 func GoBuild(config GoConfig, src string, dest string, buildmode string, tags []string, ldflags []string, gcflags, asmflags string) ([]byte, error) {
 	target := fmt.Sprintf("%s/%s", config.GOOS, config.GOARCH)
 	if _, ok := ValidCompilerTargets(config)[target]; !ok {
@@ -209,7 +184,7 @@ func GoBuild(config GoConfig, src string, dest string, buildmode string, tags []
 	}
 	var goCommand = []string{"build"}
 
-	goCommand = append(goCommand, "-trimpath") // remove absolute paths from any compiled binary
+	goCommand = append(goCommand, "-trimpath")
 	goCommand = append(goCommand, "-mod=vendor")
 
 	if 0 < len(tags) {
@@ -236,21 +211,18 @@ func GoBuild(config GoConfig, src string, dest string, buildmode string, tags []
 	return GoCmd(config, src, goCommand)
 }
 
-// GoMod - Execute go module commands in src dir
 func GoMod(config GoConfig, src string, args []string) ([]byte, error) {
 	goCommand := []string{"mod"}
 	goCommand = append(goCommand, args...)
 	return GoCmd(config, src, goCommand)
 }
 
-// GoVersion - Execute a go version command, returns stdout/error
 func GoVersion(config GoConfig) ([]byte, error) {
 	var goCommand = []string{"version"}
 	wd, _ := os.Getwd()
 	return GoCmd(config, wd, goCommand)
 }
 
-// ValidCompilerTargets - Returns a map of valid compiler targets
 func ValidCompilerTargets(config GoConfig) map[string]bool {
 	validTargets := make(map[string]bool)
 	for _, target := range GoToolDistList(config) {
@@ -259,7 +231,6 @@ func ValidCompilerTargets(config GoConfig) map[string]bool {
 	return validTargets
 }
 
-// GoToolDistList - Get a list of supported GOOS/GOARCH pairs
 func GoToolDistList(config GoConfig) []string {
 	var goCommand = []string{"tool", "dist", "list"}
 	wd, _ := os.Getwd()

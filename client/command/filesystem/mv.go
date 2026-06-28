@@ -1,22 +1,5 @@
 package filesystem
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -35,18 +18,8 @@ func MvCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) (err e
 	}
 
 	src := args[0]
-	// src := ctx.Args.String("src")
-	// if src == "" {
-	// 	con.PrintErrorf("Missing parameter: src\n")
-	// 	return
-	// }
 
 	dst := args[1]
-	// dst := ctx.Args.String("dst")
-	// if dst == "" {
-	// 	con.PrintErrorf("Missing parameter: dst\n")
-	// 	return
-	// }
 
 	mv, err := con.Rpc.Mv(context.Background(), &phantompb.MvReq{
 		Request: con.ActiveTarget.Request(cmd),
@@ -75,7 +48,6 @@ func MvCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) (err e
 	return
 }
 
-// PrintMv - Print the renamed file.
 func PrintMv(mv *phantompb.Mv, con *console.PhantomClient) {
 	if mv.Response != nil && mv.Response.Err != "" {
 		con.PrintErrorf("%s\n", mv.Response.Err)

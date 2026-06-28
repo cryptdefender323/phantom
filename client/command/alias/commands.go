@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands returns the `alias` command and its child commands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	aliasCmd := &cobra.Command{
 		Use:   consts.AliasesStr,

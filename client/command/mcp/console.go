@@ -18,7 +18,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// McpConsoleCmd connects to an MCP server and starts a minimal console.
 func McpConsoleCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	rawTransport, _ := cmd.Flags().GetString("transport")
 	transport, err := clientmcp.ParseTransport(rawTransport)

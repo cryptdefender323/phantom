@@ -1,22 +1,5 @@
 package websites
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -36,7 +19,6 @@ const (
 	defaultMimeType = "application/octet-stream"
 )
 
-// WebsitesCmd - Manage websites.
 func WebsitesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if len(args) > 0 {
 		websiteName := args[0]
@@ -46,7 +28,6 @@ func WebsitesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 }
 
-// ListWebsites - Display a list of websites.
 func ListWebsites(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	websites, err := con.Rpc.Websites(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -67,7 +48,6 @@ func ListWebsites(cmd *cobra.Command, con *console.PhantomClient, args []string)
 	con.Println(tw.Render())
 }
 
-// ListWebsiteContent - List the static contents of a website.
 func ListWebsiteContent(websiteName string, con *console.PhantomClient) {
 	website, err := con.Rpc.Website(context.Background(), &clientpb.Website{
 		Name: websiteName,
@@ -83,7 +63,6 @@ func ListWebsiteContent(websiteName string, con *console.PhantomClient) {
 	}
 }
 
-// PrintWebsite - Print a website and its contents, paths, etc.
 func PrintWebsite(web *clientpb.Website, con *console.PhantomClient) {
 	con.Println(console.Clearln + console.Info + web.Name)
 	con.Println()
@@ -115,7 +94,6 @@ func PrintWebsite(web *clientpb.Website, con *console.PhantomClient) {
 	con.Println(tw.Render())
 }
 
-// WebsiteNameCompleter completes the names of available websites.
 func WebsiteNameCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		results := make([]string, 0)

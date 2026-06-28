@@ -10,10 +10,8 @@ import (
 	"github.com/cryptdefender3232/phantom/util"
 )
 
-// ErrUserAborted exposes the huh user-abort sentinel for callers.
 var ErrUserAborted = huh.ErrUserAborted
 
-// GenerateFormResult captures the inputs needed to drive the generate command.
 type GenerateFormResult struct {
 	OS      string
 	Arch    string
@@ -24,7 +22,6 @@ type GenerateFormResult struct {
 	Save    string
 }
 
-// GenerateForm prompts for core generate flags and returns the collected values.
 func GenerateForm(compiler *clientpb.Compiler) (*GenerateFormResult, error) {
 	result := &GenerateFormResult{
 		OS:     "windows",

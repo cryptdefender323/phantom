@@ -1,22 +1,5 @@
 package exec
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// SSHCmd - A built-in SSH client command for the remote system (doesn't shell out).
 func SSHCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var (
 		privKey []byte
@@ -119,7 +101,6 @@ func SSHCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintSSHCmd - Print the ssh command response.
 func PrintSSHCmd(sshCmd *phantompb.SSHCommand, con *console.PhantomClient) {
 	if sshCmd.Response != nil && sshCmd.Response.Err != "" {
 		con.PrintErrorf("Error: %s\n", sshCmd.Response.Err)
@@ -147,18 +128,6 @@ func tryCredsFromLoot(con *console.PhantomClient) (string, string, []byte) {
 	confirm := false
 	_ = forms.Confirm("No credentials provided, use from loot?", &confirm)
 	if confirm {
-		// cred, err := loot.SelectCredentials(con)
-		// if err != nil {
-		// 	con.PrintErrorf("Invalid loot data, will try to use the SSH agent")
-		// } else {
-		// 	switch cred.CredentialType {
-		// 	case clientpb.CredentialType_API_KEY:
-		// 		privKey = []byte(cred.Credential.APIKey)
-		// 	case clientpb.CredentialType_USER_PASSWORD:
-		// 		username = cred.Credential.User
-		// 		password = cred.Credential.Password
-		// 	}
-		// }
 	}
 	return username, password, privKey
 }

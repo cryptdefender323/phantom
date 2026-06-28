@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"regexp"
@@ -28,7 +11,6 @@ import (
 	"github.com/cryptdefender3232/phantom/client/console"
 )
 
-// ArmorySearchCmd - Search for packages by name
 func ArmorySearchCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	con.PrintInfof("Refreshing package cache ... ")
 	clientConfig := parseArmoryHTTPConfig(cmd)
@@ -36,7 +18,6 @@ func ArmorySearchCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	con.Printf(console.Clearln + "\r")
 
 	rawNameExpr := args[0]
-	// rawNameExpr := ctx.Args.String("name")
 	if rawNameExpr == "" {
 		con.PrintErrorf("Please specify a search term!\n")
 		return

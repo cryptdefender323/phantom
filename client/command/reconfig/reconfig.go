@@ -1,22 +1,5 @@
 package reconfig
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// ReconfigCmd - Reconfigure metadata about a sessions.
 func ReconfigCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -77,14 +59,12 @@ func ReconfigCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 	}
 
 	if C2URI != "" {
-		// validate uri
 		newURI, err := url.Parse(C2URI)
 		if err != nil || newURI.Scheme == "" || newURI.Host == "" {
 			con.PrintErrorf("Invalid C2 URI: %s (expected format: protocol://host:port)\n", C2URI)
 			return
 		}
 
-		// validate the protocol is the same as the beacon (cuz it compiled with only one protocol)
 		var activeC2 string
 		if beacon != nil {
 			activeC2 = beacon.ActiveC2
@@ -104,7 +84,6 @@ func ReconfigCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 						return
 					}
 				}
-				// Warning: Switching to a different host typically fails because the implant and server must share the same crypto keys.
 				if newURI.Hostname() != currentURI.Hostname() {
 					con.PrintWarnf("Switching to a different host (%s -> %s). This only works if both servers share the same crypto keys.\n",
 						currentURI.Hostname(), newURI.Hostname())

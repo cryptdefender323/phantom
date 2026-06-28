@@ -8,8 +8,6 @@ import (
 func TestSelectPayloadTermFallsBackTo4Bytes(t *testing.T) {
 	allowed := allowedDynamicChars()
 
-	// Populate the encoded payload with every allowed *distinct* 2-byte sequence
-	// so no 2-byte terminator can be selected.
 	encoded := make([]byte, 0, len(allowed)*len(allowed)*2)
 	for _, first := range allowed {
 		for _, second := range allowed {

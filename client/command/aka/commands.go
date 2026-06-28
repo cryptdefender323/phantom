@@ -28,7 +28,7 @@ func commands(con *console.PhantomClient, group string) []*cobra.Command {
 		Use:                   "create <alias> <command> [args...]",
 		Short:                 "Create a new command alias (aka)",
 		Args:                  cobra.MinimumNArgs(2),
-		DisableFlagParsing:    true, // No flags with aka create so we capture flags to other commands
+		DisableFlagParsing:    true,
 		DisableFlagsInUseLine: true,
 		Run: func(cmd *cobra.Command, args []string) {
 			AkaCreateCmd(cmd, con, args)

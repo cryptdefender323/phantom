@@ -14,7 +14,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 )
 
-// SelectCredential - Interactive menu for the user to select a credentials from the database.
 func SelectCredential(plaintext bool, hashType clientpb.HashType, con *console.PhantomClient) (*clientpb.Credential, error) {
 	var creds *clientpb.Credentials
 	var err error
@@ -33,7 +32,6 @@ func SelectCredential(plaintext bool, hashType clientpb.HashType, con *console.P
 		return nil, errors.New("no credentials to select from")
 	}
 
-	// Render selection table
 	buf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(buf, 0, 2, 2, ' ', 0)
 	for _, cred := range creds.Credentials {

@@ -14,7 +14,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// WindowsProcess is an implementation of Process for Windows.
 type WindowsProcess struct {
 	pid       int
 	ppid      int
@@ -54,7 +53,6 @@ func (p *WindowsProcess) SessionID() int {
 }
 
 func newWindowsProcess(e *syscall.ProcessEntry32, fullInfo bool) *WindowsProcess {
-	// Find when the string ends for decoding
 	end := 0
 	for {
 		if e.ExeFile[end] == 0 {
@@ -102,7 +100,6 @@ func findProcess(pid int, fullInfo bool) (Process, error) {
 	return nil, nil
 }
 
-// getInfo retrieves a specified type of information about an access token.
 func getInfo(t syscall.Token, class uint32, initSize int) (unsafe.Pointer, error) {
 	n := uint32(initSize)
 	for {
@@ -120,7 +117,6 @@ func getInfo(t syscall.Token, class uint32, initSize int) (unsafe.Pointer, error
 	}
 }
 
-// getTokenOwner retrieves access token t owner account information.
 func getTokenOwner(t syscall.Token) (*syscall.Tokenuser, error) {
 	i, e := getInfo(t, syscall.TokenUser, 50)
 	if e != nil {

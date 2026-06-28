@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -49,7 +32,6 @@ var (
 	tasksLog = log.NamedLogger("rpc", "tasks")
 )
 
-// Task - Execute shellcode in-memory
 func (rpc *Server) Task(ctx context.Context, req *phantompb.TaskReq) (*phantompb.Task, error) {
 	resp := &phantompb.Task{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(req, resp)
@@ -59,7 +41,6 @@ func (rpc *Server) Task(ctx context.Context, req *phantompb.TaskReq) (*phantompb
 	return resp, nil
 }
 
-// Migrate - Migrate to a new process on the remote system (Windows only)
 func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phantompb.Migrate, error) {
 	var sc []byte
 	var session *core.Session
@@ -71,12 +52,12 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 		return nil, ErrMissingRequestField
 	}
 
-	if !req.Request.Async { // is this a session?
+	if !req.Request.Async {
 		session = core.Sessions.Get(req.Request.SessionID)
 		if session == nil {
 			return nil, ErrInvalidSessionID
 		}
-	} else { // then it must be a beacon
+	} else {
 		dbBeacon, err = db.BeaconByID(req.Request.BeaconID)
 		if err != nil {
 			tasksLog.Errorf("%s", err)
@@ -103,7 +84,6 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 			name = req.Name
 		}
 		config.Format = clientpb.OutputFormat_SHELLCODE
-		// Tweak some of the config parameters
 		config.IsShellcode = true
 		config.IsSharedLib = false
 		config.TemplateName = "phantom"
@@ -113,7 +93,6 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 			return nil, rpcError(err)
 		}
 
-		// retrieve http c2 implant config
 		httpC2Config, err := db.LoadHTTPC2ConfigByName(req.Config.HTTPC2ConfigName)
 		if err != nil {
 			return nil, rpcError(err)
@@ -124,7 +103,6 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 			return nil, rpcError(err)
 		}
 		sc, _ = os.ReadFile(shellcodePath)
-		// Save the implant config in the database so that the server recognizes it when it tries to connect
 		config.ID = ""
 		savedConfig, err := db.SaveImplantConfig(config)
 		if err != nil {
@@ -132,10 +110,6 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 		}
 		build.ImplantConfigID = savedConfig.ID
 
-		/* Save the build in the database so that the server recognizes it when it tries to connect
-		   This build will have the same name as the implant it is being spawned from, so
-		   we need to create a unique name for the database
-		*/
 		build.Name = fmt.Sprintf("%s_%d", build.Name, time.Now().Unix())
 		_, err = db.SaveImplantBuild(build)
 		if err != nil {
@@ -195,7 +169,6 @@ func (rpc *Server) Migrate(ctx context.Context, req *clientpb.MigrateReq) (*phan
 	return resp, nil
 }
 
-// ExecuteAssembly - Execute a .NET assembly on the remote system in-memory (Windows only)
 func (rpc *Server) ExecuteAssembly(ctx context.Context, req *phantompb.ExecuteAssemblyReq) (*phantompb.ExecuteAssembly, error) {
 	var session *core.Session
 	var beacon *clientpb.Beacon
@@ -267,7 +240,6 @@ func (rpc *Server) ExecuteAssembly(ctx context.Context, req *phantompb.ExecuteAs
 	return resp, nil
 }
 
-// Sideload - Sideload a DLL on the remote system (Windows only)
 func (rpc *Server) Sideload(ctx context.Context, req *phantompb.SideloadReq) (*phantompb.Sideload, error) {
 	var (
 		session  *core.Session
@@ -323,7 +295,6 @@ func (rpc *Server) Sideload(ctx context.Context, req *phantompb.SideloadReq) (*p
 	return resp, nil
 }
 
-// SpawnDll - Spawn a DLL on the remote system (Windows only)
 func (rpc *Server) SpawnDll(ctx context.Context, req *phantompb.InvokeSpawnDllReq) (*phantompb.SpawnDll, error) {
 	var session *core.Session
 	var beacon *clientpb.Beacon
@@ -383,7 +354,6 @@ func getOS(session *core.Session, beacon *clientpb.Beacon) string {
 	return ""
 }
 
-// Utility functions
 func getPhantomShellcode(name string) ([]byte, string, error) {
 	var data []byte
 	build, err := db.ImplantBuildByName(name)
@@ -406,7 +376,6 @@ func getPhantomShellcode(name string) ([]byte, string, error) {
 		data = fileData
 
 	case clientpb.OutputFormat_EXECUTABLE:
-		// retrieve EXE from db
 		fileData, err := generate.ImplantFileFromBuild(build)
 		rpcLog.Debugf("Found implant. Len: %d\n", len(fileData))
 		if err != nil {
@@ -419,7 +388,6 @@ func getPhantomShellcode(name string) ([]byte, string, error) {
 		}
 
 	case clientpb.OutputFormat_SHARED_LIB:
-		// retrieve DLL from db
 		fileData, err := generate.ImplantFileFromBuild(build)
 		if err != nil {
 			return []byte{}, "", err
@@ -438,7 +406,6 @@ func getPhantomShellcode(name string) ([]byte, string, error) {
 	return data, config.GOARCH, err
 }
 
-// ExportDirectory - stores the Export data
 type ExportDirectory struct {
 	Characteristics       uint32
 	TimeDateStamp         uint32
@@ -448,9 +415,9 @@ type ExportDirectory struct {
 	Base                  uint32
 	NumberOfFunctions     uint32
 	NumberOfNames         uint32
-	AddressOfFunctions    uint32 // RVA from base of image
-	AddressOfNames        uint32 // RVA from base of image
-	AddressOfNameOrdinals uint32 // RVA from base of image
+	AddressOfFunctions    uint32
+	AddressOfNames        uint32
+	AddressOfNameOrdinals uint32
 }
 
 func rvaToFoa(rva uint32, pefile *pe.File) uint32 {
@@ -483,49 +450,8 @@ func getOrdinal(index uint32, rawData []byte, fpe *pe.File, funcArrayFoa uint32)
 	return funcOffset
 }
 
-// func getExportOffsetFromFile(filepath string, exportName string) (funcOffset uint32, err error) {
-// 	rawData, err := os.ReadFile(filepath)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	handle, err := os.Open(filepath)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	defer handle.Close()
-// 	fpe, _ := pe.NewFile(handle)
-// 	var exportDirectoryRVA uint32
-// 	switch (fpe.OptionalHeader).(type) {
-// 	case *pe.OptionalHeader32:
-// 		exportDirectoryRVA = fpe.OptionalHeader.(*pe.OptionalHeader32).DataDirectory[pe.IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress
-// 	case *pe.OptionalHeader64:
-// 		exportDirectoryRVA = fpe.OptionalHeader.(*pe.OptionalHeader64).DataDirectory[pe.IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress
-// 	}
-// 	var offset = rvaToFoa(exportDirectoryRVA, fpe)
-// 	exportDir := ExportDirectory{}
-// 	buff := &bytes.Buffer{}
-// 	buff.Write(rawData[offset:])
-// 	err = binary.Read(buff, binary.LittleEndian, &exportDir)
-// 	if err != nil {
-// 		return 0, err
-// 	}
-// 	current := exportDir.AddressOfNames
-// 	nameArrayFOA := rvaToFoa(exportDir.AddressOfNames, fpe)
-// 	ordinalArrayFOA := rvaToFoa(exportDir.AddressOfNameOrdinals, fpe)
-// 	funcArrayFoa := rvaToFoa(exportDir.AddressOfFunctions, fpe)
 
-// 	for i := uint32(0); i < exportDir.NumberOfNames; i++ {
-// 		index := nameArrayFOA + i*8
-// 		name := getFuncName(index, rawData, fpe)
-// 		if strings.Contains(name, exportName) {
-// 			ordIndex := ordinalArrayFOA + i*2
-// 			funcOffset = getOrdinal(ordIndex, rawData, fpe, funcArrayFoa)
-// 		}
-// 		current += uint32(binary.Size(i))
-// 	}
 
-// 	return
-// }
 
 func getExportOffsetFromMemory(rawData []byte, exportName string) (funcOffset uint32, err error) {
 	peReader := bytes.NewReader(rawData)

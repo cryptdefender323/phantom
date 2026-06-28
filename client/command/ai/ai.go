@@ -1,22 +1,5 @@
 package ai
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -35,7 +18,6 @@ import (
 
 var openAIProgramTTY = tea.OpenTTY
 
-// AICmd launches the AI conversation TUI.
 func AICmd(_ *cobra.Command, con *console.PhantomClient, _ []string) {
 	if con == nil || con.Rpc == nil {
 		if con != nil {
@@ -73,10 +55,6 @@ func AICmd(_ *cobra.Command, con *console.PhantomClient, _ []string) {
 	}
 }
 
-// Console logging can swap stdout/stderr to pipes so session output can be tee'd
-// to disk. Bubble Tea needs a real TTY output to enable terminal features like
-// mouse reporting, so bind the AI TUI back to the interactive terminal when
-// stdout is no longer the controlling TTY.
 func configureAIProgramTTY() ([]tea.ProgramOption, func()) {
 	stdinTTY := isAITTY(os.Stdin)
 	stdoutTTY := isAITTY(os.Stdout)

@@ -1,22 +1,5 @@
 package wasm
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -35,38 +18,31 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// wasmMaxModuleSize - Arbitrary 1.5Gb limit to put us well under the 2Gb max gRPC message size
-// this is also the *compressed size* limit, so it's pretty generous.
 const (
 	gb                = 1024 * 1024 * 1024
 	wasmMaxModuleSize = gb + (gb / 2)
 )
 
-// WasmCmd - session/beacon id -> list of loaded wasm extension names.
 var wasmRegistrationCache = make(map[string][]string)
 
-// WasmCmd - Execute a WASM module extension.
 func WasmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
 		return
 	}
 
-	// Wasm module file path
 	wasmFilePath := args[0]
 	if _, err := os.Stat(wasmFilePath); os.IsNotExist(err) {
 		con.PrintErrorf("File does not exist: %s", wasmFilePath)
 		return
 	}
 
-	// Parse memfs args and build memfs map
 	memfs, err := parseMemFS(cmd, con, args)
 	if err != nil {
 		con.PrintErrorf("memfs error: %s", err)
 		return
 	}
 
-	// Wasm module args
 	wasmArgs := args[1:]
 	interactive, _ := cmd.Flags().GetBool("pipe")
 
@@ -96,7 +72,6 @@ func WasmCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 }
 
 func isRegistered(name string, cmd *cobra.Command, con *console.PhantomClient) bool {
-	// Check if we have already registered this wasm module
 	if wasmRegistrationCache[idOf(con)] != nil {
 		if util.Contains(wasmRegistrationCache[idOf(con)], name) {
 			return true
@@ -120,7 +95,6 @@ func isRegistered(name string, cmd *cobra.Command, con *console.PhantomClient) b
 	return false
 }
 
-// idOf - Quickly return the id of the current session or beacon.
 func idOf(con *console.PhantomClient) string {
 	if con.ActiveTarget != nil {
 		if session := con.ActiveTarget.GetSession(); session != nil {
@@ -169,7 +143,6 @@ func runInteractive(cmd *cobra.Command, execWasmReq *phantompb.ExecWasmExtension
 		return
 	}
 
-	// Create an RPC tunnel
 	ctxTunnel, cancelTunnel := context.WithCancel(context.Background())
 	rpcTunnel, err := con.Rpc.CreateTunnel(ctxTunnel, &phantompb.Tunnel{
 		SessionID: session.ID,
@@ -182,12 +155,10 @@ func runInteractive(cmd *cobra.Command, execWasmReq *phantompb.ExecWasmExtension
 	con.PrintInfof("Wait approximately 10 seconds after exit, and press <enter> to continue\n")
 	con.PrintInfof("Streaming output from '%s' wasm extension ...\n", execWasmReq.Name)
 
-	// Create tunnel
 	tunnel := core.GetTunnels().Start(rpcTunnel.TunnelID, rpcTunnel.SessionID)
 	execWasmReq.TunnelID = rpcTunnel.TunnelID
 	defer tunnel.Close()
 
-	// Send the exec request
 	wasmExt, err := con.Rpc.ExecWasmExtension(context.Background(), execWasmReq)
 	if err != nil {
 		con.PrintErrorf("%s\n", err)
@@ -205,7 +176,6 @@ func runInteractive(cmd *cobra.Command, execWasmReq *phantompb.ExecWasmExtension
 		return
 	}
 
-	// Setup routines to copy data back an forth
 	go func() {
 		_, err := io.Copy(os.Stdout, tunnel)
 		if err == io.EOF {
@@ -217,7 +187,6 @@ func runInteractive(cmd *cobra.Command, execWasmReq *phantompb.ExecWasmExtension
 		}
 	}()
 
-	// Copy stdin to the tunnel
 	_, err = io.Copy(tunnel, os.Stdin)
 	if err == io.EOF {
 		return
@@ -253,7 +222,6 @@ func registerWasmExtension(wasmFilePath string, cmd *cobra.Command, con *console
 	return nil
 }
 
-// WasmLsCmd - Execute a WASM module extension.
 func WasmLsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {

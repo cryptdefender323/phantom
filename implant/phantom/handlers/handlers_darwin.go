@@ -1,22 +1,5 @@
 package handlers
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"os"
@@ -63,34 +46,27 @@ var (
 		pb.MsgReconfigureReq: reconfigureHandler,
 		pb.MsgSSHCommandReq:  runSSHCommandHandler,
 
-		// Extensions
 		pb.MsgRegisterExtensionReq: registerExtensionHandler,
 		pb.MsgCallExtensionReq:     callExtensionHandler,
 		pb.MsgListExtensionsReq:    listExtensionsHandler,
 
-		// Wasm Extensions - Note that execution can be done via a tunnel handler
 		pb.MsgRegisterWasmExtensionReq:   registerWasmExtensionHandler,
 		pb.MsgDeregisterWasmExtensionReq: deregisterWasmExtensionHandler,
 		pb.MsgListWasmExtensionsReq:      listWasmExtensionsHandler,
 
-		// {{if .Config.IncludeWG}}
-		// Wireguard specific
 		pb.MsgWGStartPortFwdReq:   wgStartPortfwdHandler,
 		pb.MsgWGStopPortFwdReq:    wgStopPortfwdHandler,
 		pb.MsgWGListForwardersReq: wgListTCPForwardersHandler,
 		pb.MsgWGStartSocksReq:     wgStartSocksHandler,
 		pb.MsgWGStopSocksReq:      wgStopSocksHandler,
 		pb.MsgWGListSocksReq:      wgListSocksServersHandler,
-		// {{end}}
 	}
 )
 
-// GetSystemHandlers - Returns a map of the darwin system handlers
 func GetSystemHandlers() map[uint32]RPCHandler {
 	return darwinHandlers
 }
 
-// Extensions
 
 func registerExtensionHandler(data []byte, resp RPCResponse) {
 	registerReq := &pb.RegisterExtensionReq{}
@@ -131,7 +107,6 @@ func callExtensionHandler(data []byte, resp RPCResponse) {
 		data, err = proto.Marshal(callResp)
 		resp(data, err)
 	})
-	// Only send back synchronously if there was an error
 	if err != nil || !gotOutput {
 		if err != nil {
 			callResp.Response.Err = err.Error()

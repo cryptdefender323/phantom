@@ -12,7 +12,6 @@ import (
 	consts "github.com/cryptdefender3232/phantom/client/constants"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	pivotsCmd := &cobra.Command{
 		Use:   consts.PivotsStr,

@@ -1,22 +1,5 @@
 package beacons
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -33,15 +16,11 @@ import (
 )
 
 var (
-	// ErrNoBeacons - No sessions available
 	ErrNoBeacons = errors.New("no beacons")
-	// ErrNoSelection - No selection made
 	ErrNoSelection = errors.New("no selection")
-	// ErrBeaconNotFound
 	ErrBeaconNotFound = errors.New("no beacon found for this ID")
 )
 
-// SelectBeacon - Interactive menu for the user to select an session, optionally only display live sessions
 func SelectBeacon(con *console.PhantomClient) (*clientpb.Beacon, error) {
 	grpcCtx, cancel := con.GrpcContext(nil)
 	defer cancel()
@@ -66,7 +45,6 @@ func SelectBeacon(con *console.PhantomClient) (*clientpb.Beacon, error) {
 	outputBuf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(outputBuf, 0, 2, 2, ' ', 0)
 
-	// Column Headers
 	for _, key := range keys {
 		beacon := beaconsMap[key]
 		fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\n",
@@ -81,14 +59,13 @@ func SelectBeacon(con *console.PhantomClient) (*clientpb.Beacon, error) {
 	table.Flush()
 
 	options := strings.Split(outputBuf.String(), "\n")
-	options = options[:len(options)-1] // Remove the last empty option
+	options = options[:len(options)-1]
 	selected := ""
 	_ = forms.Select("Select a beacon:", options, &selected)
 	if selected == "" {
 		return nil, ErrNoSelection
 	}
 
-	// Go from the selected option -> index -> session
 	for index, option := range options {
 		if option == selected {
 			return beaconsMap[keys[index]], nil

@@ -2,8 +2,6 @@ package clientpbutil
 
 import "github.com/cryptdefender3232/phantom/protobuf/clientpb"
 
-// AIConversationMessageIncludesContext reports whether a message should be
-// included in the model-visible context window.
 func AIConversationMessageIncludesContext(message *clientpb.AIConversationMessage) bool {
 	if message == nil {
 		return false

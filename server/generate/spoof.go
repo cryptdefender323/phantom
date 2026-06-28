@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -33,34 +16,24 @@ const (
 	DEFAULT_CHARACTERISTICS = 0x40000040
 )
 
-// SpoofMetadataConfig describes metadata mutation inputs by executable format.
-// Additional executable formats can be added as new fields without changing the
-// high-level API.
 type SpoofMetadataConfig struct {
 	PE *PESpoofMetadataConfig `json:"pe,omitempty" yaml:"pe,omitempty"`
 }
 
-// PESpoofMetadataConfig contains PE-specific metadata mutation inputs.
 type PESpoofMetadataConfig struct {
-	// Source is the donor PE for metadata/resource cloning.
 	Source *SpoofMetadataFile `json:"source,omitempty" yaml:"source,omitempty"`
-	// Icon is reserved for future standalone icon mutation support.
 	Icon *SpoofMetadataFile `json:"icon,omitempty" yaml:"icon,omitempty"`
-	// Optional PE structure overrides applied after donor metadata cloning.
 	ResourceDirectory        *IMAGE_RESOURCE_DIRECTORY         `json:"resource_directory,omitempty" yaml:"resource_directory,omitempty"`
 	ResourceDirectoryEntries []*IMAGE_RESOURCE_DIRECTORY_ENTRY `json:"resource_directory_entries,omitempty" yaml:"resource_directory_entries,omitempty"`
 	ResourceDataEntries      []*IMAGE_RESOURCE_DATA_ENTRY      `json:"resource_data_entries,omitempty" yaml:"resource_data_entries,omitempty"`
 	ExportDirectory          *IMAGE_EXPORT_DIRECTORY           `json:"export_directory,omitempty" yaml:"export_directory,omitempty"`
 }
 
-// SpoofMetadataFile is binary metadata content passed from the client.
 type SpoofMetadataFile struct {
 	Name string `json:"name,omitempty" yaml:"name,omitempty"`
 	Data []byte `json:"data,omitempty" yaml:"data,omitempty"`
 }
 
-// PE STRUCTURE DEFINITIONS ===================================================
-// ============================================================================
 type IMAGE_RESOURCE_DIRECTORY struct {
 	Characteristics      uint32
 	TimeDateStamp        uint32
@@ -96,8 +69,6 @@ type IMAGE_EXPORT_DIRECTORY struct {
 	AddressOfNameOrdinals uint32
 }
 
-// CORE METADATA SPOOFING LOGIC ===============================================
-// ============================================================================
 func SpoofMetadata(targetPath string, metadata *SpoofMetadataConfig) error {
 	if metadata == nil {
 		return nil
@@ -139,7 +110,6 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 	}
 	defer tgtFile.Close()
 
-	// Rich Header Injection =======================================
 
 	if len(srcFile.RichHeader) > 0 {
 		tgtFile.RichHeader = srcFile.RichHeader
@@ -153,18 +123,15 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 		tgtFile.DosHeader.AddressOfNewExeHeader = newOffset
 	}
 
-	// === Comprehensive Timestamp Cloning ===
 
 	timestamp := srcFile.FileHeader.TimeDateStamp
 	tgtFile.FileHeader.TimeDateStamp = timestamp
 
-	// === Digital Signature "Luring" ===
 
 	if len(srcFile.CertificateTable) > 0 {
 		tgtFile.CertificateTable = srcFile.CertificateTable
 	}
 
-	// === Resource Section Injection ===
 
 	srcRsrc := srcFile.Section(".rsrc")
 	if srcRsrc != nil {
@@ -238,9 +205,7 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 		}
 	}
 
-	// === Export Directory Timestamp ===
 	if err := updateExportTimestamp(tgtFile, timestamp); err != nil {
-		// since the payload will not export anything, it is safe to ignore this
 		_ = err
 	}
 
@@ -253,7 +218,6 @@ func spoofPEMetadata(targetPath string, metadata *PESpoofMetadataConfig) error {
 		return fmt.Errorf("failed to serialize modified PE: %v", err)
 	}
 
-	// === Checksum Re-calculation ===
 	peHeaderOffset := int(binary.LittleEndian.Uint32(modifiedBytes[0x3c:]))
 	checksumOffset := peHeaderOffset + 88
 
@@ -522,8 +486,6 @@ func exportDirectorySectionData(peFile *pe.File) (*pe.Section, []byte, uint32, e
 	return nil, nil, 0, nil
 }
 
-// INTERNAL UTILITIES AND FIXUPS ==============================================
-// ============================================================================
 func updateResourceTimestamp(data []byte, timestamp uint32) {
 	if len(data) < 16 {
 		return

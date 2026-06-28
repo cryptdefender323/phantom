@@ -1,26 +1,5 @@
 package amd64
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-	------------------------------------------------------------------------
-
-	Based on the Metasploit x64/xor_dynamic encoder by lupman, phra
-
-*/
 
 import (
 	"bytes"
@@ -44,12 +23,6 @@ var xorDynamicBadchars = map[byte]bool{
 	0x0d: true,
 }
 
-// XorDynamic encodes an amd64 payload using the Metasploit x64/xor_dynamic scheme.
-// If key includes a trailing key terminator + payload terminator (3 bytes) that satisfy the
-// encoder constraints, those are used verbatim.
-//
-// Note: For large/high-entropy payloads, a 2-byte payload terminator may not exist. In
-// that case, this implementation falls back to a 4-byte payload terminator.
 func XorDynamic(data []byte, key []byte) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, fmt.Errorf("xor_dynamic encoder: empty payload")
@@ -168,8 +141,6 @@ func selectKeyTerm(key []byte) (byte, error) {
 func selectPayloadTerm(encoded []byte) ([]byte, error) {
 	allowed := allowedDynamicChars()
 
-	// Fast path: try to find a distinct 2-byte terminator not present in the
-	// encoded payload. This preserves compatibility with the Metasploit stub.
 	present := make([]bool, 1<<16)
 	for i := 0; i+1 < len(encoded); i++ {
 		present[int(encoded[i])<<8|int(encoded[i+1])] = true
@@ -177,7 +148,7 @@ func selectPayloadTerm(encoded []byte) ([]byte, error) {
 	for _, first := range allowed {
 		for _, second := range allowed {
 			if first == second {
-				continue // avoid periodic terminators (reduces cross-boundary false matches)
+				continue
 			}
 			if !present[int(first)<<8|int(second)] {
 				return []byte{first, second}, nil
@@ -185,9 +156,6 @@ func selectPayloadTerm(encoded []byte) ([]byte, error) {
 		}
 	}
 
-	// Fallback: for large/high-entropy payloads it is possible for every allowed
-	// 2-byte sequence to occur. In that case, pick a 4-byte terminator (distinct
-	// bytes) which is overwhelmingly likely to be absent.
 	for attempts := 0; attempts < 2048; attempts++ {
 		term, err := randomDistinctBytes(allowed, 4)
 		if err != nil {

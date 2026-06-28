@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -30,11 +13,9 @@ import (
 )
 
 var (
-	// ErrTunnelInitFailure - Returned when a tunnel cannot be initialized
 	ErrTunnelInitFailure = status.Error(codes.Internal, "Failed to initialize tunnel")
 )
 
-// Shell - Open an interactive shell
 func (rpc *Server) Shell(ctx context.Context, req *phantompb.ShellReq) (*phantompb.Shell, error) {
 	if req == nil || req.Request == nil {
 		return nil, ErrMissingRequestField
@@ -64,7 +45,6 @@ func (rpc *Server) Shell(ctx context.Context, req *phantompb.ShellReq) (*phantom
 	return shell, nil
 }
 
-// ShellResize - Resize a shell PTY (best effort)
 func (rpc *Server) ShellResize(ctx context.Context, req *phantompb.ShellResizeReq) (*commonpb.Empty, error) {
 	if req == nil || req.Request == nil {
 		return nil, ErrMissingRequestField
@@ -88,7 +68,6 @@ func (rpc *Server) ShellResize(ctx context.Context, req *phantompb.ShellResizeRe
 	return &commonpb.Empty{}, nil
 }
 
-// RunSSHCommand runs a SSH command using the client built into the implant
 func (rpc *Server) RunSSHCommand(ctx context.Context, req *phantompb.SSHCommandReq) (*phantompb.SSHCommand, error) {
 	resp := &phantompb.SSHCommand{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(req, resp)

@@ -1,22 +1,5 @@
 package certs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"crypto/ecdsa"
@@ -32,11 +15,7 @@ import (
 	"github.com/cryptdefender3232/phantom/server/db/models"
 )
 
-// -----------------------
-//  CERTIFICATE AUTHORITY
-// -----------------------
 
-// SetupCAs - Ensure certificate authorities exist in storage
 func SetupCAs() {
 	importCertificateAuthoritiesFromDisk()
 	GenerateCertificateAuthority(MtlsImplantCA, "")
@@ -50,7 +29,6 @@ func getCertDir() string {
 	return filepath.Join(rootDir, "certs")
 }
 
-// GenerateCertificateAuthority - Creates a new CA cert for a given type
 func GenerateCertificateAuthority(caType string, commonName string) (*x509.Certificate, *ecdsa.PrivateKey) {
 	if !certificateAuthorityExists(caType) {
 		if !importCertificateAuthorityFromDisk(caType) {
@@ -66,7 +44,6 @@ func GenerateCertificateAuthority(caType string, commonName string) (*x509.Certi
 	return cert, key
 }
 
-// GetCertificateAuthority - Get the current CA certificate
 func GetCertificateAuthority(caType string) (*x509.Certificate, *ecdsa.PrivateKey, error) {
 	certPEM, keyPEM, err := GetCertificateAuthorityPEM(caType)
 	if err != nil {
@@ -98,7 +75,6 @@ func GetCertificateAuthority(caType string) (*x509.Certificate, *ecdsa.PrivateKe
 	return cert, key, nil
 }
 
-// GetCertificateAuthorityPEM - Get PEM encoded CA cert/key
 func GetCertificateAuthorityPEM(caType string) ([]byte, []byte, error) {
 	caType = filepath.Base(caType)
 	caModel := &models.CertificateAuthority{}
@@ -124,9 +100,6 @@ func GetCertificateAuthorityPEM(caType string) ([]byte, []byte, error) {
 	return certPEM, keyPEM, nil
 }
 
-// SaveCertificateAuthority - Save the certificate and the key to the database
-// doesn't return an error because errors are fatal. If we can't generate CAs,
-// then we can't secure communication and we should die a horrible death.
 func SaveCertificateAuthority(caType string, cert []byte, key []byte) {
 	caType = filepath.Base(caType)
 	commonName := commonNameFromCertPEM(cert)

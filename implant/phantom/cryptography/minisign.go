@@ -1,28 +1,5 @@
 package cryptography
 
-/*
-	MIT License
-
-	Copyright (c) 2018-2021 Frank Denis
-
-	Permission is hereby granted, free of charge, to any person obtaining a copy
-	of this software and associated documentation files (the "Software"), to deal
-	in the Software without restriction, including without limitation the rights
-	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-	copies of the Software, and to permit persons to whom the Software is
-	furnished to do so, subject to the following conditions:
-
-	The above copyright notice and this permission notice shall be included in all
-	copies or substantial portions of the Software.
-
-	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-	SOFTWARE.
-*/
 
 import (
 	"encoding/base64"
@@ -35,35 +12,23 @@ import (
 )
 
 var (
-	// EdDSA refers to the Ed25519 signature scheme.
-	//
-	// Minisign uses this signature scheme to sign and
-	// verify (non-hashed) messages.
 	EdDSA uint16 = 0x6445
 
-	// HashEdDSA refers to a Ed25519 signature scheme
-	// with pre-hashed messages.
-	//
-	// Minisign uses this signature scheme to sign and
-	// verify message that don't fit into memory.
 	HashEdDSA uint16 = 0x4445
 
 	RawSigSize = 2 + 8 + ed25519.SignatureSize
 )
 
-// PublicKey - Represents a public key
 type PublicKey struct {
 	SignatureAlgorithm [2]byte
 	KeyId              [8]byte
 	PublicKey          [32]byte
 }
 
-// ID returns the 64 bit key ID.
 func (p PublicKey) ID() uint64 {
 	return binary.LittleEndian.Uint64(p.KeyId[:])
 }
 
-// Signature - Represents a minisign signature
 type Signature struct {
 	UntrustedComment   string
 	SignatureAlgorithm [2]byte
@@ -73,7 +38,6 @@ type Signature struct {
 	GlobalSignature    [64]byte
 }
 
-// minisignPublicKey - Creates a new public key
 func minisignPublicKey(publicKeyStr string) (PublicKey, error) {
 	var publicKey PublicKey
 	bin, err := base64.StdEncoding.DecodeString(publicKeyStr)
@@ -99,7 +63,6 @@ func trimCarriageReturn(input string) string {
 	return strings.TrimRight(input, "\r")
 }
 
-// DecodeMinisignSignature - Decodes a signature
 func DecodeMinisignSignature(in string) (Signature, error) {
 	var signature Signature
 	lines := strings.SplitN(in, "\n", 4)
@@ -123,7 +86,6 @@ func DecodeMinisignSignature(in string) (Signature, error) {
 	return signature, nil
 }
 
-// Verify - Verifies a signature of a buffer
 func (publicKey *PublicKey) Verify(bin []byte, signature Signature) (bool, error) {
 	if publicKey.SignatureAlgorithm != [2]byte{'E', 'd'} {
 		return false, errors.New("incompatible signature algorithm")

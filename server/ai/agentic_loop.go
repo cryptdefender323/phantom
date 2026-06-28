@@ -15,20 +15,17 @@ import (
 
 const maxAgenticLoopIterations = 100
 
-// AgenticToolDefinition describes a custom function tool exposed to the model.
 type AgenticToolDefinition struct {
 	Name        string
 	Description string
 	Parameters  map[string]any
 }
 
-// AgenticToolExecutor executes model-requested tools for a conversation turn.
 type AgenticToolExecutor interface {
 	ToolDefinitions() []AgenticToolDefinition
 	CallTool(context.Context, string, string) (string, error)
 }
 
-// AgenticEventSink persists and publishes non-context-window UI items.
 type AgenticEventSink interface {
 	ChatMessage(context.Context, AgenticChatMessage) error
 	ReasoningItem(context.Context, AgenticReasoningItem) error
@@ -36,7 +33,6 @@ type AgenticEventSink interface {
 	ToolCallCompleted(context.Context, AgenticToolCallResult) error
 }
 
-// AgenticChatMessage is a provider-emitted assistant or system chat block.
 type AgenticChatMessage struct {
 	ItemID           string
 	Role             string
@@ -46,7 +42,6 @@ type AgenticChatMessage struct {
 	IncludeInContext bool
 }
 
-// AgenticReasoningItem is a completed reasoning item emitted by the provider.
 type AgenticReasoningItem struct {
 	ItemID           string
 	Summary          string
@@ -55,7 +50,6 @@ type AgenticReasoningItem struct {
 	Status           string
 }
 
-// AgenticToolCall is a provider-emitted function tool call.
 type AgenticToolCall struct {
 	ItemID    string
 	CallID    string
@@ -64,15 +58,12 @@ type AgenticToolCall struct {
 	Status    string
 }
 
-// AgenticToolCallResult is the resolved tool call state after local execution.
 type AgenticToolCallResult struct {
 	AgenticToolCall
 	Output string
 	Error  error
 }
 
-// SupportsAgenticConversation reports whether the configured runtime can run the
-// Responses API tool loop used by the Phantom AI chat.
 func SupportsAgenticConversation(runtime *RuntimeConfig) bool {
 	if runtime == nil || !runtime.UseResponsesAPI {
 		return false
@@ -86,10 +77,6 @@ func SupportsAgenticConversation(runtime *RuntimeConfig) bool {
 	}
 }
 
-// CompleteConversationAgentic runs a Codex-style Responses API loop that emits
-// reasoning and tool-call items between the user prompt and the final assistant
-// reply. The returned completion is the assistant message that should be stored
-// in the conversation context window.
 func CompleteConversationAgentic(
 	ctx context.Context,
 	runtime *RuntimeConfig,

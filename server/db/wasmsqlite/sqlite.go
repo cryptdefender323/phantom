@@ -20,7 +20,6 @@ import (
 	"gorm.io/gorm/schema"
 )
 
-// DriverName is the default driver name for SQLite.
 const DriverName = "sqlite3"
 
 type Dialector struct {
@@ -56,7 +55,6 @@ func (dialector Dialector) Initialize(db *gorm.DB) (err error) {
 	if err := db.ConnPool.QueryRowContext(context.Background(), "select sqlite_version()").Scan(&version); err != nil {
 		return err
 	}
-	// https://www.sqlite.org/releaselog/3_35_0.html
 	if compareVersion(version, "3.35.0") >= 0 {
 		callbacks.RegisterDefaultCallbacks(db, &callbacks.Config{
 			CreateClauses:        []string{"INSERT", "VALUES", "ON CONFLICT", "RETURNING"},
@@ -117,7 +115,6 @@ func (dialector Dialector) ClauseBuilders() map[string]clause.ClauseBuilder {
 		},
 		"FOR": func(c clause.Clause, builder clause.Builder) {
 			if _, ok := c.Expression.(clause.Locking); ok {
-				// SQLite3 does not support row-level locking.
 				return
 			}
 			c.Build(builder)
@@ -130,7 +127,6 @@ func (dialector Dialector) DefaultValueOf(field *schema.Field) clause.Expression
 		return clause.Expr{SQL: "NULL"}
 	}
 
-	// doesn't work, will raise error
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
@@ -172,7 +168,6 @@ func (dialector Dialector) DataTypeOf(field *schema.Field) string {
 		return "numeric"
 	case schema.Int, schema.Uint:
 		if field.AutoIncrement && !field.PrimaryKey {
-			// https://www.sqlite.org/autoinc.html
 			return "integer PRIMARY KEY AUTOINCREMENT"
 		} else {
 			return "integer"

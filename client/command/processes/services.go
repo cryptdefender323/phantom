@@ -36,7 +36,6 @@ func ServicesCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) 
 		return
 	}
 
-	// Hopefully this command being Windows only is temporary
 	activeOS := getOS(session, beacon)
 	if activeOS != "windows" {
 		con.PrintErrorf("The services command is currently only available on Windows")
@@ -75,7 +74,6 @@ func ServiceInfoCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 		return
 	}
 
-	// Hopefully this command being Windows only is temporary
 	activeOS := getOS(session, beacon)
 	if activeOS != "windows" {
 		con.PrintErrorf("The services command is currently only available on Windows")
@@ -120,7 +118,6 @@ func ServiceStopCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 		return
 	}
 
-	// Hopefully this command being Windows only is temporary
 	activeOS := getOS(session, beacon)
 	if activeOS != "windows" {
 		con.PrintErrorf("The services command is currently only available on Windows")
@@ -151,7 +148,6 @@ func ServiceStopCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 				con.PrintErrorf("Failed to decode response: %s\n", err)
 				return
 			}
-			// We only get a response with content if there is an error
 			if stopService.Response != nil {
 				con.PrintErrorf("Error when stopping %s on %s: %s", serviceName, hostname, stopService.Response.Err)
 			} else {
@@ -182,7 +178,6 @@ func ServiceStartCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		return
 	}
 
-	// Hopefully this command being Windows only is temporary
 	activeOS := getOS(session, beacon)
 	if activeOS != "windows" {
 		con.PrintErrorf("The services command is currently only available on Windows")
@@ -213,7 +208,6 @@ func ServiceStartCmd(cmd *cobra.Command, con *console.PhantomClient, args []stri
 				con.PrintErrorf("Failed to decode response: %s\n", err)
 				return
 			}
-			// We only get a response with content if there is an error
 			if startService.Response != nil {
 				con.PrintErrorf("Error when starting %s on %s: %s", serviceName, hostname, startService.Response.Err)
 			} else {
@@ -277,7 +271,6 @@ func translateServiceStartup(startup uint32) string {
 }
 
 func PrintServices(serviceInfo *phantompb.Services, con *console.PhantomClient) {
-	// Get terminal width
 	width, _, err := term.GetSize(0)
 	if err != nil {
 		width = 999

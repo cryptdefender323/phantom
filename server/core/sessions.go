@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -36,20 +19,15 @@ import (
 var (
 	sessionsLog = log.NamedLogger("core", "sessions")
 
-	// Sessions - Manages implant connections
 	Sessions = &sessions{
 		sessions: &sync.Map{},
 	}
 
-	// ErrUnknownMessageType - Returned if the implant did not understand the message for
-	//                         example when the command is not supported on the platform
 	ErrUnknownMessageType = errors.New("unknown message type")
 
-	// ErrImplantTimeout - The implant did not respond prior to timeout deadline
 	ErrImplantTimeout = errors.New("implant timeout")
 )
 
-// Session - Represents a connection to an implant
 type Session struct {
 	ID                string
 	Name              string
@@ -77,16 +55,14 @@ type Session struct {
 	Integrity         string
 }
 
-// LastCheckin - Get the last time a session message was received
 func (s *Session) LastCheckin() time.Time {
 	return s.Connection.GetLastMessage()
 }
 
-// IsDead - See if last check-in is within expected variance
 func (s *Session) IsDead() bool {
 	sessionsLog.Debugf("Checking health of %s", s.ID)
 	sessionsLog.Debugf("Last checkin was %v", s.LastCheckin())
-	padding := time.Duration(10 * time.Second) // Arbitrary margin of error
+	padding := time.Duration(10 * time.Second)
 	timePassed := time.Since(s.LastCheckin())
 	reconnect := time.Duration(s.ReconnectInterval)
 	pollTimeout := time.Duration(s.PollTimeout)
@@ -115,7 +91,6 @@ func (s *Session) IsDead() bool {
 	return true
 }
 
-// ToProtobuf - Get the protobuf version of the object
 func (s *Session) ToProtobuf() *clientpb.Session {
 	return &clientpb.Session{
 		ID:                s.ID,
@@ -145,7 +120,6 @@ func (s *Session) ToProtobuf() *clientpb.Session {
 	}
 }
 
-// Request - Sends a protobuf request to the active phantom and returns the response
 func (s *Session) Request(msgType uint32, timeout time.Duration, data []byte) ([]byte, error) {
 	resp := make(chan *phantompb.Envelope)
 	reqID := EnvelopeID()
@@ -155,7 +129,6 @@ func (s *Session) Request(msgType uint32, timeout time.Duration, data []byte) ([
 	defer func() {
 		s.Connection.RespMutex.Lock()
 		defer s.Connection.RespMutex.Unlock()
-		// close(resp)
 		delete(s.Connection.Resp, reqID)
 	}()
 	if timeout == 0 {
@@ -183,12 +156,10 @@ func (s *Session) Request(msgType uint32, timeout time.Duration, data []byte) ([
 	return respEnvelope.Data, nil
 }
 
-// sessions - Manages the phantoms, provides atomic access
 type sessions struct {
-	sessions *sync.Map // map[uint32]*Session
+	sessions *sync.Map
 }
 
-// All - Return a list of all sessions
 func (s *sessions) All() []*Session {
 	all := []*Session{}
 	s.sessions.Range(func(key, value interface{}) bool {
@@ -198,7 +169,6 @@ func (s *sessions) All() []*Session {
 	return all
 }
 
-// Get - Get a session by ID
 func (s *sessions) Get(sessionID string) *Session {
 	if val, ok := s.sessions.Load(sessionID); ok {
 		return val.(*Session)
@@ -206,7 +176,6 @@ func (s *sessions) Get(sessionID string) *Session {
 	return nil
 }
 
-// Add - Add a phantom to the hive (atomically)
 func (s *sessions) Add(session *Session) *Session {
 	s.sessions.Store(session.ID, session)
 	EventBroker.Publish(Event{
@@ -216,7 +185,6 @@ func (s *sessions) Add(session *Session) *Session {
 	return session
 }
 
-// Remove - Remove a phantom from the hive (atomically)
 func (s *sessions) Remove(sessionID string) {
 	val, ok := s.sessions.Load(sessionID)
 	if !ok {
@@ -237,14 +205,12 @@ func (s *sessions) Remove(sessionID string) {
 		}
 	}
 
-	// Remove the parent session
 	EventBroker.Publish(Event{
 		EventType: consts.SessionClosedEvent,
 		Session:   parentSession,
 	})
 }
 
-// NewSession - Create a new session
 func NewSession(implantConn *ImplantConnection) *Session {
 	implantConn.UpdateLastMessage()
 	return &Session{
@@ -255,7 +221,6 @@ func NewSession(implantConn *ImplantConnection) *Session {
 	}
 }
 
-// FromImplantConnection - Find the session associated with an implant connection
 func (s *sessions) FromImplantConnection(conn *ImplantConnection) *Session {
 	var found *Session
 	s.sessions.Range(func(key, value interface{}) bool {
@@ -268,13 +233,11 @@ func (s *sessions) FromImplantConnection(conn *ImplantConnection) *Session {
 	return found
 }
 
-// nextSessionID - Returns an incremental nonce as an id
 func nextSessionID() string {
 	id, _ := uuid.NewV4()
 	return id.String()
 }
 
-// UpdateSession - In place update of a session pointer
 func (s *sessions) UpdateSession(session *Session) *Session {
 	s.sessions.Store(session.ID, session)
 	EventBroker.Publish(Event{

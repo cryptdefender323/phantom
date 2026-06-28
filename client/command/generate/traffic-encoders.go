@@ -1,22 +1,5 @@
 package generate
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -41,7 +24,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// TrafficEncodersCmd - Generate traffic encoders command implementation.
 func TrafficEncodersCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	grpcCtx, cancel := con.GrpcContext(cmd)
 	defer cancel()
@@ -53,7 +35,6 @@ func TrafficEncodersCmd(cmd *cobra.Command, con *console.PhantomClient, args []s
 	DisplayTrafficEncoders(encoderMap, con)
 }
 
-// DisplayTrafficEncoders - Display traffic encoders map from server.
 func DisplayTrafficEncoders(encoderMap *clientpb.TrafficEncoderMap, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -82,7 +63,6 @@ func DisplayTrafficEncoders(encoderMap *clientpb.TrafficEncoderMap, con *console
 	con.Println(tw.Render())
 }
 
-// TrafficEncodersAddCmd - Add a new traffic encoder to the server.
 func TrafficEncodersAddCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	grpcCtx, cancel := con.GrpcContext(cmd)
 	defer cancel()
@@ -104,13 +84,11 @@ func TrafficEncodersAddCmd(cmd *cobra.Command, con *console.PhantomClient, args 
 		TestID:    testID,
 	}
 
-	// Spin out a goroutine to display progress
 	completed := make(chan interface{})
 	go func() {
 		displayTrafficEncoderTestProgress(testID, completed, con)
 	}()
 
-	// Wait for tests to complete, then display final result
 	tests, err := con.Rpc.TrafficEncoderAdd(grpcCtx, trafficEncoder)
 	completed <- nil
 	<-completed
@@ -137,7 +115,6 @@ func TrafficEncodersAddCmd(cmd *cobra.Command, con *console.PhantomClient, args 
 	con.PrintInfof("Successfully added traffic encoder: %s\n", trafficEncoder.Wasm.Name)
 }
 
-// saveFailedSample - Save the sample the encoder failed to properly encode/decode.
 func saveFailedSample(encoderName string, test *clientpb.TrafficEncoderTest) {
 	confirm := false
 	_ = forms.Confirm(fmt.Sprintf("Failed to add traffic encoder %s, save failed sample to disk?", encoderName), &confirm)
@@ -152,7 +129,6 @@ func saveFailedSample(encoderName string, test *clientpb.TrafficEncoderTest) {
 	}
 }
 
-// allTestsPassed - Check if all tests passed.
 func allTestsPassed(tests *clientpb.TrafficEncoderTests) bool {
 	for _, test := range tests.Tests {
 		if !test.Success {
@@ -162,7 +138,6 @@ func allTestsPassed(tests *clientpb.TrafficEncoderTests) bool {
 	return true
 }
 
-// displayTrafficEncoderTests - Display traffic encoder tests in real time.
 func displayTrafficEncoderTestProgress(testID string, completed chan interface{}, con *console.PhantomClient) {
 	listenerID, events := con.CreateEventListener()
 	defer con.RemoveEventListener(listenerID)
@@ -187,7 +162,6 @@ func displayTrafficEncoderTestProgress(testID string, completed chan interface{}
 	}
 }
 
-// clearLines - Clear a number of lines from the console.
 func clearLines(count int, con *console.PhantomClient) {
 	for i := 0; i < count; i++ {
 		con.Printf(console.Clearln + "\r")
@@ -195,7 +169,6 @@ func clearLines(count int, con *console.PhantomClient) {
 	}
 }
 
-// displayTrafficEncoderTests - Display the results of traffic encoder tests, return number of lines written.
 func displayTrafficEncoderTests(running bool, tests *clientpb.TrafficEncoderTests, con *console.PhantomClient) int {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -241,7 +214,6 @@ func displayTrafficEncoderTests(running bool, tests *clientpb.TrafficEncoderTest
 	return lineCount
 }
 
-// TrafficEncodersRemoveCmd - Remove a traffic encoder.
 func TrafficEncodersRemoveCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	_, cancel := con.GrpcContext(cmd)
 	defer cancel()
@@ -268,7 +240,6 @@ func TrafficEncodersRemoveCmd(cmd *cobra.Command, con *console.PhantomClient, ar
 	con.PrintInfof("Successfully removed traffic encoder: %s\n", name)
 }
 
-// SelectTrafficEncoder - Select a traffic encoder from a list.
 func SelectTrafficEncoder(con *console.PhantomClient) string {
 	grpcCtx, cancel := con.GrpcContext(nil)
 	defer cancel()

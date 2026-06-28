@@ -1,22 +1,5 @@
 package c2
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -48,10 +31,8 @@ import (
 )
 
 const (
-	// defaultServerCert - Default certificate name if bind is "" (all interfaces)
 	defaultServerCert = ""
 
-	// ServerMaxMessageSize - Server-side max GRPC message size
 	ServerMaxMessageSize = (2 * 1024 * 1024 * 1024) - 1
 
 	mtlsYamuxPreface = "MUX/1"
@@ -65,7 +46,7 @@ var (
 
 	mtlsYamuxPrefaceBytes = []byte(mtlsYamuxPreface)
 
-	mtlsImplantSigKeyCache sync.Map // map[uint64]ed25519.PublicKey
+	mtlsImplantSigKeyCache sync.Map
 )
 
 const mtlsEnvelopeSigningSeedPrefix = "env-signing-v1:"
@@ -104,7 +85,6 @@ func lookupImplantSigKey(keyID uint64) (ed25519.PublicKey, bool, error) {
 	return nil, false, errors.New("[mtls] unknown implant signature key")
 }
 
-// StartMutualTLSListener - Start a mutual TLS listener
 func StartMutualTLSListener(bindIface string, port uint16) (net.Listener, error) {
 	mtlsLog.Infof("Starting raw TCP/mTLS listener on %s:%d", bindIface, port)
 	host := bindIface
@@ -132,7 +112,7 @@ func acceptPhantomConnections(ln net.Listener) {
 		conn, err := ln.Accept()
 		if err != nil {
 			if errType, ok := err.(*net.OpError); ok && errType.Op == "accept" {
-				break // Listener was closed by the user
+				break
 			}
 			mtlsLog.Errorf("Accept failed: %v", err)
 			continue
@@ -301,9 +281,6 @@ func handlePhantomConnectionYamux(conn net.Conn, implantConn *core.ImplantConnec
 	<-done
 }
 
-// socketWriteEnvelope - Writes a message to the TLS socket using length prefix framing
-// which is a fancy way of saying we write the length of the message then the message
-// e.g. [uint32 length|message] so the receiver can delimit messages properly
 func socketWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) error {
 	data, err := proto.Marshal(envelope)
 	if err != nil {
@@ -311,8 +288,6 @@ func socketWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) erro
 		return err
 	}
 
-	// Prepend a fixed-length raw minisign signature (binary) so the implant can
-	// verify messages independent of the mTLS layer.
 	rawSig := minisign.SignRawBuf(*serverCrypto.MinisignServerPrivateKey(), data)
 	if _, err := connection.Write(rawSig[:]); err != nil {
 		return err
@@ -332,12 +307,9 @@ func socketWriteEnvelope(connection net.Conn, envelope *phantompb.Envelope) erro
 	return nil
 }
 
-// socketReadEnvelope - Reads a message from the TLS connection using length prefix framing
-// returns messageType, message, and error
 func socketReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 	rawSigBuf := make([]byte, minisign.RawSigSize)
-	// Read the first four bytes to determine data length
-	dataLengthBuf := make([]byte, 4) // Size of uint32
+	dataLengthBuf := make([]byte, 4)
 	n, err := io.ReadFull(connection, rawSigBuf)
 	if err != nil || n != len(rawSigBuf) {
 		mtlsLog.Errorf("Socket error (read raw signature): %v", err)
@@ -352,9 +324,7 @@ func socketReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 
 	dataLength := int(binary.LittleEndian.Uint32(dataLengthBuf))
 	if dataLength <= 0 || ServerMaxMessageSize < dataLength {
-		// {{if .Config.Debug}}
 		mtlsLog.Printf("[pivot] read error: %s\n", err)
-		// {{end}}
 		return nil, errors.New("[pivot] invalid data length")
 	}
 
@@ -379,7 +349,6 @@ func socketReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 		return nil, errors.New("[mtls] invalid signature")
 	}
 
-	// Unmarshal the protobuf envelope
 	envelope := &phantompb.Envelope{}
 	err = proto.Unmarshal(dataBuf, envelope)
 	if err != nil {
@@ -389,8 +358,6 @@ func socketReadEnvelope(connection net.Conn) (*phantompb.Envelope, error) {
 	return envelope, nil
 }
 
-// getServerTLSConfig - Generate the TLS configuration, we do now allow the end user
-// to specify any TLS paramters, we choose sensible defaults instead
 func getServerTLSConfig(host string) *tls.Config {
 
 	mtlsCACert, _, err := certs.GetCertificateAuthority(certs.MtlsImplantCA)
@@ -411,15 +378,12 @@ func getServerTLSConfig(host string) *tls.Config {
 		mtlsLog.Fatalf("Error loading server certificate: %v", err)
 	}
 
-	// We're not going to randomize the JARM on this one, the traffic
-	// going over mTLS needs to be secure, and the JARM is fairly
-	// common Golang TLS server so it's not going to be too suspicious
 	tlsConfig := &tls.Config{
 		RootCAs:      mtlsCACertPool,
 		ClientAuth:   tls.RequireAndVerifyClientCert,
 		ClientCAs:    mtlsCACertPool,
 		Certificates: []tls.Certificate{cert},
-		MinVersion:   tls.VersionTLS13, // Force TLS v1.3
+		MinVersion:   tls.VersionTLS13,
 	}
 	if certs.TLSKeyLogger != nil {
 		tlsConfig.KeyLogWriter = certs.TLSKeyLogger

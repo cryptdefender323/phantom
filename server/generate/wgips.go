@@ -19,8 +19,6 @@ var (
 	})
 )
 
-// GenerateUniqueIP generates and returns an available IP which can then
-// be assigned to a WireGuard interface.
 func GenerateUniqueIP() (net.IP, error) {
 	tunIP, err := db.NextAvailableWGIP()
 	if err != nil {
@@ -30,7 +28,6 @@ func GenerateUniqueIP() (net.IP, error) {
 	return net.ParseIP(tunIP), nil
 }
 
-// GenerateUniqueWGPeerKeys allocates and persists a unique WireGuard peer.
 func GenerateUniqueWGPeerKeys() (string, string, string, error) {
 	for attempt := 0; attempt < 32; attempt++ {
 		clientIP, err := GenerateUniqueIP()

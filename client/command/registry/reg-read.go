@@ -1,22 +1,5 @@
 package registry
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -45,12 +28,6 @@ var validHives = []string{
 	"HKCR",
 }
 
-// var validTypes = []string{
-// 	"binary",
-// 	"dword",
-// 	"qword",
-// 	"string",
-// }
 
 func checkHive(hive string) error {
 	for _, h := range validHives {
@@ -78,7 +55,6 @@ func getType(t string) (uint32, error) {
 	return res, nil
 }
 
-// RegReadCmd - Read a windows registry key: registry read --hostname aa.bc.local --hive HKCU "software\google\chrome\blbeacon\version"
 func RegReadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	var (
 		finalPath string
@@ -150,7 +126,6 @@ func RegReadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// PrintRegRead - Print the results of the registry read command
 func PrintRegRead(regRead *phantompb.RegistryRead, con *console.PhantomClient) {
 	if regRead.Response != nil && regRead.Response.Err != "" {
 		con.PrintErrorf("%s\n", regRead.Response.Err)
@@ -180,7 +155,6 @@ func writeHiveDump(data []byte, encoder string, fileName string, saveLoot bool, 
 		err = os.WriteFile(fileName, rawData, 0600)
 		if err != nil {
 			con.PrintErrorf("Could not write registry hive data to %s: %s\n", fileName, err)
-			// We are not going to return here because if the user wants to loot, we may still be able to do that.
 		} else {
 			con.PrintSuccessf("Successfully wrote hive data to %s\n", fileName)
 		}
@@ -228,7 +202,6 @@ func RegReadHiveCommand(cmd *cobra.Command, con *console.PhantomClient, args []s
 	if saveLoot {
 		lootName, _ = cmd.Flags().GetString("name")
 		lootType, _ = cmd.Flags().GetString("file-type")
-		// Get implant name
 		implantName := ""
 		if session == nil {
 			implantName = beacon.Name

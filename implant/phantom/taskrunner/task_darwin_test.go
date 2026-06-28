@@ -2,23 +2,6 @@
 
 package taskrunner
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -34,18 +17,12 @@ import (
 const localTaskHelperEnv = "PHANTOM_LOCALTASK_HELPER"
 const localTaskSentinel = "PARENT_ALIVE_AFTER_LOCALTASK"
 
-// darwin/amd64 mov eax,0x2000001 ; xor edi,edi ; syscall  — exit(0)
 var exitShellcodeDarwinAmd64 = []byte{0xb8, 0x01, 0x00, 0x00, 0x02, 0x31, 0xff, 0x0f, 0x05}
 
-// darwin/amd64 mov eax,0x2000001 ; mov edi,42 ; syscall  — exit(42)
 var exit42ShellcodeDarwinAmd64 = []byte{0xb8, 0x01, 0x00, 0x00, 0x02, 0xbf, 0x2a, 0x00, 0x00, 0x00, 0x0f, 0x05}
 
-// darwin/arm64 movz x0,#0 ; movz x16,#1 ; svc #0x80  — exit(0)
-// Stored as [N]uint32 so the backing storage is 4-byte aligned (ARM64 SIGBUS
-// otherwise).
 var exitShellcodeDarwinArm64Words = [3]uint32{0xd2800000, 0xd2800030, 0xd4001001}
 
-// darwin/arm64 movz x0,#42 ; movz x16,#1 ; svc #0x80  — exit(42)
 var exit42ShellcodeDarwinArm64Words = [3]uint32{0xd2800540, 0xd2800030, 0xd4001001}
 
 func asBytes[T any](words *T) []byte {
@@ -112,9 +89,6 @@ func TestLocalTask_ParentSurvives(t *testing.T) {
 	}
 }
 
-// Accepts signal-kill as well as clean non-zero exit: macOS Apple Silicon
-// W^X faults mprotected-page execution with SIGBUS regardless of the
-// shellcode bytes, which still exercises LocalTask's error path.
 func TestLocalTask_ReportsChildFailure(t *testing.T) {
 	out := runHelper(t, "exit42")
 	if bytes.Contains(out, []byte("LOCALTASK_ERR=shellcode child exited 42")) {

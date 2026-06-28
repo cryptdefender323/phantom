@@ -1,22 +1,5 @@
 package alias
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -54,7 +37,6 @@ const (
 )
 
 var (
-	// alias name -> manifest/command.
 	loadedAliases = map[string]*loadedAlias{}
 
 	defaultHostProc = map[string]string{
@@ -64,20 +46,17 @@ var (
 	}
 )
 
-// Ties the manifest struct to the command struct.
 type loadedAlias struct {
 	Manifest *AliasManifest
 	Command  *cobra.Command
 }
 
-// AliasFile - An OS/Arch specific file.
 type AliasFile struct {
 	OS   string `json:"os"`
 	Arch string `json:"arch"`
 	Path string `json:"path"`
 }
 
-// AliasArgument - An argument for an alias command.
 type AliasArgument struct {
 	Name     string      `json:"name"`
 	Type     string      `json:"type"`
@@ -87,7 +66,6 @@ type AliasArgument struct {
 	Choices  []string    `json:"choices,omitempty"`
 }
 
-// AliasManifest - The manifest for an alias, contains metadata.
 type AliasManifest struct {
 	Name           string `json:"name"`
 	Version        string `json:"version"`
@@ -138,10 +116,8 @@ func (a *AliasManifest) getFileForTarget(_ string, targetOS string, targetArch s
 	return filePath, nil
 }
 
-// AliasesLoadCmd - Locally load a alias into the Phantom shell.
 func AliasesLoadCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	dirPath := args[0]
-	// dirPath := ctx.Args.String("dir-path")
 	alias, err := LoadAlias(dirPath, cmd.Root(), con)
 	if err != nil {
 		con.PrintErrorf("Failed to load alias: %s\n", err)
@@ -150,16 +126,13 @@ func AliasesLoadCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 	}
 }
 
-// LoadAlias - Load an alias into the Phantom shell from a given directory.
 func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClient) (*AliasManifest, error) {
-	// retrieve alias manifest
 	var err error
 	manifestPath, err = filepath.Abs(manifestPath)
 	if err != nil {
 		return nil, err
 	}
 
-	// parse it
 	data, err := os.ReadFile(manifestPath)
 	if err != nil {
 		return nil, err
@@ -170,7 +143,6 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 	}
 	aliasManifest.RootPath = filepath.Dir(manifestPath)
 
-	// Build usage string including arguments
 	usage := strings.Builder{}
 	usage.WriteString(aliasManifest.CommandName)
 	for _, arg := range aliasManifest.Arguments {
@@ -184,7 +156,6 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 		}
 	}
 
-	// Build long help message
 	longHelp := strings.Builder{}
 	longHelp.WriteString("[[.Bold]]Command:[[.Normal]]")
 	longHelp.WriteString(usage.String())
@@ -218,7 +189,6 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 	longHelp.WriteString("\n\n⚠️  If you're having issues passing arguments to the alias please read:\n")
 	longHelp.WriteString("https://github.com/cryptdefender3232/phantom/wiki/Aliases-&-Extensions#aliases-command-parsing")
 
-	// for each alias command, add a new app command
 	helpMsg := fmt.Sprintf("[%s] %s", aliasManifest.Name, aliasManifest.Help)
 	addAliasCmd := &cobra.Command{
 		Use:   usage.String(),
@@ -227,7 +197,7 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 		Run: func(cmd *cobra.Command, args []string) {
 			runAliasCommand(cmd, con, args)
 		},
-		Args:        cobra.ArbitraryArgs, // 	a.StringList("arguments", "arguments", grumble.Default([]string{}))
+		Args:        cobra.ArbitraryArgs,
 		GroupID:     consts.AliasHelpGroup,
 		Annotations: makeAliasPlatformFilters(aliasManifest),
 	}
@@ -253,14 +223,11 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 	f.Int64P("timeout", "t", defaultTimeout, "command timeout in seconds")
 	addAliasCmd.Flags().AddFlagSet(f)
 
-	// Setup completions for alias arguments
 	comps := carapace.Gen(addAliasCmd)
 	makeAliasArgCompleter(aliasManifest, comps)
 
 	cmd.AddCommand(addAliasCmd)
 
-	// Have to use a global map here, as passing the aliasCmd
-	// either by value or by ref fucks things up
 	loadedAliases[aliasManifest.CommandName] = &loadedAlias{
 		Manifest: aliasManifest,
 		Command:  addAliasCmd,
@@ -269,9 +236,7 @@ func LoadAlias(manifestPath string, cmd *cobra.Command, con *console.PhantomClie
 	return aliasManifest, nil
 }
 
-// ParseAliasManifest - Parse an alias manifest.
 func ParseAliasManifest(data []byte) (*AliasManifest, error) {
-	// parse it
 	alias := &AliasManifest{}
 	err := json.Unmarshal(data, alias)
 	if err != nil {
@@ -338,7 +303,6 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		con.PrintErrorf("Fail to find alias file: %s\n", err)
 		return
 	}
-	// args := ctx.Args.StringList("arguments")
 	var extArgsStr string
 	if len(aliasManifest.DefaultArgs) != 0 && len(args) == 0 {
 		extArgsStr = aliasManifest.DefaultArgs
@@ -349,14 +313,8 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 	extArgsStr = strings.TrimSpace(extArgsStr)
 	entryPoint := aliasManifest.Entrypoint
 	processArgsStr, _ := cmd.Flags().GetString("process-arguments")
-	// Special case for payloads with pass to Donut (.NET assemblies and sideloaded payloads):
-	// The Donut loader has a hard limit of 256 characters for the command line arguments, so
-	// we're alerting the user that the arguments will be truncated.
 	if len(extArgsStr) > 256 && (aliasManifest.IsAssembly || !aliasManifest.IsReflective) {
 		msgStr := ""
-		// The --in-process flag only exists for .NET assemblies (aliasManifest.IsAssembly == true).
-		// Groupping the two conditions together could crash the client since ctx.Flags.Type panics
-		// if the flag is not registered.
 		if aliasManifest.IsAssembly {
 			inProcess, _ := cmd.Flags().GetBool("in-process")
 			runtime, _ := cmd.Flags().GetString("runtime")
@@ -416,7 +374,6 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 
 	if aliasManifest.IsAssembly {
 
-		// Flags
 		arch, _ := cmd.Flags().GetString("arch")
 		method, _ := cmd.Flags().GetString("method")
 		className, _ := cmd.Flags().GetString("class")
@@ -427,7 +384,6 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		amsiBypass, _ := cmd.Flags().GetBool("amsi-bypass")
 		etwBypass, _ := cmd.Flags().GetBool("etw-bypass")
 
-		// Execute Assembly
 		ctrl := make(chan bool)
 		msg := fmt.Sprintf("Executing %s %s ...", cmd.Name(), extArgsStr)
 		con.SpinUntil(msg, ctrl)
@@ -470,10 +426,8 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		}
 
 	} else if aliasManifest.IsReflective {
-		// Flags
 		pPid, _ := cmd.Flags().GetUint32("ppid")
 
-		// Spawn DLL
 		ctrl := make(chan bool)
 		msg := fmt.Sprintf("Executing %s %s ...", cmd.Name(), extArgsStr)
 		con.SpinUntil(msg, ctrl)
@@ -509,10 +463,8 @@ func runAliasCommand(cmd *cobra.Command, con *console.PhantomClient, args []stri
 		}
 
 	} else {
-		// Flags
 		pPid, _ := cmd.Flags().GetUint32("ppid")
 
-		// Sideload
 		ctrl := make(chan bool)
 		msg := fmt.Sprintf("Executing %s %s ...", cmd.Name(), extArgsStr)
 		con.SpinUntil(msg, ctrl)
@@ -567,7 +519,6 @@ func getOutputWithSchema(schema *packages.OutputSchema, result string) string {
 	return outputSchema.CreateTable()
 }
 
-// PrintSpawnDLLOutput - Prints the output of a spawn dll command.
 func PrintSpawnDLLOutput(cmdName string, schema *packages.OutputSchema, spawnDllResp *phantompb.SpawnDll, outFilePath *os.File, con *console.PhantomClient) {
 	var result string
 
@@ -578,14 +529,12 @@ func PrintSpawnDLLOutput(cmdName string, schema *packages.OutputSchema, spawnDll
 	}
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
-	// Output the raw result to the file
 	if outFilePath != nil {
 		outFilePath.WriteString(spawnDllResp.GetResult())
 		con.PrintInfof("Output saved to %s\n", outFilePath.Name())
 	}
 }
 
-// PrintSideloadOutput - Prints the output of a sideload command.
 func PrintSideloadOutput(cmdName string, schema *packages.OutputSchema, sideloadResp *phantompb.Sideload, outFilePath *os.File, con *console.PhantomClient) {
 	var result string
 
@@ -596,14 +545,12 @@ func PrintSideloadOutput(cmdName string, schema *packages.OutputSchema, sideload
 	}
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
-	// Output the raw result to the file
 	if outFilePath != nil {
 		outFilePath.WriteString(sideloadResp.GetResult())
 		con.PrintInfof("Output saved to %s\n", outFilePath.Name())
 	}
 }
 
-// PrintAssemblyOutput - Prints the output of an execute-assembly command.
 func PrintAssemblyOutput(cmdName string, schema *packages.OutputSchema, execAsmResp *phantompb.ExecuteAssembly, outFilePath *os.File, con *console.PhantomClient) {
 	var result string
 
@@ -614,7 +561,6 @@ func PrintAssemblyOutput(cmdName string, schema *packages.OutputSchema, execAsmR
 	}
 	con.PrintInfof("%s output:\n%s", cmdName, result)
 
-	// Output the raw result to the file
 	if outFilePath != nil {
 		outFilePath.Write(execAsmResp.GetOutput())
 		con.PrintInfof("Output saved to %s\n", outFilePath.Name())
@@ -627,7 +573,6 @@ func makeAliasPlatformFilters(alias *AliasManifest) map[string]string {
 
 	var all []string
 
-	// Only add filters for architectures when there OS matters.
 	for _, file := range alias.Files {
 		filtersOS[file.OS] = true
 
@@ -657,10 +602,6 @@ func makeAliasPlatformFilters(alias *AliasManifest) map[string]string {
 	}
 }
 
-// makeAliasArgCompleter builds the positional and dash arguments completer for the alias.
-// It provides completion for:
-// 1. Positional arguments (before --)
-// 2. Flag-style arguments after -- (e.g., --target, --port)
 func makeAliasArgCompleter(alias *AliasManifest, comps *carapace.Carapace) {
 	if len(alias.Arguments) == 0 {
 		return
@@ -671,11 +612,9 @@ func makeAliasArgCompleter(alias *AliasManifest, comps *carapace.Carapace) {
 	for _, arg := range alias.Arguments {
 		var action carapace.Action
 
-		// If choices are defined, use them for completion
 		if len(arg.Choices) > 0 {
 			action = carapace.ActionValues(arg.Choices...).Tag("choices")
 		} else {
-			// Fall back to type-based completion
 			switch arg.Type {
 			case "file":
 				action = carapace.ActionFiles().Tag("alias data")
@@ -694,18 +633,13 @@ func makeAliasArgCompleter(alias *AliasManifest, comps *carapace.Carapace) {
 
 	comps.PositionalCompletion(actions...)
 
-	// Add dash completion for flag-style arguments after --
-	// Pre-build the flag completions at registration time (not in a callback)
 	flagCompletion := makeAliasFlagNameCompletion(alias)
 
-	// Build value completions for each argument type
 	valueCompletions := make(map[string]carapace.Action)
 	for _, arg := range alias.Arguments {
-		// If choices are defined, use them for completion
 		if len(arg.Choices) > 0 {
 			valueCompletions[arg.Name] = carapace.ActionValues(arg.Choices...).Tag("choices")
 		} else {
-			// Fall back to type-based completion
 			switch arg.Type {
 			case "file":
 				valueCompletions[arg.Name] = carapace.ActionFiles().Tag("file path")
@@ -717,15 +651,12 @@ func makeAliasArgCompleter(alias *AliasManifest, comps *carapace.Carapace) {
 		}
 	}
 
-	// Use DashAnyCompletion with a smart action that determines context
 	comps.DashAnyCompletion(
 		carapace.ActionCallback(func(c carapace.Context) carapace.Action {
-			// If typing a flag (starts with -)
 			if strings.HasPrefix(c.Value, "-") {
 				return flagCompletion
 			}
 
-			// If previous arg was a flag, complete its value
 			if len(c.Args) > 0 {
 				lastArg := c.Args[len(c.Args)-1]
 				if strings.HasPrefix(lastArg, "-") {
@@ -736,13 +667,11 @@ func makeAliasArgCompleter(alias *AliasManifest, comps *carapace.Carapace) {
 				}
 			}
 
-			// Default: show flag names
 			return flagCompletion
 		}),
 	)
 }
 
-// makeAliasFlagNameCompletion creates completion for flag names
 func makeAliasFlagNameCompletion(alias *AliasManifest) carapace.Action {
 	var results []string
 

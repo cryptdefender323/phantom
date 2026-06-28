@@ -77,7 +77,6 @@ func TestGenerateSpoofMetadataAppliesPETimestampOverBufnet(t *testing.T) {
 		t.Fatalf("parse generated PE timestamp: %v", err)
 	}
 
-	// Create a donor PE by modifying only the PE header timestamp.
 	spoofTimestamp := origTimestamp + 1337
 	donorData, err := setPEFileTimestamp(origData, spoofTimestamp)
 	if err != nil {

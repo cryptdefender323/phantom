@@ -23,9 +23,7 @@ Spoof Metadata:
     Use metadata from the specified donor file. The donor must match the target format/goos/goarch.
 `
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
-	// [ Generate ] --------------------------------------------------------------
 	generateCmd := &cobra.Command{
 		Use:   consts.GenerateStr,
 		Short: "Generate an implant binary",
@@ -39,7 +37,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		f.Int64P("timeout", "t", flags.DefaultTimeout, "grpc timeout in seconds")
 	})
 
-	// Session flags and completions.
 	coreImplantFlags("session", generateCmd)
 	compileImplantFlags("session", generateCmd)
 	coreImplantFlagCompletions(generateCmd, con)
@@ -53,7 +50,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		},
 	}
 
-	// Beacon flags and completions.
 	coreImplantFlags("beacon", generateBeaconCmd)
 	compileImplantFlags("beacon", generateBeaconCmd)
 	coreBeaconFlags("beacon", generateBeaconCmd)
@@ -71,7 +67,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	}
 	generateCmd.AddCommand(generateInfoCmd)
 
-	// Traffic Encoder SubCommands
 	trafficEncodersCmd := &cobra.Command{
 		Use:   consts.TrafficEncodersStr,
 		Short: "Manage implant traffic encoders",
@@ -110,7 +105,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	carapace.Gen(trafficEncodersRmCmd).PositionalCompletion(TrafficEncodersCompleter(con).Usage("traffic encoder to remove"))
 	trafficEncodersCmd.AddCommand(trafficEncodersRmCmd)
 
-	// [ Regenerate ] --------------------------------------------------------------
 
 	regenerateCmd := &cobra.Command{
 		Use:   consts.RegenerateStr,
@@ -131,7 +125,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	completers.RegisterLocalFilePathFlagCompletion(regenerateCmd, "save")
 	carapace.Gen(regenerateCmd).PositionalCompletion(ImplantBuildNameCompleter(con))
 
-	// [ Profiles ] --------------------------------------------------------------
 
 	profilesCmd := &cobra.Command{
 		Use:   consts.ProfilesStr,
@@ -202,7 +195,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	carapace.Gen(profilesStageCmd).PositionalCompletion(ProfileNameCompleter(con))
 	profilesCmd.AddCommand(profilesStageCmd)
 
-	// Session flags and completions.
 	coreImplantFlags("session", profilesNewCmd)
 	compileImplantFlags("session", profilesNewCmd)
 	coreImplantFlagCompletions(profilesNewCmd, con)
@@ -217,7 +209,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	}
 	profilesNewCmd.AddCommand(profilesNewBeaconCmd)
 
-	// Beacon flags and completions.
 	coreImplantFlags("beacon", profilesNewBeaconCmd)
 	compileImplantFlags("beacon", profilesNewBeaconCmd)
 	coreBeaconFlags("beacon", profilesNewBeaconCmd)
@@ -247,7 +238,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	carapace.Gen(profilesInfoCmd).PositionalCompletion(ProfileNameCompleter(con))
 	profilesCmd.AddCommand(profilesInfoCmd)
 
-	// [ Implants ] --------------------------------------------------------------
 
 	implantBuildsCmd := &cobra.Command{
 		Use:   consts.ImplantBuildsStr,
@@ -314,14 +304,11 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{generateCmd, regenerateCmd, profilesCmd, implantBuildsCmd}
 }
 
-// coreImplantFlags binds all flags common to all phantom implant types.
-// This is used by all phantom compilation and profiles generation commands.
 func coreImplantFlags(name string, cmd *cobra.Command) {
 	flags.Bind(name, false, cmd, func(f *pflag.FlagSet) {
-		// Core compile
 		f.StringP("os", "o", "windows", "operating system")
 		f.StringP("arch", "a", "amd64", "cpu architecture")
-		f.StringP("name", "N", "", "agent name") //
+		f.StringP("name", "N", "", "agent name")
 		f.BoolP("debug", "d", false, "enable debug features")
 		f.StringP("debug-file", "O", "", "path to debug output")
 		f.BoolP("evasion", "e", false, "enable evasion features (e.g. overwrite user space hooks)")
@@ -330,7 +317,6 @@ func coreImplantFlags(name string, cmd *cobra.Command) {
 		f.StringP("exports", "v", "StartW,VoidFunc,DllInstall,DllRegisterServer,DllUnregisterServer", "comma separated list of exports to include in the binary")
 		f.StringP("canary", "c", "", "canary domain(s)")
 
-		// C2 channels
 		f.StringP("mtls", "m", "", "mtls connection strings")
 		f.StringP("wg", "g", "", "wg connection strings")
 		f.StringP("http", "b", "", "http(s) connection strings")
@@ -358,7 +344,6 @@ func coreImplantFlags(name string, cmd *cobra.Command) {
 		f.Uint32P("max-errors", "k", DefaultMaxErrors, "max number of connection errors")
 		f.StringP("c2profile", "C", consts.DefaultC2Profile, "HTTP C2 profile to use")
 
-		// Limits
 		f.StringP("limit-datetime", "w", "", "limit execution to before datetime")
 		f.BoolP("limit-domainjoined", "x", false, "limit execution to domain joined machines")
 		f.StringP("limit-username", "y", "", "limit execution to specified username")
@@ -369,10 +354,6 @@ func coreImplantFlags(name string, cmd *cobra.Command) {
 
 		f.StringP("format", "f", "exe", "Specifies the output formats, valid values are: 'exe', 'shared' (for dynamic libraries), 'service' (see: `psexec` for more info) and 'shellcode' (windows, darwin/arm64, linux/amd64, linux/arm64)")
 
-		// Shellcode generation options:
-		// - Windows: Donut
-		// - macOS: beignet
-		// - Linux: malasada
 		f.Uint32("shellcode-entropy", 1, "Shellcode entropy (Donut: 1=none, 2=random names, 3=random+encrypt) (windows shellcode only)")
 		f.Bool("shellcode-compress", false, "Enable shellcode compression (aPLib) (windows, macOS, and Linux shellcode)")
 		f.Uint32("shellcode-exitopt", 1, "Shellcode exit option (Donut: 1=exit thread, 2=exit process, 3=block) (windows shellcode only)")
@@ -382,7 +363,6 @@ func coreImplantFlags(name string, cmd *cobra.Command) {
 		f.Bool("shellcode-unicode", false, "Use Unicode command line for unmanaged DLL entrypoints (Donut) (windows shellcode only)")
 		f.Uint32("shellcode-oep", 0, "Override original entry point (OEP) (Donut) (windows shellcode only)")
 
-		// Backwards-compatible deprecated Donut flags (hidden).
 		f.Uint32("donut-entropy", 1, "Deprecated (use --shellcode-entropy)")
 		_ = f.MarkDeprecated("donut-entropy", "use --shellcode-entropy")
 		_ = f.MarkHidden("donut-entropy")
@@ -436,7 +416,6 @@ func appendSpoofMetadataLongHelp(cmd *cobra.Command) {
 	cmd.Long = trimmed + spoofMetadataLongHelp
 }
 
-// coreImplantFlagCompletions binds completions to flags registered in coreImplantFlags.
 func coreImplantFlagCompletions(cmd *cobra.Command, con *console.PhantomClient) {
 	flags.BindFlagCompletions(cmd, func(comp *carapace.ActionMap) {
 		(*comp)["debug-file"] = carapace.ActionFiles()
@@ -454,7 +433,6 @@ func coreImplantFlagCompletions(cmd *cobra.Command, con *console.PhantomClient) 
 	registerImplantTargetFlagCompletions(cmd, con)
 }
 
-// coreBeaconFlags binds all flags specific to beacon implants (profiles or compiled).
 func coreBeaconFlags(name string, cmd *cobra.Command) {
 	flags.Bind(name, false, cmd, func(f *pflag.FlagSet) {
 		f.Int64P("days", "D", 0, "beacon interval days")
@@ -465,7 +443,6 @@ func coreBeaconFlags(name string, cmd *cobra.Command) {
 	})
 }
 
-// compileImplantFlags binds all flags used when actually compiling an implant (not when creating a profile).
 func compileImplantFlags(name string, cmd *cobra.Command) {
 	flags.Bind(name, false, cmd, func(f *pflag.FlagSet) {
 		f.StringP("name", "N", "", "agent name")

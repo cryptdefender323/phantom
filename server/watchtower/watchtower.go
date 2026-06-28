@@ -34,7 +34,6 @@ func handleBurnedImplant(result *snitch.ScanResult) {
 		db.SaveImplantBuild(build)
 	}
 	for _, session := range core.Sessions.All() {
-		// Won't work for sessions that have been renamed
 		if session.Name == result.Sample.Name() {
 			core.EventBroker.Publish(core.Event{
 				Session:   session,
@@ -85,11 +84,9 @@ func StartWatchTower(configs *clientpb.MonitoringProviders) error {
 		return errors.New("missing provider credentials")
 	}
 	watcher = snitch.WithHandleFlagged(handleBurnedImplant)
-	// Add providers
 	for _, s := range scanners {
 		watcher.AddScanner(s)
 	}
-	// Start the loop
 	watcher.Start()
 	initialized = true
 	err := addExistingImplants()

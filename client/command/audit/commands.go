@@ -5,7 +5,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands returns audit log commands
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	auditCmd := &cobra.Command{
 		Use:   "audit",

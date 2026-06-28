@@ -2,29 +2,10 @@
 
 package version
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
-	//{{if .Config.Debug}}
 	"log"
-	//{{end}}
 	"runtime"
 
 	"golang.org/x/sys/windows"
@@ -83,15 +64,11 @@ func getOSVersion() string {
 		var is64Bit bool
 		pHandle := windows.CurrentProcess()
 		if uint(pHandle) == 0 {
-			//{{if .Config.Debug}}
 			log.Printf("error getting OS version: error getting current process handle")
-			//{{end}}
 			arch = "<error getting arch>"
 		}
 		if err := windows.IsWow64Process(pHandle, &is64Bit); err != nil {
-			//{{if .Config.Debug}}
 			log.Printf("error getting OS version: error checking if running in WOW: %v", err)
-			//{{end}}
 			arch = "<error getting arch>"
 		} else {
 			if !is64Bit {
@@ -105,7 +82,6 @@ func getOSVersion() string {
 	return fmt.Sprintf("%s%s build %d %s", osName, servicePack, osVersion.BuildNumber, arch)
 }
 
-// GetVersion returns the os version information
 func GetVersion() string {
 	return getOSVersion()
 }

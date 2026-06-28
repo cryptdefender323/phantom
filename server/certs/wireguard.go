@@ -1,22 +1,5 @@
 package certs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/hex"
@@ -47,7 +30,6 @@ var (
 	ErrMultiplayerWGServerKeysDoNotExist = errors.New("multiplayer wg server keys do not exist")
 )
 
-// SetupWGKeys - Setup C2 WireGuard server keys.
 func SetupWGKeys() {
 	if _, _, err := GetWGServerKeys(); err != nil {
 		wgKeysLog.Info("No wg server keys detected")
@@ -55,7 +37,6 @@ func SetupWGKeys() {
 	}
 }
 
-// SetupMultiplayerWGKeys - Setup multiplayer WireGuard server keys.
 func SetupMultiplayerWGKeys() {
 	if _, _, err := GetMultiplayerWGServerKeys(); err != nil {
 		wgKeysLog.Info("No multiplayer wg server keys detected")
@@ -63,7 +44,6 @@ func SetupMultiplayerWGKeys() {
 	}
 }
 
-// ImplantGenerateWGKeys - Generate WG keys for implant
 func ImplantGenerateWGKeys(wgPeerTunIP string) (string, string, error) {
 	isPeer := true
 	privKey, pubKey, err := GenerateWGKeys(isPeer, wgPeerTunIP)
@@ -78,12 +58,10 @@ func ImplantGenerateWGKeys(wgPeerTunIP string) (string, string, error) {
 	return privKey, pubKey, nil
 }
 
-// GenerateWGKeyPair - Generate a WireGuard keypair without persisting it.
 func GenerateWGKeyPair() (string, string, error) {
 	return genWGKeys()
 }
 
-// GetWGSPeers - Get a map of Pubkey:TunIP for existing wg peers
 func GetWGPeers() (map[string]string, error) {
 
 	peers := make(map[string]string)
@@ -103,7 +81,6 @@ func GetWGPeers() (map[string]string, error) {
 	return peers, nil
 }
 
-// GetOperatorWGPeers - Get a map of operator WG public keys to tunnel IPs.
 func GetOperatorWGPeers() (map[string]string, error) {
 	peers := make(map[string]string)
 
@@ -122,7 +99,6 @@ func GetOperatorWGPeers() (map[string]string, error) {
 	return peers, nil
 }
 
-// GetWGServerKeys - Get existing C2 WireGuard server keys.
 func GetWGServerKeys() (string, string, error) {
 	wgKeysLog.Info("Getting wg keys for wg server")
 
@@ -139,7 +115,6 @@ func GetWGServerKeys() (string, string, error) {
 	return wgKeysModel.PrivKey, wgKeysModel.PubKey, nil
 }
 
-// GetMultiplayerWGServerKeys - Get existing multiplayer WireGuard server keys.
 func GetMultiplayerWGServerKeys() (string, string, error) {
 	wgKeysLog.Info("Getting multiplayer wg keys for multiplayer listener")
 
@@ -156,7 +131,6 @@ func GetMultiplayerWGServerKeys() (string, string, error) {
 	return wgKeysModel.PrivKey, wgKeysModel.PubKey, nil
 }
 
-// GenerateWGKeys - Generates and saves new C2 WireGuard keys.
 func GenerateWGKeys(isPeer bool, wgPeerTunIP string) (string, string, error) {
 	privKey, pubKey, err := genWGKeys()
 
@@ -171,8 +145,6 @@ func GenerateWGKeys(isPeer bool, wgPeerTunIP string) (string, string, error) {
 	return privKey, pubKey, nil
 }
 
-// GenerateMultiplayerWGServerKeys - Generates and saves dedicated multiplayer
-// WireGuard server keys.
 func GenerateMultiplayerWGServerKeys() (string, string, error) {
 	privKey, pubKey, err := genWGKeys()
 	if err != nil {
@@ -198,7 +170,6 @@ func genWGKeys() (string, string, error) {
 	return hex.EncodeToString(privateKey[:]), hex.EncodeToString(publicKey[:]), nil
 }
 
-// saveWGKeys - Saves C2 WireGuard keys to the database.
 func saveWGKeys(isPeer bool, wgPeerTunIP string, privKey string, pubKey string) error {
 
 	wgKeysLog.Info("Saving wg keys")

@@ -9,7 +9,6 @@ import (
 	"github.com/cryptdefender3232/phantom/client/version"
 )
 
-// Transport identifies the MCP server transport to expose.
 type Transport string
 
 const (
@@ -17,7 +16,6 @@ const (
 	TransportSSE  Transport = "sse"
 )
 
-// Config controls the local MCP server settings.
 type Config struct {
 	Transport     Transport
 	ListenAddress string
@@ -25,7 +23,6 @@ type Config struct {
 	ServerVersion string
 }
 
-// DefaultConfig returns the baseline MCP configuration.
 func DefaultConfig() Config {
 	return Config{
 		Transport:     TransportSSE,
@@ -35,7 +32,6 @@ func DefaultConfig() Config {
 	}
 }
 
-// WithDefaults fills any empty fields with defaults.
 func (c Config) WithDefaults() Config {
 	defaults := DefaultConfig()
 	if c.Transport == "" {
@@ -53,7 +49,6 @@ func (c Config) WithDefaults() Config {
 	return c
 }
 
-// ParseTransport validates an input transport string.
 func ParseTransport(raw string) (Transport, error) {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	if value == "" {
@@ -67,7 +62,6 @@ func ParseTransport(raw string) (Transport, error) {
 	}
 }
 
-// Validate ensures the configuration can be used for a server start.
 func (c Config) Validate() error {
 	if c.Transport != TransportHTTP && c.Transport != TransportSSE {
 		return fmt.Errorf("unsupported transport %q", c.Transport)
@@ -87,7 +81,6 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// EndpointURL returns the base URL for clients to connect.
 func (c Config) EndpointURL() (string, error) {
 	cfg := c.WithDefaults()
 	if err := cfg.Validate(); err != nil {

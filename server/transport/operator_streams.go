@@ -103,7 +103,6 @@ func (r *operatorStreamRegistry) close(operator string) int {
 	return len(cancels)
 }
 
-// CloseOperatorStreams cancels all tracked operator-owned gRPC streams.
 func CloseOperatorStreams(operator string) int {
 	return activeOperatorStreams.close(operator)
 }

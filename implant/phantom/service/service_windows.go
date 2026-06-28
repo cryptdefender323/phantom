@@ -1,22 +1,5 @@
 package service
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -103,24 +86,8 @@ func RemoveService(hostname string, serviceName string) error {
 	return err
 }
 
-/*
-	Currently, golang.org/x/sys/windows/svc/mgr attempts to open the service
-	manager with elevated permissions: https://github.com/golang/go/issues/51465
-	https://github.com/golang/sys/blob/master/windows/svc/mgr/mgr.go#L34
-
-	We should not need elevated privileges to list services, so we will have to
-	define a custom service manager that asks for lower rights.
-
-	Similarly, we need a custom OpenService function that does not ask for
-	elevated rights so we can get the status and config of the service.
-*/
 
 func connectToServiceManager(hostname string, permissions uint32) (*mgr.Mgr, error) {
-	/*
-		According to Win32 API docs, if the machine name passed to OpenSCManager
-		is NULL or empty, a connection will be opened to the local machine
-		https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-openscmanagera
-	*/
 	connectHost := windows.StringToUTF16Ptr(hostname)
 	handle, err := windows.OpenSCManager(connectHost, nil, permissions)
 	if err != nil {
@@ -145,7 +112,6 @@ func buildServiceDetail(serviceName string, config mgr.Config) *phantompb.Servic
 	detail.StartupType = config.StartType
 	detail.BinPath = config.BinaryPathName
 	detail.Account = config.ServiceStartName
-	// Will hopefully be filled in later
 	detail.Status = 0
 
 	return detail
@@ -215,7 +181,6 @@ func GetServiceDetail(hostName string, serviceName string) (*phantompb.ServiceDe
 	serviceStatus, err := serviceHandle.Query()
 	if err != nil {
 		serviceDetail.Status = 0
-		// Even though we encountered an error, it was not fatal (we still got some information about the service)
 		return serviceDetail, fmt.Errorf("Unknown (could not retrieve: %s)", err.Error())
 	}
 	serviceDetail.Status = uint32(serviceStatus.State)

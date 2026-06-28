@@ -12,7 +12,6 @@ import (
 	consts "github.com/cryptdefender3232/phantom/client/constants"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	lootCmd := &cobra.Command{
 		Use:   consts.LootStr,
@@ -122,12 +121,10 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{lootCmd}
 }
 
-// FileTypeCompleter completes valid filetypes for loot.
 func FileTypeCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionValues("binary", "text").Tag("loot file type")
 }
 
-// LootTypeCompleter completes valid loot type for a loot.
 func LootTypeCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionValues("file", "cred").Tag("loot type")
 }

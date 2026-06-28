@@ -1,22 +1,5 @@
 package c2
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bufio"
@@ -42,12 +25,11 @@ var (
 	jobLog = log.NamedLogger("c2", "jobs")
 )
 
-// StartMTLSListenerJob - Start an mTLS listener as a job
 func StartMTLSListenerJob(mtlsListener *clientpb.MTLSListenerReq) (*core.Job, error) {
 	bind := fmt.Sprintf("%s:%d", mtlsListener.Host, mtlsListener.Port)
 	ln, err := StartMutualTLSListener(mtlsListener.Host, uint16(mtlsListener.Port))
 	if err != nil {
-		return nil, err // If we fail to bind don't setup the Job
+		return nil, err
 	}
 
 	job := &core.Job{
@@ -62,7 +44,7 @@ func StartMTLSListenerJob(mtlsListener *clientpb.MTLSListenerReq) (*core.Job, er
 	go func() {
 		<-job.JobCtrl
 		jobLog.Infof("Stopping mTLS listener (%d) ...", job.ID)
-		ln.Close() // Kills listener GoRoutines in StartMutualTLSListener() but NOT connections
+		ln.Close()
 		core.Jobs.Remove(job)
 	}()
 	core.Jobs.Add(job)
@@ -70,11 +52,10 @@ func StartMTLSListenerJob(mtlsListener *clientpb.MTLSListenerReq) (*core.Job, er
 	return job, nil
 }
 
-// StartWGListenerJob - Start a WireGuard listener as a job
 func StartWGListenerJob(wgListener *clientpb.WGListenerReq) (*core.Job, error) {
 	ln, dev, _, err := StartWGListener(uint16(wgListener.Port), uint16(wgListener.NPort), uint16(wgListener.KeyPort))
 	if err != nil {
-		return nil, err // If we fail to bind don't setup the Job
+		return nil, err
 	}
 
 	job := &core.Job{
@@ -89,7 +70,6 @@ func StartWGListenerJob(wgListener *clientpb.WGListenerReq) (*core.Job, error) {
 	ticker := time.NewTicker(5 * time.Second)
 	done := make(chan bool)
 
-	// Listener for new keys
 	go func(dev *device.Device) {
 		for event := range core.EventBroker.Subscribe() {
 			switch event.EventType {
@@ -110,11 +90,11 @@ func StartWGListenerJob(wgListener *clientpb.WGListenerReq) (*core.Job, error) {
 		jobLog.Infof("Stopping wg listener (%d) ...", job.ID)
 		ticker.Stop()
 
-		err = ln.Close() // Kills listener GoRoutines in StartWGListener()
+		err = ln.Close()
 		if err != nil {
 			jobLog.Fatal("Error closing listener", err)
 		}
-		err = dev.Down() // Kill wg tunnel
+		err = dev.Down()
 		if err != nil {
 			jobLog.Fatal("Error closing wg tunnel", err)
 		}
@@ -126,7 +106,6 @@ func StartWGListenerJob(wgListener *clientpb.WGListenerReq) (*core.Job, error) {
 	return job, nil
 }
 
-// StartDNSListenerJob - Start a DNS listener as a job
 func StartDNSListenerJob(dnsListener *clientpb.DNSListenerReq) (*core.Job, error) {
 	server := StartDNSListener(dnsListener.Host, uint16(dnsListener.Port), dnsListener.Domains, dnsListener.Canaries)
 	description := fmt.Sprintf("%s (canaries %v)", strings.Join(dnsListener.Domains, " "), dnsListener.Canaries)
@@ -153,11 +132,6 @@ func StartDNSListenerJob(dnsListener *clientpb.DNSListenerReq) (*core.Job, error
 
 	core.Jobs.Add(job)
 
-	// There is no way to call DNS' ListenAndServe() without blocking
-	// but we also need to check the error in the case the server
-	// fails to start at all, so we setup all the Job mechanics
-	// then kick off the server and if it fails we kill the job
-	// ourselves.
 	go func() {
 		err := server.ListenAndServe()
 		if err != nil {
@@ -169,7 +143,6 @@ func StartDNSListenerJob(dnsListener *clientpb.DNSListenerReq) (*core.Job, error
 	return job, nil
 }
 
-// StartHTTPListenerJob - Start a HTTP listener as a job
 func StartHTTPListenerJob(req *clientpb.HTTPListenerReq) (*core.Job, error) {
 	server, err := StartHTTPListener(req)
 	if err != nil {
@@ -206,7 +179,7 @@ func StartHTTPListenerJob(req *clientpb.HTTPListenerReq) (*core.Job, error) {
 		var err error
 		if server.ServerConf.Secure {
 			if server.ServerConf.ACME {
-				err = server.HTTPServer.ListenAndServeTLS("", "") // ACME manager pulls the certs under the hood
+				err = server.HTTPServer.ListenAndServeTLS("", "")
 			} else {
 				err = listenAndServeTLS(server.HTTPServer, req.Cert, req.Key)
 			}
@@ -216,7 +189,7 @@ func StartHTTPListenerJob(req *clientpb.HTTPListenerReq) (*core.Job, error) {
 		if err != nil {
 			jobLog.Errorf("%s listener error %v", name, err)
 			once.Do(func() { cleanup(err) })
-			job.JobCtrl <- true // Cleanup other goroutine
+			job.JobCtrl <- true
 		}
 	}()
 
@@ -228,11 +201,10 @@ func StartHTTPListenerJob(req *clientpb.HTTPListenerReq) (*core.Job, error) {
 	return job, nil
 }
 
-// StartTCPStagerListenerJob - Start a TCP staging payload listener
 func StartTCPStagerListenerJob(host string, port uint16, name string, shellcode []byte) (*core.Job, error) {
 	ln, err := StartTCPListener(host, port, shellcode)
 	if err != nil {
-		return nil, err // If we fail to bind don't setup the Job
+		return nil, err
 	}
 
 	job := &core.Job{
@@ -248,7 +220,7 @@ func StartTCPStagerListenerJob(host string, port uint16, name string, shellcode 
 	go func() {
 		<-job.JobCtrl
 		jobLog.Infof("Stopping TCP listener (%d) ...", job.ID)
-		ln.Close() // Kills listener GoRoutines in startMutualTLSListener() but NOT connections
+		ln.Close()
 
 		core.Jobs.Remove(job)
 
@@ -263,8 +235,6 @@ func StartTCPStagerListenerJob(host string, port uint16, name string, shellcode 
 	return job, nil
 }
 
-// Fuck'in Go - https://stackoverflow.com/questions/30815244/golang-https-server-passing-certfile-and-kyefile-in-terms-of-byte-array
-// basically the same as server.ListenAndServerTLS() but we can pass in byte slices instead of file paths
 func listenAndServeTLS(srv *http.Server, certPEMBlock, keyPEMBlock []byte) error {
 	addr := srv.Addr
 	if addr == "" {
@@ -297,10 +267,6 @@ func listenAndServeTLS(srv *http.Server, certPEMBlock, keyPEMBlock []byte) error
 	return srv.Serve(tlsListener)
 }
 
-// tcpKeepAliveListener sets TCP keep-alive timeouts on accepted
-// connections. It's used by ListenAndServe and ListenAndServeTLS so
-// dead TCP connections (e.g. closing laptop mid-download) eventually
-// go away.
 type tcpKeepAliveListener struct {
 	*net.TCPListener
 }

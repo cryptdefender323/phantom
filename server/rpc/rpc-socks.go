@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -34,10 +17,8 @@ import (
 )
 
 var (
-	// SessionID->Tunnels[TunnelID]->Tunnel->Cache map[uint64]*phantompb.SocksData{}
 	toImplantCacheSocks = socksDataCache{mutex: &sync.RWMutex{}, cache: map[uint64]map[uint64]*phantompb.SocksData{}, lastActivity: map[uint64]time.Time{}}
 
-	// SessionID->Tunnels[TunnelID]->Tunnel->Cache
 	fromImplantCacheSocks = socksDataCache{mutex: &sync.RWMutex{}, cache: map[uint64]map[uint64]*phantompb.SocksData{}, lastActivity: map[uint64]time.Time{}}
 )
 
@@ -96,15 +77,14 @@ func (c *socksDataCache) recordActivity(tunnelID uint64) {
 	c.lastActivity[tunnelID] = time.Now()
 }
 
-// Socks - Open an in-band port forward
 
 const (
 	writeTimeout            = 5 * time.Second
-	batchSize               = 100 // Maximum number of sequences to batch
+	batchSize               = 100
 	inactivityCheckInterval = 4 * time.Second
 	inactivityTimeout       = 15 * time.Second
-	ToImplantTickerInterval = 10 * time.Millisecond // data going towards implant is usually smaller request data
-	ToClientTickerInterval  = 5 * time.Millisecond  // data coming back from implant is usually larger response data
+	ToImplantTickerInterval = 10 * time.Millisecond
+	ToClientTickerInterval  = 5 * time.Millisecond
 )
 
 func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
@@ -117,15 +97,12 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 	connDone := make(chan struct{})
 	defer close(connDone)
 
-	// Track all goroutines spawned for this session
 	var wg sync.WaitGroup
 	defer wg.Wait()
 
-	// Track all tunnels created for this session
 	activeTunnels := make(map[uint64]bool)
 	var tunnelMutex sync.Mutex
 
-	// Cleanup all tunnels on SocksProxy closure
 	defer func() {
 		tunnelMutex.Lock()
 		for tunnelID := range activeTunnels {
@@ -164,7 +141,7 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 		}
 
 		tunnelMutex.Lock()
-		activeTunnels[fromClient.TunnelID] = true // Mark this as an active tunnel
+		activeTunnels[fromClient.TunnelID] = true
 		tunnelMutex.Unlock()
 
 		tunnel := core.SocksTunnels.Get(fromClient.TunnelID)
@@ -174,9 +151,8 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 
 		if tunnel.Client == nil {
 			tunnel.Client = stream
-			tunnel.FromImplant = make(chan *phantompb.SocksData, 100) // Buffered channel for 100 messages
+			tunnel.FromImplant = make(chan *phantompb.SocksData, 100)
 
-			// Monitor tunnel goroutines for inactivity and cleanup
 			wg.Add(1)
 			go func(tunnelID uint64) {
 				defer wg.Done()
@@ -184,7 +160,7 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 					if r := recover(); r != nil {
 						rpcLog.Errorf("Recovered from panic in monitor: %v", r)
 						errChan <- fmt.Errorf("monitor goroutine panic: %v", r)
-						cancel() // Cancel context in case of a panic
+						cancel()
 					}
 				}()
 
@@ -204,7 +180,6 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 						}
 						session := core.Sessions.Get(tunnel.SessionID)
 
-						// Check both caches for activity
 						toImplantCacheSocks.mutex.RLock()
 						fromImplantCacheSocks.mutex.RLock()
 						toLastActivity := toImplantCacheSocks.lastActivity[tunnelID]
@@ -212,13 +187,11 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 						toImplantCacheSocks.mutex.RUnlock()
 						fromImplantCacheSocks.mutex.RUnlock()
 
-						// Clean up goroutine if both directions have hit the idle threshold
 						if time.Since(toLastActivity) > inactivityTimeout && time.Since(fromLastActivity) > inactivityTimeout {
 							s.CloseSocks(context.Background(), &phantompb.Socks{TunnelID: tunnelID})
 							return
 						}
 
-						// Clean up goroutine if the client has disconnected early
 						if tunnel.Client == nil || session == nil {
 							s.CloseSocks(context.Background(), &phantompb.Socks{TunnelID: tunnelID})
 							return
@@ -228,7 +201,6 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 				}
 			}(fromClient.TunnelID)
 
-			// Send Client
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
@@ -236,7 +208,7 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 					if r := recover(); r != nil {
 						rpcLog.Errorf("Recovered from panic in client sender: %v", r)
 						errChan <- fmt.Errorf("client sender panic: %v", r)
-						cancel() // Cancel context in case of a panic
+						cancel()
 					}
 				}()
 
@@ -255,9 +227,7 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 							return
 						}
 
-						// Check if implant is requesting to close the tunnel
 						if tunnelData.CloseConn {
-							// Clean up the tunnel
 							s.CloseSocks(context.Background(), &phantompb.Socks{TunnelID: fromClient.TunnelID})
 							return
 						}
@@ -278,11 +248,10 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 						expectedSequence := atomic.LoadUint64(&tunnel.FromImplantSequence)
 						processed := 0
 
-						// Perform Batching
 						for i := 0; i < batchSize && processed < len(pendingData); i++ {
 							data, exists := pendingData[expectedSequence]
 							if !exists {
-								break // Stop batching if we don't have the next expected sequence
+								break
 							}
 
 							func() {
@@ -315,7 +284,6 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 				}
 			}()
 
-			// Send Agent
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
@@ -323,7 +291,7 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 					if r := recover(); r != nil {
 						rpcLog.Errorf("Recovered from panic in agent sender: %v", r)
 						errChan <- fmt.Errorf("agent sender panic: %v", r)
-						cancel() // Cancel context in case of a panic
+						cancel()
 					}
 				}()
 
@@ -396,7 +364,6 @@ func (s *Server) SocksProxy(stream rpcpb.PhantomRPC_SocksProxyServer) error {
 	}
 }
 
-// CreateSocks5 - Create requests we close a Socks
 func (s *Server) CreateSocks(ctx context.Context, req *phantompb.Socks) (*phantompb.Socks, error) {
 	session := core.Sessions.Get(req.SessionID)
 	if session == nil {
@@ -413,7 +380,6 @@ func (s *Server) CreateSocks(ctx context.Context, req *phantompb.Socks) (*phanto
 	}, nil
 }
 
-// CloseSocks - Client requests we close a Socks
 func (s *Server) CloseSocks(ctx context.Context, req *phantompb.Socks) (*commonpb.Empty, error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -423,7 +389,6 @@ func (s *Server) CloseSocks(ctx context.Context, req *phantompb.Socks) (*commonp
 
 	tunnel := core.SocksTunnels.Get(req.TunnelID)
 	if tunnel != nil {
-		// Signal close to implant first
 		if session := core.Sessions.Get(tunnel.SessionID); session != nil {
 			data, _ := proto.Marshal(&phantompb.SocksData{
 				TunnelID:  req.TunnelID,
@@ -434,8 +399,8 @@ func (s *Server) CloseSocks(ctx context.Context, req *phantompb.Socks) (*commonp
 				Data: data,
 			}
 		}
-		time.Sleep(100 * time.Millisecond) // Delay to allow close message to be sent
-		tunnel.Client = nil                // Cleanup the tunnel
+		time.Sleep(100 * time.Millisecond)
+		tunnel.Client = nil
 		if tunnel.FromImplant != nil {
 			select {
 			case _, ok := <-tunnel.FromImplant:
@@ -449,11 +414,9 @@ func (s *Server) CloseSocks(ctx context.Context, req *phantompb.Socks) (*commonp
 		}
 	}
 
-	// Clean up caches
 	toImplantCacheSocks.DeleteTun(req.TunnelID)
 	fromImplantCacheSocks.DeleteTun(req.TunnelID)
 
-	// Remove from core tunnels last
 	if err := core.SocksTunnels.Close(req.TunnelID); err != nil {
 		rpcLog.Errorf("Error closing tunnel %d: %v", req.TunnelID, err)
 	}

@@ -1,22 +1,5 @@
 package models
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"time"
@@ -26,21 +9,19 @@ import (
 	"gorm.io/gorm"
 )
 
-// Host - Represents a host machine
 type Host struct {
 	ID        uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	HostUUID  uuid.UUID `gorm:"type:uuid;unique"`
 	CreatedAt time.Time `gorm:"->;<-:create;"`
 
 	Hostname  string
-	OSVersion string // Verbose OS version
-	Locale    string // Detected language code
+	OSVersion string
+	Locale    string
 
 	IOCs          []IOC           `gorm:"foreignKey:HostID;references:HostUUID"`
 	ExtensionData []ExtensionData `gorm:"foreignKey:HostID;references:HostUUID"`
 }
 
-// BeforeCreate - GORM hook
 func (h *Host) BeforeCreate(tx *gorm.DB) (err error) {
 	h.ID, err = uuid.NewV4()
 	if err != nil {
@@ -80,8 +61,6 @@ func (h *Host) extensionDataToProtobuf() map[string]*clientpb.ExtensionData {
 	return extData
 }
 
-// IOC - Represents an indicator of compromise, generally a file we've
-// uploaded to a remote system.
 type IOC struct {
 	gorm.Model
 
@@ -93,7 +72,6 @@ type IOC struct {
 	FileHash string
 }
 
-// BeforeCreate - GORM hook
 func (i *IOC) BeforeCreate(tx *gorm.DB) (err error) {
 	i.ID, err = uuid.NewV4()
 	if err != nil {
@@ -111,8 +89,6 @@ func (i *IOC) ToProtobuf() *clientpb.IOC {
 	}
 }
 
-// ExtensionData - Represents an indicator of compromise, generally a file we've
-// uploaded to a remote system.
 type ExtensionData struct {
 	gorm.Model
 
@@ -124,7 +100,6 @@ type ExtensionData struct {
 	Output string
 }
 
-// BeforeCreate - GORM hook
 func (e *ExtensionData) BeforeCreate(tx *gorm.DB) (err error) {
 	e.ID, err = uuid.NewV4()
 	if err != nil {

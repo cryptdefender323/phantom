@@ -1,22 +1,5 @@
 package console
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -46,7 +29,6 @@ const (
 	stdoutSyncWait       = 2 * time.Second
 )
 
-// ConsoleClientLogger is an io.Writer that sends data to the server.
 type ConsoleClientLogger struct {
 	name   string
 	Stream rpcpb.PhantomRPC_ClientLogClient
@@ -60,9 +42,6 @@ func (l *ConsoleClientLogger) Write(buf []byte) (int, error) {
 	return len(buf), err
 }
 
-// optionalRemoteWriter is an io.Writer that forwards to an optional remote writer.
-// It always returns len(buf), nil to avoid breaking io.MultiWriter/io.Copy when
-// a remote stream disconnects during a server switch.
 type optionalRemoteWriter struct {
 	mu sync.RWMutex
 	w  io.Writer
@@ -103,7 +82,6 @@ func (con *PhantomClient) ensureAsciicastRemoteWriter() {
 }
 
 func (con *PhantomClient) refreshRemoteLogStreamsLocked() {
-	// Only refresh if the console logging stack has been initialized.
 	if con.jsonRemoteWriter == nil && con.asciicastRemoteWriter == nil {
 		return
 	}
@@ -137,7 +115,6 @@ func (con *PhantomClient) refreshRemoteLogStreamsLocked() {
 }
 
 func (con *PhantomClient) setRemoteLogStreamsLocked(jsonStream, asciicastStream *ConsoleClientLogger) {
-	// Detach writers first so background pipes can't hit a closing stream.
 	if con.jsonRemoteWriter != nil {
 		con.jsonRemoteWriter.Set(nil)
 	}
@@ -164,8 +141,6 @@ func (con *PhantomClient) setRemoteLogStreamsLocked(jsonStream, asciicastStream 
 	}
 }
 
-// ClientLogStream requires a log stream name, used to save the logs
-// going through this stream in a specific log subdirectory/file.
 func (con *PhantomClient) ClientLogStream(name string) (*ConsoleClientLogger, error) {
 	con.connMu.Lock()
 	rpc := con.backgroundRPCClientLocked()
@@ -191,7 +166,6 @@ func (con *PhantomClient) setupLogger(writers ...io.Writer) {
 	}
 	con.jsonHandler = slog.NewJSONHandler(logWriter, jsonOptions)
 
-	// Log all commands before running them.
 	con.connMu.Lock()
 	defer con.connMu.Unlock()
 	if !con.logCommandHookApplied {
@@ -200,14 +174,12 @@ func (con *PhantomClient) setupLogger(writers ...io.Writer) {
 	}
 }
 
-// logCommand logs non empty commands to the client log file.
 func (con *PhantomClient) logCommand(args []string) ([]string, error) {
 	if len(args) == 0 {
 		return args, nil
 	}
 	logger := slog.New(con.jsonHandler).With(slog.String("type", "command"))
 
-	// Attach active target context if available
 	if session := con.ActiveTarget.GetSession(); session != nil {
 		logger = logger.With(
 			slog.String("id", session.ID),
@@ -234,21 +206,16 @@ func (con *PhantomClient) setupAsciicastRecord(logFile *os.File, server io.Write
 		x, y = 80, 80
 	}
 
-	// Save the asciicast to the server and a local file.
 	destinations := io.MultiWriter(logFile, server)
 
 	encoder := asciicast.NewEncoder(destinations, x, y)
 	encoder.WriteHeader()
 
-	// save existing stdout | MultiWriter writes to saved stdout and file
 	out := os.Stdout
 	mw := io.MultiWriter(out, encoder)
 
-	// get pipe reader and writer | writes to pipe writer come out pipe reader
 	r, w, _ := os.Pipe()
 
-	// replace stdout,stderr with pipe writer | all writes to stdout,
-	// stderr will go through pipe instead (fmt.print, log)
 	os.Stdout = w
 	os.Stderr = w
 
@@ -428,7 +395,6 @@ func getConsoleAsciicastFile() *os.File {
 	return logFile
 }
 
-// FlushOutput drains any piped stdout before exiting.
 func (con *PhantomClient) FlushOutput() {
 	if con.stdoutPipeWriter == nil {
 		_ = os.Stdout.Sync()
@@ -447,14 +413,7 @@ func (con *PhantomClient) FlushOutput() {
 	}
 }
 
-//
-// -------------------------- [ Logging ] -----------------------------
-//
-// Logging function below differ slightly from their counterparts in client/log package:
-// These below will print their output regardless of the currently active menu (server/implant),
-// while those in the log package tie their output to the current menu.
 
-// PrintAsyncResponse - Print the generic async response information.
 func (con *PhantomClient) PrintAsyncResponse(resp *commonpb.Response) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -473,7 +432,6 @@ func (con *PhantomClient) Printf(format string, args ...any) {
 	con.printf(format, args...)
 }
 
-// Println prints an output without status and immediately below the last line of output.
 func (con *PhantomClient) Println(args ...any) {
 	logger := slog.New(con.jsonHandler)
 	format := strings.Repeat("%s", len(args))
@@ -481,7 +439,6 @@ func (con *PhantomClient) Println(args ...any) {
 	con.printf(format+"\n", args...)
 }
 
-// PrintInfof prints an info message immediately below the last line of output.
 func (con *PhantomClient) PrintInfof(format string, args ...any) {
 	logger := slog.New(con.jsonHandler)
 
@@ -490,7 +447,6 @@ func (con *PhantomClient) PrintInfof(format string, args ...any) {
 	con.printf(Clearln+Info+format, args...)
 }
 
-// PrintSuccessf prints a success message immediately below the last line of output.
 func (con *PhantomClient) PrintSuccessf(format string, args ...any) {
 	logger := slog.New(con.jsonHandler)
 
@@ -499,7 +455,6 @@ func (con *PhantomClient) PrintSuccessf(format string, args ...any) {
 	con.printf(Clearln+Success+format, args...)
 }
 
-// PrintSuccess prints a success message with a default or provided message.
 func (con *PhantomClient) PrintSuccess(args ...any) {
 	if len(args) == 0 {
 		con.PrintSuccessf("Success")
@@ -508,7 +463,6 @@ func (con *PhantomClient) PrintSuccess(args ...any) {
 	con.PrintSuccessf("%s", fmt.Sprint(args...))
 }
 
-// PrintWarnf a warning message immediately below the last line of output.
 func (con *PhantomClient) PrintWarnf(format string, args ...any) {
 	logger := slog.New(con.jsonHandler)
 
@@ -517,7 +471,6 @@ func (con *PhantomClient) PrintWarnf(format string, args ...any) {
 	con.printf(Clearln+"⚠️  "+format, args...)
 }
 
-// PrintErrorf prints an error message immediately below the last line of output.
 func (con *PhantomClient) PrintErrorf(format string, args ...any) {
 	logger := slog.New(con.jsonHandler)
 
@@ -526,7 +479,6 @@ func (con *PhantomClient) PrintErrorf(format string, args ...any) {
 	con.printf(Clearln+Warn+format, args...)
 }
 
-// PrintEventInfof prints an info message with a leading/trailing newline for emphasis.
 func (con *PhantomClient) PrintEventInfof(format string, args ...any) {
 	logger := slog.New(con.jsonHandler).With(slog.String("type", "event"))
 
@@ -535,7 +487,6 @@ func (con *PhantomClient) PrintEventInfof(format string, args ...any) {
 	con.printf(Clearln+"\r\n"+Info+format+"\r", args...)
 }
 
-// PrintEventErrorf prints an error message with a leading/trailing newline for emphasis.
 func (con *PhantomClient) PrintEventErrorf(format string, args ...any) {
 	logger := slog.New(con.jsonHandler).With(slog.String("type", "event"))
 
@@ -544,7 +495,6 @@ func (con *PhantomClient) PrintEventErrorf(format string, args ...any) {
 	con.printf(Clearln+"\r\n"+Warn+format+"\r", args...)
 }
 
-// PrintEventSuccessf a success message with a leading/trailing newline for emphasis.
 func (con *PhantomClient) PrintEventSuccessf(format string, args ...any) {
 	logger := slog.New(con.jsonHandler).With(slog.String("type", "event"))
 

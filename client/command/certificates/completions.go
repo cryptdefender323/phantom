@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CertificateCommonNameCompleter completes common names for stored certificates.
 func CertificateCommonNameCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(func(c carapace.Context) carapace.Action {
 		if con == nil || con.Rpc == nil {

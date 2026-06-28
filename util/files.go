@@ -1,22 +1,5 @@
 package util
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"archive/tar"
@@ -31,7 +14,6 @@ import (
 	"github.com/klauspost/compress/gzip"
 )
 
-// DeflateBuf - Deflate a buffer using BestCompression (9)
 func DeflateBuf(data []byte) []byte {
 	var buf bytes.Buffer
 	flateWriter, _ := flate.NewWriter(&buf, flate.BestCompression)
@@ -40,7 +22,6 @@ func DeflateBuf(data []byte) []byte {
 	return buf.Bytes()
 }
 
-// ChmodR - Recursively chmod
 func ChmodR(path string, filePerm, dirPerm os.FileMode) error {
 	return filepath.Walk(path, func(name string, info os.FileInfo, err error) error {
 		if err == nil {
@@ -54,7 +35,6 @@ func ChmodR(path string, filePerm, dirPerm os.FileMode) error {
 	})
 }
 
-// ByteCountBinary - Pretty print byte size
 func ByteCountBinary(b int64) string {
 	const unit = 1024
 	if b < unit {
@@ -68,7 +48,6 @@ func ByteCountBinary(b int64) string {
 	return fmt.Sprintf("%.1f %ciB", float64(b)/float64(div), "KMGTPE"[exp])
 }
 
-// ReadFileFromTarGz - Read a file from a tar.gz file in-memory
 func ReadFileFromTarGz(tarGzFile string, tarPath string) ([]byte, error) {
 	f, err := os.Open(tarGzFile)
 	if err != nil {
@@ -92,9 +71,9 @@ func ReadFileFromTarGz(tarGzFile string, tarPath string) ([]byte, error) {
 		}
 		if header.Name == tarPath {
 			switch header.Typeflag {
-			case tar.TypeDir: // = directory
+			case tar.TypeDir:
 				continue
-			case tar.TypeReg: // = regular file
+			case tar.TypeReg:
 				return io.ReadAll(tarReader)
 			}
 		}
@@ -102,7 +81,6 @@ func ReadFileFromTarGz(tarGzFile string, tarPath string) ([]byte, error) {
 	return nil, nil
 }
 
-// CopyFile - Copy a file from src to dst
 func CopyFile(src string, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {

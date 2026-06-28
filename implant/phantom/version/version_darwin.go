@@ -1,30 +1,11 @@
 package version
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/xml"
 	"errors"
 	"fmt"
-	//{{if .Config.Debug}}
 	"log"
-	//{{end}}
 	"os"
 	"strings"
 
@@ -62,9 +43,7 @@ func readOSRelease() string {
 		properties, err := parsePlistFile(file)
 		_ = file.Close()
 		if err != nil {
-			//{{if .Config.Debug}}
 			log.Printf("error parsing %s: %v", path, err)
-			//{{end}}
 			continue
 		}
 		if osRelease := buildOSRelease(properties); osRelease != "" {
@@ -132,9 +111,7 @@ func GetVersion() string {
 	osRelease := readOSRelease()
 	var uname unix.Utsname
 	if err := unix.Uname(&uname); err != nil {
-		//{{if .Config.Debug}}
 		log.Printf("error getting OS version: %v", err)
-		//{{end}}
 		return osRelease
 	}
 	if osRelease == "" {

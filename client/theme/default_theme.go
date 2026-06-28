@@ -1,14 +1,5 @@
 package theme
 
-// DefaultThemeYAML is the initial theme created at <client app dir>/theme.yaml.
-//
-// Palettes:
-// - default: neutral base
-// - primary/secondary: accent colors
-// - success/warning/danger: semantic colors
-//
-// Each palette has a "default" value and a set of numeric modifiers:
-// 50, 100, 200, 300, 400, 500, 600, 700, 800, 900.
 const DefaultThemeYAML = `# Phantom client console theme.
 # Colors are hex strings (e.g. "#006FEE").
 

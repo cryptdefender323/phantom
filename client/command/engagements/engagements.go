@@ -13,7 +13,6 @@ import (
 	"golang.org/x/net/context"
 )
 
-// ListEngagementsCmd - List all engagements
 func ListEngagementsCmd(cmd *cobra.Command, con *console.PhantomClient) {
 	engs, err := con.Rpc.GetEngagements(context.Background(), &commonpb.Empty{})
 	if err != nil {
@@ -52,7 +51,6 @@ func ListEngagementsCmd(cmd *cobra.Command, con *console.PhantomClient) {
 	fmt.Println(tw.Render())
 }
 
-// CreateEngagementCmd - Create a new engagement
 func CreateEngagementCmd(cmd *cobra.Command, con *console.PhantomClient) {
 	name, _ := cmd.Flags().GetString("name")
 	desc, _ := cmd.Flags().GetString("description")
@@ -94,7 +92,6 @@ func CreateEngagementCmd(cmd *cobra.Command, con *console.PhantomClient) {
 	con.PrintInfof("Created engagement: %s (ID: %s)\n", eng.Name, eng.ID[:8])
 }
 
-// EngagementInfoCmd - Show engagement details
 func EngagementInfoCmd(cmd *cobra.Command, con *console.PhantomClient, id string) {
 	eng, err := con.Rpc.GetEngagement(context.Background(), &clientpb.EngagementReq{ID: id})
 	if err != nil {
@@ -135,7 +132,6 @@ func EngagementInfoCmd(cmd *cobra.Command, con *console.PhantomClient, id string
 	fmt.Println()
 }
 
-// UpdateEngagementCmd - Update an engagement
 func UpdateEngagementCmd(cmd *cobra.Command, con *console.PhantomClient, id string) {
 	eng, err := con.Rpc.GetEngagement(context.Background(), &clientpb.EngagementReq{ID: id})
 	if err != nil {
@@ -167,7 +163,6 @@ func UpdateEngagementCmd(cmd *cobra.Command, con *console.PhantomClient, id stri
 	con.PrintInfof("Updated engagement: %s\n", updated.Name)
 }
 
-// DeleteEngagementCmd - Delete an engagement
 func DeleteEngagementCmd(cmd *cobra.Command, con *console.PhantomClient, id string) {
 	_, err := con.Rpc.DeleteEngagement(context.Background(), &clientpb.EngagementReq{ID: id})
 	if err != nil {
@@ -177,7 +172,6 @@ func DeleteEngagementCmd(cmd *cobra.Command, con *console.PhantomClient, id stri
 	con.PrintInfof("Deleted engagement %s\n", id[:8])
 }
 
-// AssignSessionCmd - Assign a session to an engagement
 func AssignSessionCmd(cmd *cobra.Command, con *console.PhantomClient, engID, sessionID string) {
 	_, err := con.Rpc.AssignSessionToEngagement(context.Background(), &clientpb.AssignTargetReq{
 		EngagementID: engID,
@@ -190,7 +184,6 @@ func AssignSessionCmd(cmd *cobra.Command, con *console.PhantomClient, engID, ses
 	con.PrintInfof("Session %s assigned to engagement %s\n", sessionID[:8], engID[:8])
 }
 
-// AssignBeaconCmd - Assign a beacon to an engagement
 func AssignBeaconCmd(cmd *cobra.Command, con *console.PhantomClient, engID, beaconID string) {
 	_, err := con.Rpc.AssignBeaconToEngagement(context.Background(), &clientpb.AssignTargetReq{
 		EngagementID: engID,
@@ -203,7 +196,6 @@ func AssignBeaconCmd(cmd *cobra.Command, con *console.PhantomClient, engID, beac
 	con.PrintInfof("Beacon %s assigned to engagement %s\n", beaconID[:8], engID[:8])
 }
 
-// RemoveSessionCmd - Remove a session from an engagement
 func RemoveSessionCmd(cmd *cobra.Command, con *console.PhantomClient, engID, sessionID string) {
 	_, err := con.Rpc.RemoveSessionFromEngagement(context.Background(), &clientpb.AssignTargetReq{
 		EngagementID: engID,
@@ -216,7 +208,6 @@ func RemoveSessionCmd(cmd *cobra.Command, con *console.PhantomClient, engID, ses
 	con.PrintInfof("Session removed from engagement\n")
 }
 
-// RemoveBeaconCmd - Remove a beacon from an engagement
 func RemoveBeaconCmd(cmd *cobra.Command, con *console.PhantomClient, engID, beaconID string) {
 	_, err := con.Rpc.RemoveBeaconFromEngagement(context.Background(), &clientpb.AssignTargetReq{
 		EngagementID: engID,
@@ -229,7 +220,6 @@ func RemoveBeaconCmd(cmd *cobra.Command, con *console.PhantomClient, engID, beac
 	con.PrintInfof("Beacon removed from engagement\n")
 }
 
-// AddFindingCmd - Add a finding to an engagement
 func AddFindingCmd(cmd *cobra.Command, con *console.PhantomClient, engID string) {
 	title, _ := cmd.Flags().GetString("title")
 	severity, _ := cmd.Flags().GetString("severity")
@@ -254,7 +244,6 @@ func AddFindingCmd(cmd *cobra.Command, con *console.PhantomClient, engID string)
 	con.PrintInfof("Added finding [%s] %s (ID: %s)\n", severityBadge(f.Severity), f.Title, f.ID[:8])
 }
 
-// ListFindingsCmd - List findings for an engagement
 func ListFindingsCmd(cmd *cobra.Command, con *console.PhantomClient, engID string) {
 	eng, err := con.Rpc.GetEngagement(context.Background(), &clientpb.EngagementReq{ID: engID})
 	if err != nil {

@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"compress/gzip"
@@ -36,7 +19,6 @@ import (
 )
 
 var (
-	// ErrInvalidStreamName - Invalid stream name
 	ErrInvalidStreamName = status.Error(codes.InvalidArgument, "Invalid stream name")
 
 	rpcClientLogs     = log.NamedLogger("rpc", "client-logs")
@@ -62,7 +44,6 @@ func (l *LogStream) Write(data []byte) (int, error) {
 	if err != nil {
 		return n, err
 	}
-	// Rotate log file if it's over 50MB
 	if fi.Size() > (1024 * 1024 * 50) {
 		rpcClientLogs.Infof("Rotating client console log file: %s", l.logFile.Name())
 		l.logFile.Close()
@@ -82,7 +63,6 @@ func (l *LogStream) Write(data []byte) (int, error) {
 	return n, err
 }
 
-// ClientLogData - Send client console log data
 func (rpc *Server) ClientLog(stream rpcpb.PhantomRPC_ClientLogServer) error {
 	commonName := rpc.getClientCommonName(stream.Context())
 	logsDir, err := getClientLogsDir(commonName)

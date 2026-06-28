@@ -8,7 +8,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// TasksCancelCmd - Cancel a beacon task before it's sent to the implant.
 func TasksCancelCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	beacon := con.ActiveTarget.GetBeaconInteractive()
 	if beacon == nil {
@@ -50,7 +49,6 @@ func TasksCancelCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 			con.PrintErrorf("%s\n", err)
 			return
 		}
-		// Request and response content is not needed for cancelling a task
 		task.Request = nil
 		task.Response = nil
 	}

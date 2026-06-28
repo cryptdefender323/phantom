@@ -1,22 +1,5 @@
 package beacons
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -35,13 +18,11 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 )
 
-// BeaconsCmd - Display/interact with beacons
 func BeaconsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	killFlag, _ := cmd.Flags().GetString("kill")
 	killAll, _ := cmd.Flags().GetBool("kill-all")
 	interact, _ := cmd.Flags().GetString("interact")
 
-	// Handle kill
 	if killFlag != "" {
 		beacon, err := GetBeacon(con, killFlag)
 		if err != nil {
@@ -106,7 +87,6 @@ func BeaconsCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	PrintBeacons(beacons.Beacons, filter, filterRegex, con)
 }
 
-// PrintBeacons - Display a list of beacons
 func PrintBeacons(beacons []*clientpb.Beacon, filter string, filterRegex *regexp.Regexp, con *console.PhantomClient) {
 	if len(beacons) == 0 {
 		con.PrintInfof("No beacons 🙁\n")
@@ -187,7 +167,6 @@ func renderBeacons(beacons []*clientpb.Beacon, filter string, filterRegex *regex
 			beacon.Integrity = "-"
 		}
 
-		// We need a slice of strings so we can apply filters
 		var rowEntries []string
 
 		if wideTermWidth {
@@ -224,12 +203,10 @@ func renderBeacons(beacons []*clientpb.Beacon, filter string, filterRegex *regex
 				con.FormatDateDelta(time.Unix(beacon.NextCheckin, 0), wideTermWidth, true),
 			}
 		}
-		// Build the row struct
 		row := table.Row{}
 		for _, entry := range rowEntries {
 			row = append(row, entry)
 		}
-		// Apply filters if any
 		if filter == "" && filterRegex == nil {
 			tw.AppendRow(row)
 		} else {

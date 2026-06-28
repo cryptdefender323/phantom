@@ -1,22 +1,5 @@
 package pivots
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -33,9 +16,7 @@ import (
 	"github.com/rsteube/carapace"
 )
 
-// SelectPivotListener - Interactive menu to select a pivot listener.
 func SelectPivotListener(listeners []*phantompb.PivotListener, con *console.PhantomClient) (*phantompb.PivotListener, error) {
-	// Render selection table
 	buf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(buf, 0, 2, 2, ' ', 0)
 	for _, listener := range listeners {
@@ -61,7 +42,6 @@ func SelectPivotListener(listeners []*phantompb.PivotListener, con *console.Phan
 	return nil, errors.New("task not found")
 }
 
-// PivotIDCompleter completes pivot listeners' IDs.
 func PivotIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		results := make([]string, 0)

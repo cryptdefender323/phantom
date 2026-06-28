@@ -9,9 +9,9 @@ import (
 )
 
 type AkaAlias struct {
-	Name        string   `json:"name"`         // alias Name
-	Command     string   `json:"command"`      // command being aliased
-	DefaultArgs []string `json:"default_args"` // args passed by the user
+	Name        string   `json:"name"`
+	Command     string   `json:"command"`
+	DefaultArgs []string `json:"default_args"`
 	Description string   `json:"description"`
 }
 
@@ -29,11 +29,9 @@ func LoadAkaAliases() error {
 	filepath := GetAkaAliasesFilePath()
 	data, err := os.ReadFile(filepath)
 	if err != nil {
-		// if file hasn't been created yet, we fail gracefully
 		if os.IsNotExist(err) {
 			return nil
 		}
-		// otherwise, return the actual error; something else went wrong
 		return err
 	}
 

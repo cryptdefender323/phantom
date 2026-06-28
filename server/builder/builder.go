@@ -1,22 +1,5 @@
 package builder
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -65,7 +48,6 @@ func NewBuilder(config *clientpb.Builder, m *sync.Mutex, rpc rpcpb.PhantomRPCCli
 	}
 }
 
-// StartBuilder - main entry point for the builder
 func (b *Builder) Start() {
 	builderLog.Infof("Attempting to register builder: %s", b.externalBuilder.Name)
 	events, err := b.buildEvents()
@@ -98,12 +80,9 @@ func (b *Builder) buildEvents() (<-chan *clientpb.Event, error) {
 			event, err := eventStream.Recv()
 			if err == io.EOF || event == nil {
 				builderLog.Errorf("builder event stream closed")
-				// return instead of exit because EOF can happen when we call `Builder.Stop()`
-				// during a reload from SIGHUP
 				return
 			}
 
-			// Trigger event based on type
 			switch event.EventType {
 			case consts.ExternalBuildEvent:
 				events <- event
@@ -115,7 +94,6 @@ func (b *Builder) buildEvents() (<-chan *clientpb.Event, error) {
 	return events, nil
 }
 
-// handleBuildEvent - Handle an individual build event
 func (b *Builder) handleBuildEvent(event *clientpb.Event) {
 
 	parts := strings.Split(string(event.Data), ":")

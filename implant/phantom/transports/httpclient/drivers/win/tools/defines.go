@@ -181,8 +181,6 @@ func processFile(
 	return nil
 }
 
-// DoesExist returns true if the specified path exists on disk, false
-// otherwise.
 func DoesExist(path string) bool {
 	if _, err := os.Stat(ExpandPath(path)); err == nil {
 		return true
@@ -193,32 +191,25 @@ func DoesExist(path string) bool {
 	}
 }
 
-// ExpandPath will expand the specified path accounting for ~ or ~user
-// shortcuts as well as ENV vars.
 func ExpandPath(path string) string {
 	var err error
 	var sep int
 	var usr *user.User
 
-	// Fix separators
 	path = filepath.Clean(path)
 
-	// Expand ENV vars
 	path = os.ExpandEnv(path)
 
-	// Expand ~
 	if strings.HasPrefix(path, "~") {
 		sep = strings.Index(path, string(filepath.Separator))
 
 		switch sep {
 		case -1:
-			// If just ~
 			if path == "~" {
 				if usr, err = user.Current(); err != nil {
 					return path
 				}
 			} else {
-				// If ~user shortcut
 				if usr, err = user.Lookup(path[1:]); err != nil {
 					return path
 				}
@@ -226,14 +217,12 @@ func ExpandPath(path string) string {
 
 			path = ""
 		case 1:
-			// If path starting with ~/
 			if usr, err = user.Current(); err != nil {
 				return path
 			}
 
 			path = path[2:]
 		default:
-			// If ~user/ shortcut
 			if usr, err = user.Lookup(path[1:sep]); err != nil {
 				return path
 			}
@@ -244,6 +233,5 @@ func ExpandPath(path string) string {
 		return filepath.Join(usr.HomeDir, path)
 	}
 
-	// Otherwise just return path
 	return path
 }

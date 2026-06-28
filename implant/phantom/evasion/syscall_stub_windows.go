@@ -1,14 +1,10 @@
 package evasion
 
-// directSyscall invokes a Windows NT syscall directly using the syscall
-// number (SSN), bypassing any userland hooks in ntdll.dll.
 
 import (
 	"syscall"
 )
 
-// directSyscall executes a Windows NT syscall with up to 15 arguments.
-// Syscall15 signature: (trap, nargs, a1..a15) → (r1, r2, errno)
 func directSyscall(ssn uintptr, args ...uintptr) (uintptr, uintptr, error) {
 	var a [15]uintptr
 	copy(a[:], args)

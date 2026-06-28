@@ -64,9 +64,6 @@ func main() {
 	dir := os.Args[1]
 	imports := make(map[string]struct{})
 
-	// Parse Go files and build a unique list of all their 3rd party
-	// imports so we can build a vendor dir from them. Stdlib packages
-	// will be included as well but 'go mod vendor' will ignore them.
 	for _, srcDir := range srcDirs {
 		err := getImports(imports, srcDir)
 		if err != nil {
@@ -74,9 +71,6 @@ func main() {
 		}
 	}
 
-	// Create a Go source file containing only import statements of all
-	// the packages an implant might need, no matter what OS, transport,
-	// etc is configured.
 	var buf bytes.Buffer
 	buf.WriteString("package phantom\n\nimport (\n")
 	for imp := range imports {

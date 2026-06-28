@@ -15,9 +15,7 @@ import (
 	"github.com/rsteube/carapace"
 )
 
-// SelectBeaconTask - Select a beacon task interactively.
 func SelectBeaconTask(tasks []*clientpb.BeaconTask) (*clientpb.BeaconTask, error) {
-	// Render selection table
 	buf := bytes.NewBufferString("")
 	table := tabwriter.NewWriter(buf, 0, 2, 2, ' ', 0)
 	for _, task := range tasks {
@@ -44,7 +42,6 @@ func SelectBeaconTask(tasks []*clientpb.BeaconTask) (*clientpb.BeaconTask, error
 	return nil, errors.New("task not found")
 }
 
-// BeaconTaskIDCompleter returns a structured list of tasks completions, grouped by state.
 func BeaconTaskIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(ctx carapace.Context) carapace.Action {
 		beacon := con.ActiveTarget.GetBeacon()
@@ -109,7 +106,6 @@ func BeaconTaskIDCompleter(con *console.PhantomClient) carapace.Action {
 	return carapace.ActionCallback(callback)
 }
 
-// BeaconPendingTasksCompleter completes pending tasks.
 func BeaconPendingTasksCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(ctx carapace.Context) carapace.Action {
 		beacon := con.ActiveTarget.GetBeacon()

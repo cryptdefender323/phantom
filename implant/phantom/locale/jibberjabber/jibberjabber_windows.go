@@ -9,7 +9,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// TODO: read LOCALE_NAME_MAX_LENGTH from Windows, instead of hard-coding '85'
 const LOCALE_NAME_MAX_LENGTH uint32 = 85
 
 func getWindowsLocaleFrom(sysCall string) (string, error) {
@@ -41,7 +40,6 @@ func getWindowsLocale() (string, error) {
 	return locale, err
 }
 
-// DetectIETF detects and returns the IETF language tag of Windows.
 func DetectIETF() (string, error) {
 	return getWindowsLocale()
 }

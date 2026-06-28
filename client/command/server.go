@@ -1,22 +1,5 @@
 package command
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -65,8 +48,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ServerCommands returns all commands bound to the server menu, optionally
-// accepting a function returning a list of additional (admin) commands.
 func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Command) console.Commands {
 	serverCommands := func() *cobra.Command {
 		server := &cobra.Command{
@@ -80,10 +61,6 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			server.SilenceUsage = true
 		}
 
-		// Utility function to be used for binding new commands to
-		// the phantom menu: call the function with the name of the
-		// group under which this/these commands should be added,
-		// and the group will be automatically created if needed.
 		bind := makeBind(server, con)
 
 		if serverCmds != nil {
@@ -91,15 +68,8 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			server.AddCommand(serverCmds()...)
 		}
 
-		// [ Bind commands ] --------------------------------------------------------
 
-		// Below are bounds all commands of the server menu, gathered by the group
-		// under which they should be printed in help messages and/or completions.
-		// You can either add a new bindCommands() call with a new group (which will
-		// be automatically added to the command tree), or add your commands in one of
-		// the present calls.
 
-		// Core
 		bind(consts.GenericHelpGroup,
 			exit.Command,
 			ai.ServerCommands,
@@ -121,7 +91,6 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			engagements.Commands,
 		)
 
-		// C2 Network
 		bind(consts.NetworkHelpGroup,
 			jobs.Commands,
 			mcp.Commands,
@@ -131,7 +100,6 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			socks.RootCommands,
 		)
 
-		// Payloads
 		bind(consts.PayloadsHelpGroup,
 			sgn.Commands,
 			shellcodeencoders.Commands,
@@ -139,7 +107,6 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			builders.Commands,
 		)
 
-		// Phantoms
 		bind(consts.PhantomHelpGroup,
 			use.Commands,
 			info.Commands,
@@ -152,33 +119,18 @@ func ServerCommands(con *client.PhantomClient, serverCmds func() []*cobra.Comman
 			taskmany.Command,
 		)
 
-		// [ Post-command declaration setup ]-----------------------------------------
 
-		// Load Extensions
-		// Similar to the PhantomCommand loading, without adding the commands to the
-		// Server command tree. This is done to ensure that the extensions are loaded
-		// before the server is started, so that the extensions are registered.
 		extensionManifests := extensions.GetAllExtensionManifests()
 		for _, manifest := range extensionManifests {
 			_, err := extensions.LoadExtensionManifest(manifest)
-			// Absorb error in case there's no extensions manifest
 			if err != nil {
-				//con doesn't appear to be initialised here?
-				//con.PrintErrorf("Failed to load extension: %s", err)
 				fmt.Printf("Failed to load extension: %s\n", err)
 				continue
 			}
 
-			//for _, ext := range mext.ExtCommand {
-			//	extensions.ExtensionRegisterCommand(ext, phantom, con)
-			//}
 		}
 
-		// Everything below this line should preferably not be any command binding
-		// (although you can do so without fear). If there are any final modifications
-		// to make to the server menu command tree, it time to do them here.
 
-		// Only load reactions when the console is going to be started.
 		if !con.IsCLI {
 			n, err := reaction.LoadReactions()
 			if err != nil && !os.IsNotExist(err) {

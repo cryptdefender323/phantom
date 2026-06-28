@@ -1,22 +1,5 @@
 package configs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"errors"
@@ -32,7 +15,6 @@ const (
 	DefaultMacOSVer      = "10_15_7"
 )
 
-// CheckHTTPC2ConfigErrors - Get the current HTTP C2 config
 func CheckHTTPC2ConfigErrors(config *clientpb.HTTPC2Config) error {
 	err := checkHTTPC2Config(config)
 	if err != nil {
@@ -55,7 +37,6 @@ var (
 	fileNameExp = regexp.MustCompile(`[^a-zA-Z0-9\\._-]+`)
 )
 
-// checkHTTPC2Config - Validate the HTTP C2 config, coerces common mistakes
 func checkHTTPC2Config(config *clientpb.HTTPC2Config) error {
 	err := checkServerConfig(config.ServerConfig)
 	if err != nil {
@@ -81,7 +62,6 @@ func checkServerConfig(config *clientpb.HTTPC2ServerConfig) error {
 
 func checkImplantConfig(config *clientpb.HTTPC2ImplantConfig) error {
 
-	// min and max used during http c2 config generation
 	if config.MinFileGen < 1 {
 		config.MinFileGen = 1
 	}
@@ -95,7 +75,6 @@ func checkImplantConfig(config *clientpb.HTTPC2ImplantConfig) error {
 		config.MaxPathGen = config.MinPathGen
 	}
 
-	// Path length used during implant operation
 	if config.MinPathLength < 1 {
 		config.MinPathLength = 1
 	}
@@ -103,19 +82,11 @@ func checkImplantConfig(config *clientpb.HTTPC2ImplantConfig) error {
 		config.MaxPathLength = config.MinPathLength
 	}
 
-	// File Extensions
 	if len(config.Extensions) < 1 {
 		return ErrMissingExtensions
 	}
 
-	/*
-		User agent
-
-		Do not allow backticks in user agents because that breaks compilation of the
-		implant.
-	*/
 	if strings.Contains(config.UserAgent, "`") {
-		// Blank out the user agent so that a default one will be filled in later
 		config.UserAgent = ""
 		return ErrUserAgentIllegalCharacters
 	}
@@ -125,7 +96,6 @@ func checkImplantConfig(config *clientpb.HTTPC2ImplantConfig) error {
 
 func GenerateDefaultHTTPC2Config() *clientpb.HTTPC2Config {
 
-	// Implant Config
 	httpC2UrlParameters := []*clientpb.HTTPC2URLParameter{}
 	httpC2Headers := []*clientpb.HTTPC2Header{}
 	pathSegments := GenerateHTTPC2DefaultPathSegment()
@@ -136,7 +106,7 @@ func GenerateDefaultHTTPC2Config() *clientpb.HTTPC2Config {
 		MacOSVersion:       DefaultMacOSVer,
 		NonceQueryArgChars: "abcdefghijklmnopqrstuvwxyz",
 		NonceQueryLength:   1,
-		NonceMode:          "UrlParam", // Url or UrlParam
+		NonceMode:          "UrlParam",
 		ExtraURLParameters: httpC2UrlParameters,
 		Headers:            httpC2Headers,
 		MaxFileGen:         4,
@@ -151,7 +121,6 @@ func GenerateDefaultHTTPC2Config() *clientpb.HTTPC2Config {
 		PathSegments: pathSegments,
 	}
 
-	// Server Config
 	serverHeaders := []*clientpb.HTTPC2Header{
 		{
 			Method:      "GET",
@@ -167,7 +136,6 @@ func GenerateDefaultHTTPC2Config() *clientpb.HTTPC2Config {
 		Cookies:              cookies,
 	}
 
-	// HTTPC2Config
 
 	defaultConfig := clientpb.HTTPC2Config{
 		ServerConfig:  &serverConfig,
@@ -191,12 +159,7 @@ func GenerateDefaultHTTPC2Cookies() []*clientpb.HTTPC2Cookie {
 func GenerateHTTPC2DefaultPathSegment() []*clientpb.HTTPC2PathSegment {
 	pathSegments := []*clientpb.HTTPC2PathSegment{}
 
-	/*
-		IsFile      bool
-		Value       string
-	*/
 
-	// files
 	for _, file := range Files {
 		pathSegments = append(pathSegments, &clientpb.HTTPC2PathSegment{
 			IsFile: true,
@@ -217,7 +180,6 @@ func GenerateHTTPC2DefaultPathSegment() []*clientpb.HTTPC2PathSegment {
 var (
 	httpC2ConfigLog = log.NamedLogger("config", "http-c2")
 
-	// Pro-tip: You can use ChatGPT to generate this stuff for you!
 	Cookies = []string{
 		"JSESSIONID",
 		"rememberMe",

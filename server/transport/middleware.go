@@ -1,22 +1,5 @@
 package transport
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -54,7 +37,6 @@ const (
 	Operator
 )
 
-// initMiddleware - Initialize middleware
 func initMiddleware(enableAuth bool) []grpc.ServerOption {
 	logrusEntry := log.NamedLogger("transport", "grpc")
 	logrusOpts := []grpc_logrus.Option{
@@ -105,7 +87,6 @@ var (
 	tokenCache = sync.Map{}
 )
 
-// ClearTokenCache - Clear the auth token cache
 func ClearTokenCache() {
 	tokenCache = sync.Map{}
 }
@@ -124,7 +105,6 @@ func tokenAuthFunc(ctx context.Context) (context.Context, error) {
 		return nil, status.Error(codes.Unauthenticated, "Authentication failure")
 	}
 
-	// Check auth cache
 	digest := sha256.Sum256([]byte(rawToken))
 	token := hex.EncodeToString(digest[:])
 	newCtx := context.WithValue(ctx, Transport, "mtls")
@@ -146,7 +126,6 @@ func tokenAuthFunc(ctx context.Context) (context.Context, error) {
 }
 
 var (
-	// Builder - Allowed methods
 	builderMethods = map[string]bool{
 		"/rpcpb.PhantomRPC/GetVersion": true,
 
@@ -156,7 +135,6 @@ var (
 		"/rpcpb.PhantomRPC/BuilderTrigger":                 true,
 		"/rpcpb.PhantomRPC/Builders":                       true,
 	}
-	// Crackstation - Allowed methods
 	crackstationMethods = map[string]bool{
 		"/rpcpb.PhantomRPC/GetVersion": true,
 
@@ -231,7 +209,6 @@ func deciderStream(_ context.Context, _ string, _ interface{}) bool {
 	return serverConfig.Logs.GRPCStreamPayloads
 }
 
-// Maps a grpc response code to a logging level
 func codeToLevel(code codes.Code) logrus.Level {
 	switch code {
 	case codes.OK:
@@ -297,7 +274,6 @@ func auditLogUnaryServerInterceptor() grpc.UnaryServerInterceptor {
 
 		p, _ := peer.FromContext(ctx)
 
-		// Construct Log Message
 		msg := &auditUnaryLogMsg{
 			Request:  string(rawRequest),
 			Method:   info.FullMethod,
@@ -346,7 +322,6 @@ func getActiveTarget(rawRequest []byte) (*clientpb.Session, *clientpb.Beacon, er
 		return nil, nil, err
 	}
 
-	// RPC is not a session/beacon request
 	if _, ok := request["Request"]; !ok {
 		return nil, nil, nil
 	}

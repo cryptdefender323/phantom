@@ -1,10 +1,7 @@
 package creds
 
-// List of all available hash-types, for completions.
-// Unfortunately this list has to be maintained manually,
-// until someone devises a way to do so automatically.
 var hashTypes = map[string]string{
-	"MD5": "MD5", // Enum 0 in proto file.
+	"MD5": "MD5",
 
 	"MD4":                   "MD4",
 	"SHA1":                  "SHA1",
@@ -41,7 +38,6 @@ var hashTypes = map[string]string{
 	"MD5_SALT_PW_SALT":      "md5($salt.$pass.$salt)",
 	"MD5_SALT_MD5_PW":       "md5($salt.md5($pass))",
 
-	// ... TODO fill in the rest ...,
 
 	"CRC32":                        "CRC32",
 	"CRC32C":                       "CRC32B",
@@ -129,15 +125,11 @@ var hashTypes = map[string]string{
 	"DCC":                          "Domain Cached Credentials (DCC), MS Cache",
 	"DCC2":                         "Domain Cached Credentials 2 (DCC2), MS Cache 2",
 
-	// ...
 
 	"MACOS_10_8": "macOS v10.8+ (PBKDF2-SHA512)",
 
-	// ...
 
-	// INVALID = 9999; // Invalid hash type
 
-	// Out of order
 	"BCRYPT_UNIX":       "bcrypt",
 	"SHA512_CRYPT_UNIX": "sha512crypt $6$, SHA512 (Unix)",
 }

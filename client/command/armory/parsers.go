@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -38,10 +21,8 @@ import (
 	"github.com/cryptdefender3232/phantom/util/minisign"
 )
 
-// ArmoryIndexParser - Generic interface to fetch armory indexes
 type ArmoryIndexParser func(*assets.ArmoryConfig, ArmoryHTTPConfig) (*ArmoryIndex, error)
 
-// ArmoryPackageParser - Generic interface to fetch armory package manifests
 type ArmoryPackageParser func(*assets.ArmoryConfig, *ArmoryPackage, bool, ArmoryHTTPConfig) (*minisign.Signature, []byte, error)
 
 var (
@@ -60,13 +41,13 @@ const (
 )
 
 type armoryIndexResponse struct {
-	Minisig     string `json:"minisig"`      // Minisig (Base64)
-	ArmoryIndex string `json:"armory_index"` // Index JSON (Base64)
+	Minisig     string `json:"minisig"`
+	ArmoryIndex string `json:"armory_index"`
 }
 
 type armoryPkgResponse struct {
-	Minisig  string `json:"minisig"`    // Minisig (Base64)
-	TarGzURL string `json:"tar_gz_url"` // Raw tar.gz url
+	Minisig  string `json:"minisig"`
+	TarGzURL string `json:"tar_gz_url"`
 }
 
 func calculatePackageHash(pkg *ArmoryPackage) string {
@@ -75,17 +56,12 @@ func calculatePackageHash(pkg *ArmoryPackage) string {
 	}
 
 	hasher := sha256.New()
-	// Hash some of the things that make the package unique
 	packageIdentifier := []byte(pkg.RepoURL + pkg.PublicKey + pkg.ArmoryName + pkg.CommandName)
 	hasher.Write(packageIdentifier)
 	return fmt.Sprintf("%x", hasher.Sum(nil))
 }
 
-//
-// Default Parsers for Self-Hosted Armories
-//
 
-// DefaultArmoryParser - Parse the armory index directly from the url
 func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig ArmoryHTTPConfig) (*ArmoryIndex, error) {
 	var publicKey minisign.PublicKey
 	err := publicKey.UnmarshalText([]byte(armoryConfig.PublicKey))
@@ -115,7 +91,6 @@ func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig Ar
 		return nil, err
 	}
 
-	// Verify index is signed by trusted key
 	valid := minisign.Verify(publicKey, armoryIndexData, armoryIndexSigData)
 	if !valid {
 		return nil, errors.New("index has invalid signature")
@@ -128,7 +103,6 @@ func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig Ar
 	if err != nil {
 		return nil, err
 	}
-	// Populate armory name and ID information for assets
 	for _, bundle := range armoryIndex.Bundles {
 		bundle.ArmoryName = armoryIndex.ArmoryConfig.Name
 	}
@@ -136,8 +110,6 @@ func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig Ar
 		alias.ArmoryName = armoryIndex.ArmoryConfig.Name
 		alias.ArmoryPK = armoryIndex.ArmoryConfig.PublicKey
 		if cached := packageCacheLookupByCmdAndArmory(alias.CommandName, armoryIndex.ArmoryConfig.PublicKey); cached != nil {
-			// A package with this name is in the cache, so we will remove it here so that the latest version is added
-			// when the index is parsed
 			pkgCache.Delete(cached.ID)
 		}
 		alias.ID = calculatePackageHash(alias)
@@ -146,8 +118,6 @@ func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig Ar
 		extension.ArmoryName = armoryIndex.ArmoryConfig.Name
 		extension.ArmoryPK = armoryIndex.ArmoryConfig.PublicKey
 		if cached := packageCacheLookupByCmdAndArmory(extension.CommandName, armoryIndex.ArmoryConfig.PublicKey); cached != nil {
-			// A package with this name is in the cache, so we will remove it here so that the latest version is added
-			// when the index is parsed
 			pkgCache.Delete(cached.ID)
 		}
 		extension.ID = calculatePackageHash(extension)
@@ -156,18 +126,15 @@ func DefaultArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig Ar
 }
 
 func decodePackageSignature(sigString string) ([]byte, error) {
-	// Base64 decode the signature
 	decodedData := make([]byte, base64.StdEncoding.DecodedLen(len(sigString)))
 	_, err := base64.StdEncoding.Decode(decodedData, []byte(sigString))
 	if err != nil {
 		return nil, err
 	}
-	// If decodedData does not end up being base64.StdEncoding.DecodedLen(len(data)) bytes long, trim the null bytes
 	decodedData = bytes.Trim(decodedData, "\x00")
 	return decodedData, nil
 }
 
-// DefaultArmoryPkgParser - Parse the armory package manifest directly from the url
 func DefaultArmoryPkgParser(armoryConfig *assets.ArmoryConfig, armoryPkg *ArmoryPackage, sigOnly bool, clientConfig ArmoryHTTPConfig) (*minisign.Signature, []byte, error) {
 	var publicKey minisign.PublicKey
 	err := publicKey.UnmarshalText([]byte(armoryPkg.PublicKey))
@@ -212,9 +179,6 @@ func DefaultArmoryPkgParser(armoryConfig *assets.ArmoryConfig, armoryPkg *Armory
 	return sig, tarGz, nil
 }
 
-//
-// GitHub API Parsers
-//
 
 type GithubAsset struct {
 	ID   int    `json:"id"`
@@ -240,7 +204,6 @@ type GithubRelease struct {
 	Assets      []GithubAsset `json:"assets"`
 }
 
-// GithubAPIArmoryIndexParser - Parse the armory index from a GitHub release
 func GithubAPIArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig ArmoryHTTPConfig) (*ArmoryIndex, error) {
 	var publicKey minisign.PublicKey
 	err := publicKey.UnmarshalText([]byte(armoryConfig.PublicKey))
@@ -267,7 +230,7 @@ func GithubAPIArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig 
 	if len(releases) < 1 {
 		return nil, errors.New("no releases found")
 	}
-	release := releases[0] // Latest only right now
+	release := releases[0]
 
 	var armoryIndexData []byte
 	var sigData []byte
@@ -286,7 +249,6 @@ func GithubAPIArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig 
 		}
 	}
 
-	// Verify index is signed by trusted key
 	valid := minisign.Verify(publicKey, armoryIndexData, sigData)
 	if !valid {
 		return nil, errors.New("invalid signature")
@@ -299,7 +261,6 @@ func GithubAPIArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig 
 	if err != nil {
 		return nil, err
 	}
-	// Populate armory name and ID information for assets
 	for _, bundle := range armoryIndex.Bundles {
 		bundle.ArmoryName = armoryIndex.ArmoryConfig.Name
 	}
@@ -316,7 +277,6 @@ func GithubAPIArmoryIndexParser(armoryConfig *assets.ArmoryConfig, clientConfig 
 	return armoryIndex, nil
 }
 
-// GithubAPIArmoryPackageParser - Retrieve the minisig and tar.gz for an armory package from a GitHub release
 func GithubAPIArmoryPackageParser(armoryConfig *assets.ArmoryConfig, armoryPkg *ArmoryPackage, sigOnly bool, clientConfig ArmoryHTTPConfig) (*minisign.Signature, []byte, error) {
 	var publicKey minisign.PublicKey
 	err := publicKey.UnmarshalText([]byte(armoryPkg.PublicKey))
@@ -340,7 +300,7 @@ func GithubAPIArmoryPackageParser(armoryConfig *assets.ArmoryConfig, armoryPkg *
 	if err != nil {
 		return nil, nil, err
 	}
-	release := releases[0] // Latest only right now
+	release := releases[0]
 
 	var sig *minisign.Signature
 	var tarGz []byte
@@ -365,11 +325,7 @@ func GithubAPIArmoryPackageParser(armoryConfig *assets.ArmoryConfig, armoryPkg *
 	return sig, tarGz, err
 }
 
-//
-// GitHub Parsers
-//
 
-// GithubArmoryPackageParser - Uses github.com instead of api.github.com to download packages
 func GithubArmoryPackageParser(_ *assets.ArmoryConfig, armoryPkg *ArmoryPackage, sigOnly bool, clientConfig ArmoryHTTPConfig) (*minisign.Signature, []byte, error) {
 	latestTag, err := githubLatestTagParser(armoryPkg, clientConfig)
 	if err != nil {
@@ -382,7 +338,6 @@ func GithubArmoryPackageParser(_ *assets.ArmoryConfig, armoryPkg *ArmoryPackage,
 	}
 	sigURL.Path = path.Join(sigURL.Path, "releases", "download", latestTag, fmt.Sprintf("%s.minisig", armoryPkg.CommandName))
 
-	// Setup dummy auth here as the non-api endpoints don't support the Authorization header
 	noAuth := &assets.ArmoryConfig{
 		Authorization: "",
 	}
@@ -412,7 +367,6 @@ func GithubArmoryPackageParser(_ *assets.ArmoryConfig, armoryPkg *ArmoryPackage,
 	return sig, tarGz, nil
 }
 
-// We need to intercept the 302 redirect to determine the latest version tag
 func githubLatestTagParser(armoryPkg *ArmoryPackage, clientConfig ArmoryHTTPConfig) (string, error) {
 	client := httpClient(clientConfig)
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {

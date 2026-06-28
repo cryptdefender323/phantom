@@ -1,22 +1,5 @@
 package assets
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -30,14 +13,12 @@ import (
 )
 
 const (
-	// PhantomClientDirName - Directory storing all of the client configs/logs
 	PhantomClientDirName = ".phantom-client"
 
 	versionFileName = "version"
 	envVarName      = "PHANTOM_CLIENT_ROOT_DIR"
 )
 
-// GetRootAppDir - Get the Phantom app dir ~/.phantom-client/
 func GetRootAppDir() string {
 	value := os.Getenv(envVarName)
 	var dir string
@@ -56,7 +37,6 @@ func GetRootAppDir() string {
 	return dir
 }
 
-// GetClientLogsDir - Get the Phantom client logs dir ~/.phantom-client/logs/
 func GetClientLogsDir() string {
 	logsDir := filepath.Join(GetRootAppDir(), "logs")
 	if _, err := os.Stat(logsDir); os.IsNotExist(err) {
@@ -68,7 +48,6 @@ func GetClientLogsDir() string {
 	return logsDir
 }
 
-// GetConsoleLogsDir - Get the Phantom client console logs dir ~/.phantom-client/logs/console/
 func GetConsoleLogsDir() string {
 	consoleLogsDir := filepath.Join(GetClientLogsDir(), "console")
 	if _, err := os.Stat(consoleLogsDir); os.IsNotExist(err) {
@@ -80,7 +59,6 @@ func GetConsoleLogsDir() string {
 	return consoleLogsDir
 }
 
-// GetMCPLogsDir - Get the Phantom client MCP logs dir ~/.phantom-client/logs/mcp/
 func GetMCPLogsDir() string {
 	mcpLogsDir := filepath.Join(GetClientLogsDir(), "mcp")
 	if _, err := os.Stat(mcpLogsDir); os.IsNotExist(err) {
@@ -108,7 +86,6 @@ func saveAssetVersion(appDir string) {
 	fVer.Write([]byte(ver.GitCommit))
 }
 
-// Setup - Extract or create local assets
 func Setup(force bool, echo bool) {
 	appDir := GetRootAppDir()
 	localVer := assetVersion()

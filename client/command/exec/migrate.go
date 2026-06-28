@@ -1,22 +1,5 @@
 package exec
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -35,7 +18,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/commonpb"
 )
 
-// MigrateCmd - Windows only, inject an implant into another process
 func MigrateCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -80,12 +62,6 @@ func MigrateCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 		con.SpinUntil(fmt.Sprintf("Migrating into %s...", procName), ctrl)
 	}
 
-	/* If the HTTP C2 Config name is not defined, then put in the default value
-	   This will have no effect on implants that do not use HTTP C2
-	   Also this should be overridden when the build info is pulled from the
-	   database, but if there is no build info and we have to create the build
-	   from scratch, we need to have something in here.
-	*/
 	if config.HTTPC2ConfigName == "" {
 		config.HTTPC2ConfigName = consts.DefaultC2Profile
 	}
@@ -213,11 +189,9 @@ func parseShellcodeEncoderFlag(cmd *cobra.Command, targetArch string, con *conso
 		return clientpb.ShellcodeEncoder_NONE, err
 	}
 
-	// If no encoder specified, prompt for a compatible encoder (or none).
 	if rawEncoder == "" && !cmd.Flags().Changed("shellcode-encoder") {
 		compatible := compatibleShellcodeEncoderNames(encoderMap, targetArch)
 		if len(compatible) == 0 {
-			// No known compatible encoders for this arch.
 			return clientpb.ShellcodeEncoder_NONE, nil
 		}
 
@@ -237,7 +211,6 @@ func parseShellcodeEncoderFlag(cmd *cobra.Command, targetArch string, con *conso
 		return encoder, nil
 	}
 
-	// Encoder explicitly specified by name.
 	encoder, ok := shellcodeEncoderEnumForArch(encoderMap, targetArch, rawEncoder)
 	if !ok {
 		compatible := compatibleShellcodeEncoderNames(encoderMap, targetArch)

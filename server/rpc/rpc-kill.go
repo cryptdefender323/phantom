@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Kill - Kill the implant process
 func (rpc *Server) Kill(ctx context.Context, kill *phantompb.KillReq) (*commonpb.Empty, error) {
 	var (
 		beacon *models.Beacon
@@ -60,7 +42,6 @@ func (rpc *Server) killSession(kill *phantompb.KillReq, session *core.Session) (
 		return nil, rpcError(err)
 	}
 	timeout := time.Duration(kill.Request.GetTimeout())
-	// Do not block waiting for the msg send, the implant connection may already be dead
 	go session.Request(phantompb.MsgNumber(kill), timeout, data)
 	core.Sessions.Remove(session.ID)
 	return &commonpb.Empty{}, nil
@@ -86,7 +67,6 @@ func (rpc *Server) killBeacon(kill *phantompb.KillReq, beacon *models.Beacon) (*
 	parts := strings.Split(string(kill.ProtoReflect().Descriptor().FullName().Name()), ".")
 	name := parts[len(parts)-1]
 	task.Description = name
-	// Update db
 	err = db.Session().Save(task).Error
 	if err != nil {
 		return nil, rpcError(err)

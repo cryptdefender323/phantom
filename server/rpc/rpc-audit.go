@@ -10,7 +10,6 @@ import (
 
 var auditRpcLog = log.NamedLogger("rpc", "audit")
 
-// GetAuditLogs - Return audit log entries with optional filtering
 func (rpc *Server) GetAuditLogs(ctx context.Context, filter *clientpb.AuditLogFilter) (*clientpb.AuditLogs, error) {
 	logs, err := db.GetAuditLogs(filter)
 	if err != nil {

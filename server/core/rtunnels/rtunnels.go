@@ -13,11 +13,9 @@ var (
 	pendingMu sync.Mutex
 )
 
-// RTunnel - Duplex byte read/write
 type RTunnel struct {
 	ID        uint64
 	SessionID string
-	// Reader       io.ReadCloser
 	Readers      []io.ReadCloser
 	readSequence uint64
 
@@ -65,7 +63,6 @@ func (c *RTunnel) IncWriteSequence() {
 	c.writeSequence += 1
 }
 
-// Close - close RTunnel reader and writer
 func (c *RTunnel) Close() {
 	for _, rc := range c.Readers {
 		if rc != nil {
@@ -75,14 +72,12 @@ func (c *RTunnel) Close() {
 	c.Writer.Close()
 }
 
-// Tunnel - Add tunnel to mapping
 func GetRTunnel(ID uint64) *RTunnel {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	return Rtunnels[ID]
 }
 
-// AddTunnel - Add tunnel to mapping
 func AddRTunnel(tun *RTunnel) {
 	mutex.Lock()
 	defer mutex.Unlock()
@@ -90,7 +85,6 @@ func AddRTunnel(tun *RTunnel) {
 	Rtunnels[tun.ID] = tun
 }
 
-// RemoveTunnel - Add tunnel to mapping
 func RemoveRTunnel(ID uint64) {
 	mutex.Lock()
 	defer mutex.Unlock()
@@ -200,20 +194,6 @@ func UntrackListener(sessionID string, listenerID uint32) bool {
 	return true
 }
 
-// func removeAndCloseAllRTunnels() {
-// 	mutex.Lock()
-// 	defer mutex.Unlock()
 
-// 	for id, tunnel := range Rtunnels {
-// 		tunnel.Close()
 
-// 		delete(Rtunnels, id)
-// 	}
-// }
 
-// func (c *Connection) RequestResendR(data []byte) {
-// 	c.Send <- &pb.Envelope{
-// 		Type: pb.MsgTunnelData,
-// 		Data: data,
-// 	}
-// }

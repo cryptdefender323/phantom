@@ -36,12 +36,10 @@ var (
 )
 
 func init() {
-	// Ensure there is always a usable theme without I/O.
 	t, err := parseThemeYAML([]byte(DefaultThemeYAML))
 	if err == nil {
 		current = t
 	} else {
-		// Minimal fallback; should never happen unless DefaultThemeYAML is corrupted.
 		current = Theme{
 			Primary: Palette{Default: "#006FEE", Mods: map[int]string{}},
 			Default: Palette{Default: "#ffffff", Mods: map[int]string{}},
@@ -111,7 +109,6 @@ func (t Theme) paletteColor(p Palette) color.Color {
 	if p.Default != "" {
 		return lipgloss.Color(p.Default)
 	}
-	// Defensive fallback.
 	return lipgloss.Color("#ffffff")
 }
 
@@ -124,49 +121,42 @@ func (t Theme) paletteMod(p Palette, mod int) color.Color {
 	return t.paletteColor(p)
 }
 
-// Primary returns the theme primary color.
 func Primary() color.Color { return Current().paletteColor(Current().Primary) }
 func PrimaryMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Primary, mod)
 }
 
-// Secondary returns the theme secondary color.
 func Secondary() color.Color { return Current().paletteColor(Current().Secondary) }
 func SecondaryMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Secondary, mod)
 }
 
-// Default returns the theme default/neutral color.
 func Default() color.Color { return Current().paletteColor(Current().Default) }
 func DefaultMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Default, mod)
 }
 
-// Success returns the theme success color.
 func Success() color.Color { return Current().paletteColor(Current().Success) }
 func SuccessMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Success, mod)
 }
 
-// Warning returns the theme warning color.
 func Warning() color.Color { return Current().paletteColor(Current().Warning) }
 func WarningMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Warning, mod)
 }
 
-// Danger returns the theme danger color.
 func Danger() color.Color { return Current().paletteColor(Current().Danger) }
 func DangerMod(mod int) color.Color {
 	t := Current()
 	return t.paletteMod(t.Danger, mod)
 }
 
-// Current returns the in-memory current theme (defaults to DefaultThemeYAML).
 func Current() Theme {
 	mu.RLock()
 	defer mu.RUnlock()

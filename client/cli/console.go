@@ -1,22 +1,5 @@
 package cli
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -31,7 +14,6 @@ import (
 	"google.golang.org/grpc"
 )
 
-// consoleCmd generates the console with required pre/post runners.
 func consoleCmd(con *console.PhantomClient) *cobra.Command {
 	consoleCmd := &cobra.Command{
 		Use:   "console",
@@ -69,7 +51,6 @@ func consoleRunnerCmd(con *console.PhantomClient, run bool) (pre, post func(cmd 
 		var rpc rpcpb.PhantomRPCClient
 		var ln *grpc.ClientConn
 
-		// Don't clobber output when simply running an implant command from system shell.
 		if run {
 			rpc, ln, err = connectWithSpinner(os.Stdout, target, func(statusFn transport.ConnectStatusFn) (rpcpb.PhantomRPCClient, *grpc.ClientConn, error) {
 				return transport.MTLSConnectWithStatus(config, statusFn)
@@ -84,7 +65,6 @@ func consoleRunnerCmd(con *console.PhantomClient, run bool) (pre, post func(cmd 
 		return console.StartClient(con, rpc, ln, &console.ConnectionDetails{ConfigKey: configKey, Config: config}, command.ServerCommands(con, nil), command.PhantomCommands(con), run, rcScript)
 	}
 
-	// Close the RPC connection once exiting
 	post = func(_ *cobra.Command, _ []string) error {
 		return con.CloseConnection()
 	}

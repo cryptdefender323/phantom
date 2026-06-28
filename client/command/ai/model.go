@@ -1,22 +1,5 @@
 package ai
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -3888,8 +3871,6 @@ func (m *aiModel) shouldSkipConversationEventReload(conversation *clientpb.AICon
 		return false
 	}
 
-	// Ignore redundant sync events for the same optimistic user message and keep
-	// the local pending animation running until the assistant reply arrives.
 	return true
 }
 
@@ -4394,10 +4375,6 @@ func buildConversationMarkdown(conversation *clientpb.AIConversation) string {
 }
 
 func renderMarkdownWithGlow(width int, markdown string) (string, error) {
-	// Glow renders markdown through Glamour; mirror that render path here so AI
-	// conversation content is displayed with the same terminal markdown renderer.
-	// Use a fixed style to avoid Glamour's auto-style terminal color queries,
-	// which can leak OSC/CSI responses back into the TUI input stream.
 	renderer, err := glamour.NewTermRenderer(
 		glamour.WithStandardStyle("dark"),
 		glamour.WithWordWrap(maxInt(8, width)),

@@ -27,7 +27,6 @@ type config struct {
 	noColor bool
 }
 
-// Run executes the asset generation flow.
 func Run(args []string) error {
 	cfg, showHelp, err := parseArgs(args)
 	if err != nil {

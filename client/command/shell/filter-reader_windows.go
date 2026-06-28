@@ -18,7 +18,6 @@ func (r *filterReader) Read(data []byte) (int, error) {
 		return n, err
 	}
 
-	// Remove Windows new line
 	if n >= 2 {
 		if data[n-2] == byte('\r') {
 			data = data[0 : n-2]

@@ -15,7 +15,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the `sessions` command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	sessionsCmd := &cobra.Command{
 		Use:   consts.SessionsStr,
@@ -61,7 +60,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 	return []*cobra.Command{sessionsCmd}
 }
 
-// SessionIDCompleter completes session IDs.
 func SessionIDCompleter(con *console.PhantomClient) carapace.Action {
 	callback := func(_ carapace.Context) carapace.Action {
 		return carapace.ActionValuesDescribed(sessionCompletionPairs(con)...).Tag("sessions")
@@ -136,7 +134,6 @@ func filterCompletionValues(values []string, prefix string) []string {
 	return filtered
 }
 
-// PhantomCommands returns all session control commands for the active target.
 func PhantomCommands(con *console.PhantomClient) []*cobra.Command {
 	backgroundCmd := &cobra.Command{
 		Use:   consts.BackgroundStr,

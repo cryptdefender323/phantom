@@ -1,22 +1,5 @@
 package shell
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -49,7 +32,6 @@ const (
 	shellAttachFailed
 )
 
-// ShellCmd - Start an interactive shell on the remote system.
 func ShellCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {
@@ -63,7 +45,7 @@ func ShellCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	shellPath, _ := cmd.Flags().GetString("shell-path")
 	noPty, _ := cmd.Flags().GetBool("no-pty")
 	if con.ActiveTarget.GetSession().OS != linux && con.ActiveTarget.GetSession().OS != darwin {
-		noPty = true // Phantom's PTYs are only supported on linux/darwin
+		noPty = true
 	}
 
 	result := runInteractive(cmd, shellPath, noPty, con, nil)
@@ -74,7 +56,6 @@ func ShellCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	}
 }
 
-// ShellLsCmd lists local shell tunnels currently managed by the client.
 func ShellLsCmd(_ *cobra.Command, con *console.PhantomClient, _ []string) {
 	managed := shells.List()
 	if len(managed) == 0 {
@@ -121,7 +102,6 @@ func ShellLsCmd(_ *cobra.Command, con *console.PhantomClient, _ []string) {
 	con.Printf("%s\n", tw.Render())
 }
 
-// ShellAttachCmd re-attaches local stdin/stdout to a managed shell tunnel.
 func ShellAttachCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if len(args) < 1 {
 		con.PrintErrorf("Usage: shell attach <id>\n")
@@ -168,7 +148,6 @@ func ShellAttachCmd(cmd *cobra.Command, con *console.PhantomClient, args []strin
 	}
 }
 
-// ShellKillCmd kills a managed shell from the REPL and cleans up remote state.
 func ShellKillCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	if len(args) < 1 {
 		con.PrintErrorf("Usage: shell kill <id>\n")
@@ -198,7 +177,6 @@ func ShellKillCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 	sh.SetOutput(io.Discard)
 	shells.Remove(sh.ID)
 
-	// Best-effort graceful request before closing the tunnel.
 	requestRemoteShellExit(sh.Tunnel())
 
 	if err := closeShellTunnel(con, sh.TunnelID, sh.SessionID); err != nil {
@@ -215,7 +193,6 @@ func ShellKillCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 			con.PrintWarnf("Error terminating shell process %d: %s\n", sh.Pid, err)
 		} else if terminate.Response != nil && terminate.Response.GetErr() != "" {
 			errMsg := terminate.Response.GetErr()
-			// If shell already exited, that is an acceptable cleanup outcome.
 			if strings.Contains(strings.ToLower(errMsg), "no such process") ||
 				strings.Contains(strings.ToLower(errMsg), "process not found") {
 				con.PrintInfof("Shell process %d already exited\n", sh.Pid)
@@ -261,7 +238,6 @@ func runInteractive(cmd *cobra.Command, shellPath string, noPty bool, con *conso
 	)
 
 	if existing == nil {
-		// Create an RPC tunnel, then start it before binding the shell to the newly created tunnel.
 		ctxTunnel, cancelTunnel := context.WithCancel(context.Background())
 		defer cancelTunnel()
 
@@ -274,7 +250,6 @@ func runInteractive(cmd *cobra.Command, shellPath string, noPty bool, con *conso
 		}
 		log.Printf("Created new tunnel with id: %d, binding to shell ...", rpcTunnel.TunnelID)
 
-		// Start() takes an RPC tunnel and creates a local Reader/Writer tunnel object.
 		tunnel = core.GetTunnels().Start(rpcTunnel.TunnelID, rpcTunnel.SessionID)
 
 		var rows uint32
@@ -374,7 +349,6 @@ func runInteractive(cmd *cobra.Command, shellPath string, noPty bool, con *conso
 	managed.setState(shellStateClosing)
 	shells.Remove(managed.ID)
 
-	// "exit" should return immediately; tunnel close/cleanup is best-effort in the background.
 	go backgroundCloseShell(con, tunnel.ID, session.ID)
 
 	return shellExited

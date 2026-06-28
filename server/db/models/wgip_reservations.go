@@ -12,7 +12,6 @@ const (
 	WGIPOwnerTypePeer     = "peer"
 )
 
-// WGIPReservation tracks allocated WireGuard tunnel IPs across all consumers.
 type WGIPReservation struct {
 	ID        uuid.UUID `gorm:"primaryKey;->;<-:create;type:uuid;"`
 	CreatedAt time.Time `gorm:"->;<-:create;"`
@@ -22,7 +21,6 @@ type WGIPReservation struct {
 	OwnerID   string
 }
 
-// BeforeCreate - GORM hook to automatically set values.
 func (r *WGIPReservation) BeforeCreate(tx *gorm.DB) (err error) {
 	r.ID, err = uuid.NewV4()
 	if err != nil {

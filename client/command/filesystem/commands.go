@@ -12,7 +12,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Commands returns the “ command and its subcommands.
 func Commands(con *console.PhantomClient) []*cobra.Command {
 	mvCmd := &cobra.Command{
 		Use:   consts.MvStr,
@@ -281,10 +280,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Long:  help.GetHelpFor([]string{consts.HeadStr}),
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			/*
-				The last argument tells head if the user requested the head or tail of the file
-				True means head, false means tail
-			*/
 			HeadCmd(cmd, con, args, true)
 		},
 		GroupID: consts.FilesystemHelpGroup,
@@ -308,10 +303,6 @@ func Commands(con *console.PhantomClient) []*cobra.Command {
 		Long:  help.GetHelpFor([]string{consts.TailStr}),
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			/*
-				The last argument tells head if the user requested the head or tail of the file
-				True means head, false means tail
-			*/
 			HeadCmd(cmd, con, args, false)
 		},
 		GroupID: consts.FilesystemHelpGroup,

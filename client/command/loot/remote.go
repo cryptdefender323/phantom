@@ -1,22 +1,5 @@
 package loot
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"archive/tar"
@@ -51,10 +34,6 @@ func ValidateLootFileType(lootFileTypeInput string, data []byte) clientpb.FileTy
 	return lootFileType
 }
 
-/*
-Eventually this function needs to be refactored out, but we made the decision to
-duplicate it for now
-*/
 func PerformDownload(remotePath string, fileName string, cmd *cobra.Command, con *console.PhantomClient) (*phantompb.Download, error) {
 	ctrl := make(chan bool)
 	con.SpinUntil(fmt.Sprintf("%s -> %s", fileName, "loot"), ctrl)
@@ -81,7 +60,6 @@ func PerformDownload(remotePath string, fileName string, cmd *cobra.Command, con
 		return nil, fmt.Errorf("%s", download.Response.Err)
 	}
 
-	// Decode the downloaded data if required
 	if download.Encoder == "gzip" {
 		download.Data, err = new(encoders.Gzip).Decode(download.Data)
 		if err != nil {
@@ -127,68 +105,43 @@ func SendLootMessage(loot *clientpb.Loot, con *console.PhantomClient) {
 }
 
 func LootDownload(download *phantompb.Download, lootName string, fileType clientpb.FileType, cmd *cobra.Command, con *console.PhantomClient) {
-	// Was the download successful?
 	if download.Response != nil && download.Response.Err != "" {
 		con.PrintErrorf("%s\n", download.Response.Err)
 		return
 	}
 
-	/*
-		Construct everything needed to send the loot to the server
-		If this is a directory, we will process each file individually
-	*/
 
-	// Let's handle the simple case of a file first
 	if !download.IsDir {
-		// filepath.Base does not deal with backslashes correctly in Windows paths, so we have to standardize the path to forward slashes
 		downloadPath := strings.ReplaceAll(download.Path, "\\", "/")
 		lootMessage := CreateLootMessage(con.ActiveTarget.GetHostUUID(), filepath.Base(downloadPath), lootName, fileType, download.Data)
 		SendLootMessage(lootMessage, con)
 	} else {
-		// We have to decompress the gzip file first
 		decompressedDownload, err := gzip.NewReader(bytes.NewReader(download.Data))
 		if err != nil {
 			con.PrintErrorf("Could not decompress downloaded data: %s", err)
 			return
 		}
 
-		/*
-			Directories are stored as tar-ed gzip archives.
-			We have gotten rid of the gzip part, now we have to sort out the tar
-		*/
 		tarReader := tar.NewReader(decompressedDownload)
 
-		// Keep reading until we reach the end
 		for {
 			entryHeader, err := tarReader.Next()
 			if err == io.EOF {
-				// We have reached the end of the tar archive
 				break
 			}
 
 			if err != nil {
-				// Something is wrong with this archive. Stop reading.
 				break
 			}
 
 			if entryHeader == nil {
-				/*
-					If the entry is nil, skip it (not sure when this would happen,
-						but we do not want to attempt operations on something that is nil)
-				*/
 				continue
 			}
 
 			if entryHeader.Typeflag == tar.TypeDir {
-				// Keep going to dig into the directory
 				continue
 			}
-			// The implant should have only shipped us files (the implant resolves symlinks)
 
-			// Create a loot message for this file and ship it
-			/* Using io.ReadAll because it reads until EOF. We have already read the header, so the next EOF should
-			be the end of the file
-			*/
 			fileData, err := io.ReadAll(tarReader)
 			if err == nil {
 				lootMessage := CreateLootMessage(con.ActiveTarget.GetHostUUID(), filepath.Base(entryHeader.Name), lootName, fileType, fileData)
@@ -208,7 +161,6 @@ func LootBinary(data []byte, lootName string, lootFileName string, fileType clie
 	SendLootMessage(lootMessage, con)
 }
 
-// LootAddRemoteCmd - Add a file from the remote system to the server as loot
 func LootAddRemoteCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session := con.ActiveTarget.GetSessionInteractive()
 	if session == nil {
@@ -224,7 +176,6 @@ func LootAddRemoteCmd(cmd *cobra.Command, con *console.PhantomClient, args []str
 		return
 	}
 
-	// Determine type based on download buffer
 	fileType, _ := cmd.Flags().GetString("file-type")
 	lootFileType := ValidateLootFileType(fileType, download.Data)
 	LootDownload(download, name, lootFileType, cmd, con)

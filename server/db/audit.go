@@ -5,7 +5,6 @@ import (
 	"github.com/cryptdefender3232/phantom/server/db/models"
 )
 
-// AuditLog - Write an audit log entry
 func AuditLog(operatorName, action, target, targetType, details string, success bool, remoteAddr string) error {
 	entry := &models.AuditLog{
 		OperatorName: operatorName,
@@ -19,7 +18,6 @@ func AuditLog(operatorName, action, target, targetType, details string, success 
 	return Session().Create(entry).Error
 }
 
-// GetAuditLogs - Query audit logs with optional filters
 func GetAuditLogs(filter *clientpb.AuditLogFilter) ([]*clientpb.AuditLog, error) {
 	query := Session().Model(&models.AuditLog{}).Order("created_at desc")
 
@@ -42,7 +40,7 @@ func GetAuditLogs(filter *clientpb.AuditLogFilter) ([]*clientpb.AuditLog, error)
 		if filter.Limit > 0 {
 			query = query.Limit(int(filter.Limit))
 		} else {
-			query = query.Limit(500) // default cap
+			query = query.Limit(500)
 		}
 	}
 

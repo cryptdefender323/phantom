@@ -1,22 +1,5 @@
 package privilege
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -31,7 +14,6 @@ import (
 	"github.com/cryptdefender3232/phantom/protobuf/phantompb"
 )
 
-// GetSystemCmd - Windows only, attempt to get SYSTEM on the remote system
 func GetSystemCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	session, beacon := con.ActiveTarget.GetInteractive()
 	if session == nil && beacon == nil {
@@ -54,12 +36,6 @@ func GetSystemCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 		return
 	}
 
-	/* If the HTTP C2 Config name is not defined, then put in the default value
-	   This will have no effect on implants that do not use HTTP C2
-	   Also this should be overridden when the build info is pulled from the
-	   database, but if there is no build info and we have to create the build
-	   from scratch, we need to have something in here.
-	*/
 	if config.HTTPC2ConfigName == "" {
 		config.HTTPC2ConfigName = consts.DefaultC2Profile
 	}
@@ -94,7 +70,6 @@ func GetSystemCmd(cmd *cobra.Command, con *console.PhantomClient, args []string)
 	}
 }
 
-// PrintGetSystem - Print the results of get system
 func PrintGetSystem(getsystemResp *phantompb.GetSystem, con *console.PhantomClient) {
 	if getsystemResp.Response != nil && getsystemResp.Response.GetErr() != "" {
 		con.PrintErrorf("%s\n", getsystemResp.GetResponse().GetErr())

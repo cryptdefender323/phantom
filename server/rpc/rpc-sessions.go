@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -30,7 +13,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// GetSessions - Get a list of sessions
 func (rpc *Server) GetSessions(ctx context.Context, _ *commonpb.Empty) (*clientpb.Sessions, error) {
 	resp := &clientpb.Sessions{
 		Sessions: []*clientpb.Session{},
@@ -47,7 +29,6 @@ func (rpc *Server) GetSessions(ctx context.Context, _ *commonpb.Empty) (*clientp
 	return resp, nil
 }
 
-// KillSession - Kill a session
 func (rpc *Server) KillSession(ctx context.Context, kill *phantompb.KillReq) (*commonpb.Empty, error) {
 	if kill == nil || kill.Request == nil {
 		return &commonpb.Empty{}, ErrMissingRequestField
@@ -67,7 +48,6 @@ func (rpc *Server) KillSession(ctx context.Context, kill *phantompb.KillReq) (*c
 	return &commonpb.Empty{}, nil
 }
 
-// OpenSession - Instruct beacon to open a new session on next checkin
 func (rpc *Server) OpenSession(ctx context.Context, openSession *phantompb.OpenSession) (*phantompb.OpenSession, error) {
 	resp := &phantompb.OpenSession{Response: &commonpb.Response{}}
 	err := rpc.GenericHandler(openSession, resp)
@@ -77,7 +57,6 @@ func (rpc *Server) OpenSession(ctx context.Context, openSession *phantompb.OpenS
 	return resp, nil
 }
 
-// CloseSession - Close an interactive session, but do not kill the remote process
 func (rpc *Server) CloseSession(ctx context.Context, closeSession *phantompb.CloseSession) (*commonpb.Empty, error) {
 	if closeSession == nil || closeSession.Request == nil {
 		return nil, ErrMissingRequestField
@@ -88,9 +67,6 @@ func (rpc *Server) CloseSession(ctx context.Context, closeSession *phantompb.Clo
 		return nil, ErrInvalidSessionID
 	}
 
-	// Make a best effort to tell the implant we're close the connection
-	// but its important we don't block on this as the user may be trying to
-	// close an unhealthy connection to the implant
 	closeWait := make(chan struct{})
 	go func() {
 		select {

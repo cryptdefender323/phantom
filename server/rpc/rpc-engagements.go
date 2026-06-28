@@ -11,7 +11,6 @@ import (
 
 var engagementRpcLog = log.NamedLogger("rpc", "engagements")
 
-// CreateEngagement - Create a new engagement
 func (rpc *Server) CreateEngagement(ctx context.Context, req *clientpb.Engagement) (*clientpb.Engagement, error) {
 	operator := rpc.getClientCommonName(ctx)
 	req.CreatedBy = operator
@@ -28,7 +27,6 @@ func (rpc *Server) CreateEngagement(ctx context.Context, req *clientpb.Engagemen
 	return eng.ToProtobuf(), nil
 }
 
-// GetEngagements - List all engagements
 func (rpc *Server) GetEngagements(ctx context.Context, _ *commonpb.Empty) (*clientpb.Engagements, error) {
 	engs, err := db.GetEngagements()
 	if err != nil {
@@ -38,7 +36,6 @@ func (rpc *Server) GetEngagements(ctx context.Context, _ *commonpb.Empty) (*clie
 	return &clientpb.Engagements{Engagements: engs}, nil
 }
 
-// GetEngagement - Get a single engagement by ID
 func (rpc *Server) GetEngagement(ctx context.Context, req *clientpb.EngagementReq) (*clientpb.Engagement, error) {
 	eng, err := db.GetEngagementByID(req.ID)
 	if err != nil {
@@ -47,7 +44,6 @@ func (rpc *Server) GetEngagement(ctx context.Context, req *clientpb.EngagementRe
 	return eng.ToProtobuf(), nil
 }
 
-// UpdateEngagement - Update an existing engagement
 func (rpc *Server) UpdateEngagement(ctx context.Context, req *clientpb.Engagement) (*clientpb.Engagement, error) {
 	operator := rpc.getClientCommonName(ctx)
 	eng, err := db.UpdateEngagement(req)
@@ -60,7 +56,6 @@ func (rpc *Server) UpdateEngagement(ctx context.Context, req *clientpb.Engagemen
 	return eng.ToProtobuf(), nil
 }
 
-// DeleteEngagement - Delete an engagement
 func (rpc *Server) DeleteEngagement(ctx context.Context, req *clientpb.EngagementReq) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.DeleteEngagement(req.ID); err != nil {
@@ -71,7 +66,6 @@ func (rpc *Server) DeleteEngagement(ctx context.Context, req *clientpb.Engagemen
 	return &commonpb.Empty{}, nil
 }
 
-// AssignSessionToEngagement - Link a session to an engagement
 func (rpc *Server) AssignSessionToEngagement(ctx context.Context, req *clientpb.AssignTargetReq) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.AssignSessionToEngagement(req.EngagementID, req.TargetID, operator); err != nil {
@@ -82,7 +76,6 @@ func (rpc *Server) AssignSessionToEngagement(ctx context.Context, req *clientpb.
 	return &commonpb.Empty{}, nil
 }
 
-// AssignBeaconToEngagement - Link a beacon to an engagement
 func (rpc *Server) AssignBeaconToEngagement(ctx context.Context, req *clientpb.AssignTargetReq) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.AssignBeaconToEngagement(req.EngagementID, req.TargetID, operator); err != nil {
@@ -93,7 +86,6 @@ func (rpc *Server) AssignBeaconToEngagement(ctx context.Context, req *clientpb.A
 	return &commonpb.Empty{}, nil
 }
 
-// RemoveSessionFromEngagement - Unlink a session from an engagement
 func (rpc *Server) RemoveSessionFromEngagement(ctx context.Context, req *clientpb.AssignTargetReq) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.RemoveSessionFromEngagement(req.EngagementID, req.TargetID); err != nil {
@@ -104,7 +96,6 @@ func (rpc *Server) RemoveSessionFromEngagement(ctx context.Context, req *clientp
 	return &commonpb.Empty{}, nil
 }
 
-// RemoveBeaconFromEngagement - Unlink a beacon from an engagement
 func (rpc *Server) RemoveBeaconFromEngagement(ctx context.Context, req *clientpb.AssignTargetReq) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.RemoveBeaconFromEngagement(req.EngagementID, req.TargetID); err != nil {
@@ -115,7 +106,6 @@ func (rpc *Server) RemoveBeaconFromEngagement(ctx context.Context, req *clientpb
 	return &commonpb.Empty{}, nil
 }
 
-// AddFinding - Add a finding to an engagement
 func (rpc *Server) AddFinding(ctx context.Context, req *clientpb.Finding) (*clientpb.Finding, error) {
 	operator := rpc.getClientCommonName(ctx)
 	req.CreatedBy = operator
@@ -129,7 +119,6 @@ func (rpc *Server) AddFinding(ctx context.Context, req *clientpb.Finding) (*clie
 	return f.ToProtobuf(), nil
 }
 
-// UpdateFinding - Update a finding
 func (rpc *Server) UpdateFinding(ctx context.Context, req *clientpb.Finding) (*clientpb.Finding, error) {
 	operator := rpc.getClientCommonName(ctx)
 	f, err := db.UpdateFinding(req)
@@ -141,7 +130,6 @@ func (rpc *Server) UpdateFinding(ctx context.Context, req *clientpb.Finding) (*c
 	return f.ToProtobuf(), nil
 }
 
-// DeleteFinding - Delete a finding
 func (rpc *Server) DeleteFinding(ctx context.Context, req *clientpb.Finding) (*commonpb.Empty, error) {
 	operator := rpc.getClientCommonName(ctx)
 	if err := db.DeleteFinding(req.ID); err != nil {

@@ -8,7 +8,6 @@ import (
 	"golang.org/x/term"
 )
 
-// DocsCmd launches the embedded docs browser TUI.
 func DocsCmd(_ *cobra.Command, con *console.PhantomClient, _ []string) {
 	entries, err := loadDocEntries()
 	if err != nil {

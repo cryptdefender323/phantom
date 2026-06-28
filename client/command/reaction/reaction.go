@@ -1,22 +1,5 @@
 package reaction
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"strings"
@@ -29,14 +12,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// ReactionCmd - Manage reactions to events.
 func ReactionCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	totalReactions := 0
 	for _, eventType := range core.ReactableEvents {
 		reactions := core.Reactions.On(eventType)
 		if 0 < len(reactions) {
 			if totalReactions != 0 {
-				con.Printf("\n") // Add newline between each table after the first
+				con.Printf("\n")
 			}
 			displayReactionsTable(eventType, reactions, con)
 		}
@@ -58,7 +40,7 @@ func displayReactionsTable(eventType string, reactions []core.Reaction, con *con
 	}
 	tw.AppendHeader(table.Row{
 		"ID",
-		"Commands" + strings.Repeat(" ", slackSpace), // Leave space for title
+		"Commands" + strings.Repeat(" ", slackSpace),
 	})
 	for _, react := range reactions {
 		tw.AppendRow(table.Row{
@@ -69,7 +51,6 @@ func displayReactionsTable(eventType string, reactions []core.Reaction, con *con
 	con.Printf("%s\n", tw.Render())
 }
 
-// EventTypeToTitle - Convert an eventType to a more human friendly string.
 func EventTypeToTitle(eventType string) string {
 	switch eventType {
 

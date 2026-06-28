@@ -1,130 +1,79 @@
 package constants
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
 
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
-
-// Meta.
 const (
-	// KeepAliveStr - Keep alive constant.
 	KeepAliveStr = "keepalive"
 )
 
 const (
-	// LastUpdateCheckFileName - Last update check file name.
 	LastUpdateCheckFileName = "last_update_check"
 )
 
-// Console.
 const (
 	ImplantMenu = "implant"
 	ServerMenu  = ""
 )
 
-// Events.
 const (
-	// UpdateStr - "update".
 	UpdateStr = "update"
-	// VersionStr - "version".
 	VersionStr = "version"
 
-	// EventStr - "event".
 	EventStr = "event"
 
-	// ServersStr - "server-error".
 	ServerErrorStr = "server-error"
 
-	// ConnectedEvent - Phantom Connected.
 	SessionOpenedEvent = "session-connected"
-	// DisconnectedEvent - Phantom disconnected.
 	SessionClosedEvent = "session-disconnected"
-	// UpdateEvent - Phantom updated.
 	SessionUpdateEvent = "session-updated"
 
-	// JoinedEvent - Player joined the game.
 	JoinedEvent = "client-joined"
-	// LeftEvent - Player left the game.
 	LeftEvent = "client-left"
 
-	// CanaryEvent - A DNS canary was triggered.
 	CanaryEvent = "canary"
 
-	// WatchtowerEvent - An implant hash has been identified on a threat intel platform.
 	WatchtowerEvent = "watchtower"
 
-	// StartedEvent - Job was started.
 	JobStartedEvent = "job-started"
-	// StoppedEvent - Job was stopped.
 	JobStoppedEvent = "job-stopped"
 
-	// BuildEvent - Fires on change to builds.
 	BuildEvent = "build"
 
-	// BuildCompletedEvent - Fires when a build completes.
 	BuildCompletedEvent = "build-completed"
 
-	// ProfileEvent - Fires whenever there's a change to profiles.
 	ProfileEvent = "profile"
 
-	// WebsiteEvent - Fires whenever there's a change to websites.
 	WebsiteEvent = "website"
 
-	// LootAdded.
 	LootAddedEvent = "loot-added"
 
-	// LootRemoved.
 	LootRemovedEvent = "loot-removed"
 
-	// BeaconRegisteredEvent - First connection from a new beacon.
 	BeaconRegisteredEvent = "beacon-registered"
 
-	// BeaconTaskResult - Beacon task completed with a result.
 	BeaconTaskResultEvent = "beacon-taskresult"
 
-	// ExternalBuildEvent.
 	ExternalBuildEvent          = "external-build"
 	AcknowledgeBuildEvent       = "external-acknowledge"
 	ExternalBuildFailedEvent    = "external-build-failed"
 	ExternalBuildCompletedEvent = "external-build-completed"
 
-	// TrafficEncoder Events.
 	TrafficEncoderTestProgressEvent = "traffic-encoder-test-progress"
 
-	// Crackstation Events.
 	CrackstationConnected    = "crackstation-connected"
 	CrackstationDisconnected = "crackstation-disconnected"
 
-	// Crack Events - Events consumed by crackstations.
 	CrackBenchmark   = "crack-benchmark"
 	CrackStatusEvent = "crack-status"
 
-	// WireGuardNewPeer - New Wireguard peer added.
 	WireGuardNewPeer            = "wireguard-newpeer"
 	MultiplayerWireGuardNewPeer = "multiplayer-wireguard-newpeer"
 	MultiplayerWireGuardRemoved = "multiplayer-wireguard-removed"
 
-	// AIConversationEvent - Fires whenever an AI conversation or message changes.
 	AIConversationEvent = "ai-conversation"
 
-	// ClientToastEvent - Local-only event used to surface console notifications inside TUIs.
 	ClientToastEvent = "client-toast"
 )
 
-// Commands.
 const (
 	OperatorsStr       = "operators"
 	NewOperatorStr     = "new-operator"
@@ -156,9 +105,7 @@ const (
 	ExportC2ProfileStr = "export"
 	CertificatesStr    = "certificates"
 
-	// Generic.
 
-	// NewStr - "new".
 	NewStr     = "new"
 	AddStr     = "add"
 	StartStr   = "start"
@@ -331,16 +278,13 @@ const (
 	DefaultC2Profile = "default"
 )
 
-// Groups.
 const (
-	// Server commands =====================.
 	GenericHelpGroup  = "Generic"
 	NetworkHelpGroup  = "Network"
 	PayloadsHelpGroup = "Payload"
 	DataHelpGroup     = "Data"
 	PhantomHelpGroup   = "Phantom"
 
-	// Phantom commands =====================.
 	PhantomCoreHelpGroup = "Core"
 	InfoHelpGroup       = "Info"
 	FilesystemHelpGroup = "Filesystem"
@@ -351,13 +295,10 @@ const (
 	AliasHelpGroup     = "Phantom - 3rd Party macros"
 	ExtensionHelpGroup = "Phantom - 3rd Party extensions"
 
-	// Useless.
 	PhantomWinHelpGroup   = "Phantom - Windows"
 	MultiplayerHelpGroup = "Multiplayer"
 )
 
-// Command types / filters (per OS/type/C2/etc)
-// Should not be changed: extension.json artifact file (architecture/OS) rely on some of the values below,.
 const (
 	SessionCmdsFilter   = "session"
 	BeaconCmdsFilter    = "beacon"
@@ -365,9 +306,8 @@ const (
 	WireguardCmdsFilter = "wireguard"
 )
 
-// Creds (needed here to avoid recursive imports).
 const (
-	UserColonHashNewlineFormat = "user:hash" // username:hash\n
-	HashNewlineFormat          = "hash"      // hash\n
-	CSVFormat                  = "csv"       // username,hash\n
+	UserColonHashNewlineFormat = "user:hash"
+	HashNewlineFormat          = "hash"
+	CSVFormat                  = "csv"
 )

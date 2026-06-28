@@ -1,6 +1,3 @@
-// Copyright (c) 2021 Andreas Auernhammer. All rights reserved.
-// Use of this source code is governed by a license that can be
-// found in the LICENSE file.
 
 package minisign
 
@@ -22,8 +19,6 @@ import (
 	"golang.org/x/crypto/scrypt"
 )
 
-// PrivateKeyFromFile reads and decrypts the private key
-// file with the given password.
 func PrivateKeyFromFile(password, path string) (PrivateKey, error) {
 	bytes, err := os.ReadFile(path)
 	if err != nil {
@@ -32,14 +27,8 @@ func PrivateKeyFromFile(password, path string) (PrivateKey, error) {
 	return DecryptKey(password, bytes)
 }
 
-// PrivateKey is a minisign private key.
-//
-// A private key can sign messages to prove the
-// their origin and authenticity.
-//
-// PrivateKey implements the crypto.Signer interface.
 type PrivateKey struct {
-	_ [0]func() // prevent direct comparison: p1 == p2.
+	_ [0]func()
 
 	RawID    uint64
 	RawBytes [ed25519.PrivateKeySize]byte
@@ -49,12 +38,10 @@ func (p PrivateKey) Bytes() []byte {
 	return p.RawBytes[:]
 }
 
-var _ crypto.Signer = (*PrivateKey)(nil) // compiler check
+var _ crypto.Signer = (*PrivateKey)(nil)
 
-// ID returns the 64 bit key ID.
 func (p PrivateKey) ID() uint64 { return p.RawID }
 
-// Public returns the corresponding public key.
 func (p PrivateKey) Public() crypto.PublicKey {
 	var bytes [ed25519.PublicKeySize]byte
 	copy(bytes[:], p.RawBytes[32:])
@@ -65,17 +52,6 @@ func (p PrivateKey) Public() crypto.PublicKey {
 	}
 }
 
-// Sign signs the given message.
-//
-// The minisign signature scheme relies on Ed25519 and supports
-// plain as well as pre-hashed messages. Therefore, opts can be
-// either crypto.Hash(0) to signal that the message has not been
-// hashed or crypto.BLAKE2b_512 to signal that the message is a
-// BLAKE2b-512 digest. If opts is crypto.BLAKE2b_512 then message
-// must be a 64 bytes long.
-//
-// Minisign signatures are deterministic such that no randomness
-// is necessary.
 func (p PrivateKey) Sign(_ io.Reader, message []byte, opts crypto.SignerOpts) (signature []byte, err error) {
 	var (
 		trustedComment   = "timestamp:" + strconv.FormatInt(time.Now().Unix(), 10)
@@ -96,7 +72,6 @@ func (p PrivateKey) Sign(_ io.Reader, message []byte, opts crypto.SignerOpts) (s
 	}
 }
 
-// Equal returns true if and only if p and x have equivalent values.
 func (p PrivateKey) Equal(x crypto.PrivateKey) bool {
 	xx, ok := x.(PrivateKey)
 	if !ok {
@@ -106,17 +81,15 @@ func (p PrivateKey) Equal(x crypto.PrivateKey) bool {
 }
 
 const (
-	scryptAlgorithm  = 0x6353 // hex value for "Sc"
-	blake2bAlgorithm = 0x3242 // hex value for "B2"
+	scryptAlgorithm  = 0x6353
+	blake2bAlgorithm = 0x3242
 
-	scryptOpsLimit = 0x2000000  // max. Scrypt ops limit based on libsodium
-	scryptMemLimit = 0x40000000 // max. Scrypt mem limit based on libsodium
+	scryptOpsLimit = 0x2000000
+	scryptMemLimit = 0x40000000
 
-	privateKeySize = 158 // 2 + 2 + 2 + 32 + 8 + 8 + 104
+	privateKeySize = 158
 )
 
-// EncryptKey encrypts the private key with the given password
-// using some entropy from the RNG of the OS.
 func EncryptKey(password string, privateKey PrivateKey) ([]byte, error) {
 	var privateKeyBytes [72]byte
 	binary.LittleEndian.PutUint64(privateKeyBytes[:], privateKey.ID())
@@ -132,9 +105,9 @@ func EncryptKey(password string, privateKey PrivateKey) ([]byte, error) {
 	binary.LittleEndian.PutUint16(bytes[2:], scryptAlgorithm)
 	binary.LittleEndian.PutUint16(bytes[4:], blake2bAlgorithm)
 
-	const ( // TODO(aead): Callers may want to customize the cost parameters
-		defaultOps = 33554432   // libsodium OPS_LIMIT_SENSITIVE
-		defaultMem = 1073741824 // libsodium MEM_LIMIT_SENSITIVE
+	const (
+		defaultOps = 33554432
+		defaultMem = 1073741824
 	)
 	copy(bytes[6:38], salt[:])
 	binary.LittleEndian.PutUint64(bytes[38:], defaultOps)
@@ -150,8 +123,6 @@ func EncryptKey(password string, privateKey PrivateKey) ([]byte, error) {
 
 var errDecrypt = errors.New("minisign: decryption failed")
 
-// DecryptKey tries to decrypt the encrypted private key with
-// the given password.
 func DecryptKey(password string, privateKey []byte) (PrivateKey, error) {
 	privateKey = trimUntrustedComment(privateKey)
 	bytes := make([]byte, base64.StdEncoding.DecodedLen(len(privateKey)))
@@ -198,16 +169,6 @@ func DecryptKey(password string, privateKey []byte) (PrivateKey, error) {
 	return key, nil
 }
 
-// encryptKey encrypts the plaintext and returns a ciphertext by:
-//   1. tag        = BLAKE2b-256(EdDSA-const || plaintext)
-//   2. keystream  = Scrypt(password, salt, convert(ops, mem))
-//   3. ciphertext = (plaintext || tag) ⊕ keystream
-//
-// Therefore, decryptKey converts the ops and mem cost parameters
-// to the (N, r, p)-tuple expected by Scrypt.
-//
-// The plaintext must be a private key ID concatenated with a raw
-// Ed25519 private key, and therefore, 72 bytes long.
 func encryptKey(password string, salt []byte, ops, mem uint64, plaintext []byte) []byte {
 	const (
 		plaintextLen  = 72
@@ -236,16 +197,6 @@ func encryptKey(password string, salt []byte, ops, mem uint64, plaintext []byte)
 	return ciphertext[:]
 }
 
-// decryptKey decrypts the ciphertext and returns a plaintext by:
-//   1. keystream        = Scrypt(password, salt, convert(ops, mem))
-//   2. plaintext || tag = ciphertext ⊕ keystream
-//   3. Check that: tag == BLAKE2b-256(EdDSA-const || plaintext)
-//
-// Therefore, decryptKey converts the ops and mem cost parameters to
-// the (N, r, p)-tuple expected by Scrypt.
-//
-// It returns an error if the ciphertext is not valid - i.e. if the
-// tag does not match the BLAKE2b-256 hash value.
 func decryptKey(password string, salt []byte, ops, mem uint64, ciphertext []byte) ([]byte, error) {
 	const (
 		plaintextLen  = 72
@@ -281,11 +232,6 @@ func decryptKey(password string, salt []byte, ops, mem uint64, ciphertext []byte
 	return privateKeyBytes, nil
 }
 
-// convertScryptParameters converts the operational and memory cost
-// to the Scrypt parameters N, r and p.
-//
-// N is the overall memory / CPU cost and r * p has to be lower then
-// 2³⁰. Refer to the scrypt.Key docs for more information.
 func convertScryptParameters(ops, mem uint64) (N, r, p int) {
 	const (
 		minOps = 1 << 15

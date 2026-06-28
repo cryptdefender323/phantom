@@ -1,22 +1,5 @@
 package rpc
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2022  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"context"
@@ -195,7 +178,6 @@ func (rpc *Server) CrackstationRegister(req *clientpb.Crackstation, stream rpcpb
 		}
 	}
 
-	// Only forward these event types
 	crackingEvents := []string{
 		consts.CrackBenchmark,
 	}
@@ -203,13 +185,13 @@ func (rpc *Server) CrackstationRegister(req *clientpb.Crackstation, stream rpcpb
 		select {
 		case <-stream.Context().Done():
 			return nil
-		case msg := <-crackStation.Events: // This event stream is specific to this crackstation
+		case msg := <-crackStation.Events:
 			err := stream.Send(msg)
 			if err != nil {
 				crackRpcLog.Warnf(err.Error())
 				return rpcError(err)
 			}
-		case event := <-events: // All server-side events
+		case event := <-events:
 			if !util.Contains(crackingEvents, event.EventType) {
 				continue
 			}
@@ -240,9 +222,6 @@ func (rpc *Server) CrackstationRegister(req *clientpb.Crackstation, stream rpcpb
 	}
 }
 
-// ----------------------------------------------------------------------------------
-// CrackFile APIs - Synchronize wordlists, rules, etc. with all the crackstation(s)
-// ----------------------------------------------------------------------------------
 func (rpc *Server) CrackFilesList(ctx context.Context, req *clientpb.CrackFile) (*clientpb.CrackFiles, error) {
 	var crackFiles []*models.CrackFile
 	var err error
@@ -289,7 +268,6 @@ func (rpc *Server) CrackFileCreate(ctx context.Context, req *clientpb.CrackFile)
 		return nil, status.Error(codes.Internal, "failed to query crack files' disk quota")
 	}
 
-	// Slight TOCTOU here, but disk limit is a soft limit
 	crackCfg, _ := configs.LoadCrackConfig()
 	if req.UncompressedSize < 1 || crackCfg.MaxFileSize < req.UncompressedSize {
 		return nil, status.Error(codes.InvalidArgument, fmt.Sprintf("invalid file size %d", req.UncompressedSize))

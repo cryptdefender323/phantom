@@ -25,9 +25,6 @@ func getUnixLocale() (string, error) {
 	return locale, nil
 }
 
-// DetectIETF detects and returns the IETF language tag of UNIX systems, like Linux and macOS.
-// If a territory is defined, the returned value will be in the format of `[language]-[territory]`,
-// e.g. `en-GB`.
 func DetectIETF() (string, error) {
 	locale, err := getUnixLocale()
 	if err != nil {

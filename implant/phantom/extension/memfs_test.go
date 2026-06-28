@@ -1,22 +1,5 @@
 package extension
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2023  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"io/fs"
@@ -28,7 +11,6 @@ func TestBasicMemFSOpenFile(t *testing.T) {
 		"test.1": {0x00},
 	}}
 
-	// Test Open File
 	fi, err := wasmFS.Open("memfs/test.1")
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +28,6 @@ func TestMemFSOpenRoot(t *testing.T) {
 		"a/b/c/test.3": {0x00},
 	}}
 
-	// Test Open File
 	fi, err := wasmFS.Open("memfs")
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +64,6 @@ func TestBasicMemFSOpenDir(t *testing.T) {
 		"a/b/c/d/e/f/test/a.txt": {0x00},
 	}}
 
-	// Test Open File
 	f, err := wasmFS.Open("memfs/test")
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +103,6 @@ func TestMemFSReadFileData(t *testing.T) {
 		"test/foo.1": {0x00},
 	}}
 
-	// Test Open File
 	fi, err := wasmFS.Open("memfs/test/foo.1")
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +112,6 @@ func TestMemFSReadFileData(t *testing.T) {
 	}
 	defer fi.Close()
 
-	// Read file
 	data := make([]byte, 1)
 	_, err = fi.Read(data)
 	if err != nil {

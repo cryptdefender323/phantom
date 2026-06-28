@@ -1,22 +1,5 @@
 package c2
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -63,7 +46,7 @@ func randomDataRandomSize(maxSize int) []byte {
 }
 
 func shuffleDNSMsgs(a []*dnspb.DNSMessage) {
-	for i := len(a) - 1; i > 0; i-- { // Fisher–Yates shuffle
+	for i := len(a) - 1; i > 0; i-- {
 		j := insecureRand.Intn(i + 1)
 		a[i], a[j] = a[j], a[i]
 	}
@@ -186,11 +169,9 @@ func randomDNSMsgs(t *testing.T, parent string, maxSize int, encoder encoders.En
 }
 
 func TestPendingEnvelopes(t *testing.T) {
-	// *** Small ***
 	for i := 0; i < 100; i++ {
 		reassemble(t, example1, 256, encoders.Base32{})
 	}
-	// *** Large ***
 	for i := 0; i < 100; i++ {
 		reassemble(t, example1, 30*1024, encoders.Base32{})
 	}
@@ -205,7 +186,6 @@ func reassemble(t *testing.T, parent string, size int, encoder encoders.Encoder)
 		incomingMutex:     &sync.Mutex{},
 	}
 
-	// Re-assemble original message
 	t.Logf("Re-assembling %d messages", len(dnsMsgs))
 	pending := dnsSession.IncomingPendingEnvelope(dnsMsgs[0].ID, dnsMsgs[0].Size)
 	complete := pending.Insert(dnsMsgs[0])
@@ -601,9 +581,8 @@ func TestAccumulateInitDataReassembles(t *testing.T) {
 func TestAccumulateInitDataCapsPendingInits(t *testing.T) {
 	server := newTestDNSServer()
 
-	// Only send a single fragment per INIT so each call allocates one pending init.
 	for i := 0; i < defaultMaxPendingDNSInits+10; i++ {
-		id := uint32(i + 1) // avoid zero
+		id := uint32(i + 1)
 		msg := &dnspb.DNSMessage{
 			Type:  dnspb.DNSMessageType_INIT,
 			ID:    id,
@@ -696,7 +675,6 @@ func TestAccumulateInitDataSizeMismatchCleansUpPendingInit(t *testing.T) {
 	server := newTestDNSServer()
 	id := uint32(0x01020304)
 
-	// First fragment creates pending state.
 	_, complete, err := server.accumulateInitData(&dnspb.DNSMessage{
 		Type:  dnspb.DNSMessageType_INIT,
 		ID:    id,
@@ -714,7 +692,6 @@ func TestAccumulateInitDataSizeMismatchCleansUpPendingInit(t *testing.T) {
 		t.Fatalf("expected pendingInits=1, got %d", got)
 	}
 
-	// Mismatched Size should reject and delete pending state.
 	_, _, err = server.accumulateInitData(&dnspb.DNSMessage{
 		Type:  dnspb.DNSMessageType_INIT,
 		ID:    id,
@@ -1099,7 +1076,6 @@ func TestAccumulateInitDataRejectsOversizedInit(t *testing.T) {
 func TestAccumulateInitDataRejectsReceivedOverrun(t *testing.T) {
 	server := newTestDNSServer()
 
-	// Declared size is 8 bytes, but two chunks deliver 10 bytes total.
 	first := &dnspb.DNSMessage{
 		Type:  dnspb.DNSMessageType_INIT,
 		ID:    0x0a0b0c0d,

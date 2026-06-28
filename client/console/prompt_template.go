@@ -1,22 +1,5 @@
 package console
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2026  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"bytes"
@@ -62,7 +45,6 @@ type promptStyles struct {
 	BoldWarning   TextStyle
 	BoldDanger    TextStyle
 
-	// Legacy names used across the codebase.
 	Black  TextStyle
 	Red    TextStyle
 	Green  TextStyle
@@ -77,7 +59,6 @@ type promptTarget struct {
 	SessionName string
 	BeaconName  string
 
-	// Suffix is a pre-rendered, themed " (name)" segment matching the default prompt.
 	Suffix string
 }
 
@@ -156,7 +137,6 @@ func renderPromptTemplate(con *PhantomClient, src string) (string, error) {
 		hostPort = fmt.Sprintf("%s:%d", host, port)
 	}
 
-	// Active target context.
 	var suffix string
 	sessionName := ""
 	beaconName := ""

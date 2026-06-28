@@ -13,16 +13,9 @@ import (
 	"github.com/cryptdefender3232/phantom/client/core"
 )
 
-// runAttachedIO forwards local stdin to a shell tunnel while attached to the shell.
-// It returns:
-// - detached=true when user hit escape (Ctrl-])
-// - closeRequested=true when user requested shell close (EOF/exit/logout)
 func runAttachedIO(tunnel *core.TunnelIO, con *console.PhantomClient) (detached bool, closeRequested bool) {
-	// We can't pipe stdin directly into the tunnel: if the gRPC tunnel send path blocks
-	// (network hang, server gone, etc.) tunnel.Write can block forever and "lock" the
-	// client in shell mode. Instead, buffer stdin locally and look for a local escape key.
 	const (
-		shellEscapeByte = byte(0x1d) // Ctrl-]
+		shellEscapeByte = byte(0x1d)
 		stdinBufSize    = 32 * 1024
 		stdinQueueDepth = 128
 	)
@@ -35,8 +28,6 @@ func runAttachedIO(tunnel *core.TunnelIO, con *console.PhantomClient) (detached 
 	go func() {
 		defer writerWG.Done()
 		defer func() {
-			// Tunnel teardown can race with writes (server-side close, disconnect, etc.).
-			// Don't let a send-on-closed-channel panic bring down the whole client.
 			if r := recover(); r != nil {
 				log.Printf("Shell tunnel writer stopped: %v", r)
 			}
@@ -80,7 +71,6 @@ func runAttachedIO(tunnel *core.TunnelIO, con *console.PhantomClient) (detached 
 			data := buf[:n]
 			if i := bytes.IndexByte(data, shellEscapeByte); i >= 0 {
 				if i > 0 {
-					// Best-effort: don't block stdin if the tunnel is wedged.
 					dataCopy := append([]byte(nil), data[:i]...)
 					select {
 					case stdinQueue <- dataCopy:
@@ -114,7 +104,6 @@ func runAttachedIO(tunnel *core.TunnelIO, con *console.PhantomClient) (detached 
 						lineBuf = lineBuf[:len(lineBuf)-1]
 					}
 				default:
-					// Keep printable bytes only; ignore control sequences (arrows, etc.).
 					if b >= 0x20 && b <= 0x7e {
 						lineBuf = append(lineBuf, b)
 					}
@@ -125,7 +114,6 @@ func runAttachedIO(tunnel *core.TunnelIO, con *console.PhantomClient) (detached 
 			select {
 			case stdinQueue <- dataCopy:
 			default:
-				// Drop input if the tunnel send path is blocked; still allow escape.
 			}
 
 			if exitRequested {

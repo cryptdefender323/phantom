@@ -7,10 +7,6 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// HuhTheme returns a huh Theme derived from the current Phantom client theme.
-//
-// This is used for all interactive TUI forms in the client so that colors are
-// consistent with the rest of the console styling (theme.yaml).
 func HuhTheme() huh.Theme {
 	return huh.ThemeFunc(func(isDark bool) *huh.Styles {
 		t := huh.ThemeBase(isDark)
@@ -27,7 +23,6 @@ func HuhTheme() huh.Theme {
 		success := paletteColor(current.Success)
 		danger := paletteColor(current.Danger)
 
-		// Focused styles.
 		t.Focused.Base = t.Focused.Base.BorderForeground(border)
 		t.Focused.Card = t.Focused.Base
 		t.Focused.Title = t.Focused.Title.Foreground(primary).Bold(true)
@@ -55,7 +50,6 @@ func HuhTheme() huh.Theme {
 		t.Focused.TextInput.Placeholder = t.Focused.TextInput.Placeholder.Foreground(faint)
 		t.Focused.TextInput.Prompt = t.Focused.TextInput.Prompt.Foreground(accent)
 
-		// Blurred styles (same palette, but without the focused border/indicators).
 		t.Blurred = t.Focused
 		t.Blurred.Base = t.Blurred.Base.BorderStyle(lipgloss.HiddenBorder())
 		t.Blurred.Card = t.Blurred.Base
@@ -63,7 +57,6 @@ func HuhTheme() huh.Theme {
 		t.Blurred.NextIndicator = lipgloss.NewStyle()
 		t.Blurred.PrevIndicator = lipgloss.NewStyle()
 
-		// Group styles.
 		t.Group.Title = t.Focused.Title
 		t.Group.Description = t.Focused.Description
 

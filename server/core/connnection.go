@@ -1,22 +1,5 @@
 package core
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"sync"
@@ -26,7 +9,6 @@ import (
 	"github.com/gofrs/uuid"
 )
 
-// ImplantConnection - Abstract connection to an implant
 type ImplantConnection struct {
 	ID               string
 	Send             chan *phantompb.Envelope
@@ -39,7 +21,6 @@ type ImplantConnection struct {
 	Cleanup          func()
 }
 
-// GetLastMessage - Retrieves the last message time
 func (c *ImplantConnection) GetLastMessage() time.Time {
 	c.LastMessageMutex.RLock()
 	defer c.LastMessageMutex.RUnlock()
@@ -47,7 +28,6 @@ func (c *ImplantConnection) GetLastMessage() time.Time {
 	return c.LastMessage
 }
 
-// UpdateLastMessage - Updates the last message time
 func (c *ImplantConnection) UpdateLastMessage() {
 	c.LastMessageMutex.Lock()
 	defer c.LastMessageMutex.Unlock()
@@ -55,7 +35,6 @@ func (c *ImplantConnection) UpdateLastMessage() {
 	c.LastMessage = time.Now()
 }
 
-// NewImplantConnection - Creates a new implant connection
 func NewImplantConnection(transport string, remoteAddress string) *ImplantConnection {
 	return &ImplantConnection{
 		ID:               generateImplantConnectionID(),

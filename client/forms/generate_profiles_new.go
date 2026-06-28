@@ -9,7 +9,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util"
 )
 
-// GenerateProfilesNewFormResult captures the inputs needed to drive the profiles new command.
 type GenerateProfilesNewFormResult struct {
 	ProfileName string
 	OS          string
@@ -20,7 +19,6 @@ type GenerateProfilesNewFormResult struct {
 	C2Value     string
 }
 
-// GenerateProfilesNewForm prompts for profiles new flags and returns the collected values.
 func GenerateProfilesNewForm() (*GenerateProfilesNewFormResult, error) {
 	result := &GenerateProfilesNewFormResult{
 		OS:     "windows",

@@ -1,22 +1,5 @@
 package cli
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2019  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"fmt"
@@ -41,10 +24,8 @@ import (
 
 const (
 
-	// Unpack flags
 	forceFlagStr = "force"
 
-	// Operator flags
 	nameFlagStr        = "name"
 	lhostFlagStr       = "lhost"
 	lportFlagStr       = "lport"
@@ -54,15 +35,12 @@ const (
 	tailscaleFlagStr   = "tailscale"
 	enableWGFlagStr    = "enable-wg"
 
-	// Cert flags
 	caTypeFlagStr = "type"
 	loadFlagStr   = "load"
 
-	// console log file name
 	logFileName = "console.log"
 )
 
-// Initialize logging
 func initConsoleLogging(appDir string) *os.File {
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
 	logFile, err := os.OpenFile(filepath.Join(appDir, "logs", logFileName), os.O_RDWR|os.O_CREATE|os.O_APPEND, 0o600)
@@ -76,11 +54,9 @@ func initConsoleLogging(appDir string) *os.File {
 func init() {
 	rootCmd.Flags().String(clientcli.RCFlagName, "", "path to rc script file")
 
-	// Unpack
 	unpackCmd.Flags().BoolP(forceFlagStr, "f", false, "Force unpack and overwrite")
 	rootCmd.AddCommand(unpackCmd)
 
-	// Operator
 	operatorCmd.Flags().StringP(nameFlagStr, "n", "", "operator name")
 	operatorCmd.Flags().StringP(lhostFlagStr, "l", "", "multiplayer listener host")
 	operatorCmd.Flags().Uint16P(lportFlagStr, "p", uint16(31337), "multiplayer listener port")
@@ -90,7 +66,6 @@ func init() {
 	operatorCmd.Flags().Bool(enableWGFlagStr, false, "include WireGuard tunnel settings in the generated operator config")
 	rootCmd.AddCommand(operatorCmd)
 
-	// Certs
 	cmdExportCA.Flags().StringP(saveFlagStr, "s", "", "save CA to file ...")
 	cmdExportCA.Flags().StringP(caTypeFlagStr, "t", "", fmt.Sprintf("ca type (%s)", strings.Join(validCATypes(), ", ")))
 	rootCmd.AddCommand(cmdExportCA)
@@ -99,7 +74,6 @@ func init() {
 	cmdImportCA.Flags().StringP(caTypeFlagStr, "t", "", fmt.Sprintf("ca type (%s)", strings.Join(validCATypes(), ", ")))
 	rootCmd.AddCommand(cmdImportCA)
 
-	// Daemon
 	daemonCmd.Flags().StringP(lhostFlagStr, "l", daemon.BlankHost, "multiplayer listener host")
 	daemonCmd.Flags().Uint16P(lportFlagStr, "p", daemon.BlankPort, "multiplayer listener port")
 	daemonCmd.Flags().BoolP(forceFlagStr, "f", false, "force unpack and overwrite static assets")
@@ -107,10 +81,8 @@ func init() {
 	daemonCmd.Flags().Bool(enableWGFlagStr, false, "wrap the multiplayer listener in WireGuard")
 	rootCmd.AddCommand(daemonCmd)
 
-	// Builder
 	rootCmd.AddCommand(initBuilderCmd())
 
-	// Version
 	rootCmd.AddCommand(versionCmd)
 }
 
@@ -119,7 +91,6 @@ var rootCmd = &cobra.Command{
 	Short: "",
 	Long:  ``,
 	Run: func(cmd *cobra.Command, args []string) {
-		// Root command starts the server normally
 
 		appDir := assets.GetRootAppDir()
 		logFile := initConsoleLogging(appDir)
@@ -161,13 +132,12 @@ var rootCmd = &cobra.Command{
 				return
 			}
 
-			os.Args = os.Args[:1] // Hide cli from grumble console
+			os.Args = os.Args[:1]
 			console.Start(rcScript)
 		}
 	},
 }
 
-// Execute - Execute root command
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Println(err)

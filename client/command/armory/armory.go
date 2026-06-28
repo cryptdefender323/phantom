@@ -1,22 +1,5 @@
 package armory
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2021  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/base64"
@@ -40,7 +23,6 @@ import (
 	"github.com/cryptdefender3232/phantom/util/minisign"
 )
 
-// ArmoryIndex - Index JSON containing alias/extension/bundle information
 type ArmoryIndex struct {
 	ArmoryConfig *assets.ArmoryConfig `json:"-"`
 	Aliases      []*ArmoryPackage     `json:"aliases"`
@@ -48,7 +30,6 @@ type ArmoryIndex struct {
 	Bundles      []*ArmoryBundle      `json:"bundles"`
 }
 
-// ArmoryPackage - JSON metadata for alias or extension
 type ArmoryPackage struct {
 	Name        string `json:"name"`
 	CommandName string `json:"command_name"`
@@ -57,25 +38,16 @@ type ArmoryPackage struct {
 
 	IsAlias    bool   `json:"-"`
 	ArmoryName string `json:"-"`
-	/*
-		With support for multiple armories, the command name of a package
-		is not unique anymore, so we need something that is unique
-		to be able to keep track of packages.
-
-		This ID will be a hash calculated from properties of the package.
-	*/
 	ID       string `json:"-"`
 	ArmoryPK string `json:"-"`
 }
 
-// ArmoryBundle - A list of packages
 type ArmoryBundle struct {
 	Name       string   `json:"name"`
 	Packages   []string `json:"packages"`
 	ArmoryName string   `json:"-"`
 }
 
-// ArmoryHTTPConfig - Configuration for armory HTTP client
 type ArmoryHTTPConfig struct {
 	ArmoryConfig         *assets.ArmoryConfig
 	IgnoreCache          bool
@@ -101,33 +73,23 @@ type pkgCacheEntry struct {
 	Alias        *alias.AliasManifest
 	Extension    *extensions.ExtensionManifest
 	LastErr      error
-	// This corresponds to Pkg.ID
 	ID string
 }
 
 var (
-	// public key -> armoryCacheEntry
 	indexCache = sync.Map{}
-	// package ID -> armoryPkgCacheEntry
 	pkgCache = sync.Map{}
-	// public key -> assets.ArmoryConfig
 	currentArmories = sync.Map{}
 
-	// cacheTime - How long to cache the index/pkg manifests
-	//cacheTime = time.Hour
 	cacheTime = 2 * time.Minute
 
-	// This will kill a download if exceeded so needs to be large
 	defaultTimeout = 15 * time.Minute
 
-	// Track whether armories have been initialized so that we know if we need to pull from the config
 	armoriesInitialized = false
 
-	// Track whether the default armory has been removed by the user (this is needed to prevent it from being readded in if they have removed it)
 	defaultArmoryRemoved = false
 )
 
-// ArmoryCmd - The main armory command
 func ArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 	armoriesConfig := getCurrentArmoryConfiguration()
 	if len(armoriesConfig) == 1 {
@@ -163,7 +125,6 @@ func ArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 		pkgCache.Range(func(key, value interface{}) bool {
 			cacheEntry, ok := value.(pkgCacheEntry)
 			if !ok {
-				// Something is wrong with this entry
 				pkgCache.Delete(key)
 				return true
 			}
@@ -180,7 +141,7 @@ func ArmoryCmd(cmd *cobra.Command, con *console.PhantomClient, args []string) {
 				if cacheEntry.Pkg.IsAlias {
 					aliases = append(aliases, cacheEntry.Alias)
 				} else {
-					exts = append(exts, cacheEntry.Extension) //todo: check this isn't a bug
+					exts = append(exts, cacheEntry.Extension)
 				}
 			}
 			return true
@@ -242,7 +203,7 @@ func packageManifestsInCache() ([]*alias.AliasManifest, []*extensions.ExtensionM
 			if cacheEntry.Pkg.IsAlias {
 				aliases = append(aliases, cacheEntry.Alias)
 			} else {
-				exts = append(exts, cacheEntry.Extension) //todo: check this isn't a bug
+				exts = append(exts, cacheEntry.Extension)
 			}
 		}
 		return true
@@ -256,7 +217,6 @@ func armoryLookupByName(name string) *assets.ArmoryConfig {
 	indexCache.Range(func(key, value interface{}) bool {
 		indexEntry, ok := value.(indexCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if indexEntry.ArmoryConfig.Name == name {
@@ -269,14 +229,12 @@ func armoryLookupByName(name string) *assets.ArmoryConfig {
 	return result
 }
 
-// Returns the packages in the cache with a given name
 func packageCacheLookupByName(name string) []*pkgCacheEntry {
 	var result []*pkgCacheEntry = make([]*pkgCacheEntry, 0)
 
 	pkgCache.Range(func(key, value interface{}) bool {
 		cacheEntry, ok := value.(pkgCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if cacheEntry.Pkg.Name == name {
@@ -288,14 +246,12 @@ func packageCacheLookupByName(name string) []*pkgCacheEntry {
 	return result
 }
 
-// Returns the packages in the cache for a given command name
 func packageCacheLookupByCmd(commandName string) []*pkgCacheEntry {
 	var result []*pkgCacheEntry = make([]*pkgCacheEntry, 0)
 
 	pkgCache.Range(func(key, value interface{}) bool {
 		cacheEntry, ok := value.(pkgCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if cacheEntry.Pkg.CommandName == commandName {
@@ -307,19 +263,16 @@ func packageCacheLookupByCmd(commandName string) []*pkgCacheEntry {
 	return result
 }
 
-// Returns the package in the cache for a given command name and armory
 func packageCacheLookupByCmdAndArmory(commandName string, armoryPublicKey string) *pkgCacheEntry {
 	var result *pkgCacheEntry
 
 	pkgCache.Range(func(key, value interface{}) bool {
 		cacheEntry, ok := value.(pkgCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if cacheEntry.ArmoryConfig.PublicKey == armoryPublicKey && cacheEntry.Pkg.CommandName == commandName {
 			result = &cacheEntry
-			// Stop iterating
 			return false
 		}
 		return true
@@ -328,14 +281,12 @@ func packageCacheLookupByCmdAndArmory(commandName string, armoryPublicKey string
 	return result
 }
 
-// Returns the package hashes in the cache for a given armory
 func packageHashLookupByArmory(armoryPublicKey string) []string {
 	result := []string{}
 
 	pkgCache.Range(func(key, value interface{}) bool {
 		cacheEntry, ok := value.(pkgCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if cacheEntry.ArmoryConfig.PublicKey == armoryPublicKey {
@@ -353,13 +304,11 @@ func packageCacheLookupByID(packageID string) *pkgCacheEntry {
 	pkgCache.Range(func(key, value interface{}) bool {
 		cacheEntry, ok := value.(pkgCacheEntry)
 		if !ok {
-			// Keep going
 			return true
 		}
 		if cacheEntry.LastErr == nil {
 			if cacheEntry.ID == packageID {
 				packageEntry = &cacheEntry
-				// Stop iterating
 				return false
 			}
 		}
@@ -379,7 +328,6 @@ func bundlesInCache() []*ArmoryBundle {
 	return bundles
 }
 
-// AliasExtensionOrBundleCompleter - Completer for alias, extension, and bundle names
 func AliasExtensionOrBundleCompleter() carapace.Action {
 	comps := func(ctx carapace.Context) carapace.Action {
 		var action carapace.Action
@@ -419,7 +367,6 @@ func AliasExtensionOrBundleCompleter() carapace.Action {
 	return carapace.ActionCallback(comps)
 }
 
-// PrintArmoryPackages - Prints the armory packages
 func PrintArmoryPackages(aliases []*alias.AliasManifest, exts []*extensions.ExtensionManifest, con *console.PhantomClient) {
 	width, _, err := term.GetSize(0)
 	if err != nil {
@@ -430,7 +377,7 @@ func PrintArmoryPackages(aliases []*alias.AliasManifest, exts []*extensions.Exte
 	tw.SetStyle(settings.GetTableStyle(con))
 	tw.SetTitle(console.StyleBold.Render("Packages"))
 
-	urlMargin := 150 // Extra margin needed to show URL column
+	urlMargin := 150
 
 	if con.Settings.SmallTermWidth+urlMargin < width {
 		tw.AppendHeader(table.Row{
@@ -451,7 +398,6 @@ func PrintArmoryPackages(aliases []*alias.AliasManifest, exts []*extensions.Exte
 		})
 	}
 
-	// Columns start at 1 for some dumb reason
 	tw.SortBy([]table.SortBy{
 		{Number: 2, Mode: table.Asc},
 	})
@@ -520,7 +466,6 @@ func PrintArmoryPackages(aliases []*alias.AliasManifest, exts []*extensions.Exte
 	con.Printf("%s\n", tw.Render())
 }
 
-// PrintArmoryBundles - Prints the armory bundles
 func PrintArmoryBundles(bundles []*ArmoryBundle, con *console.PhantomClient) {
 	tw := table.NewWriter()
 	tw.SetStyle(settings.GetTableStyle(con))
@@ -588,11 +533,8 @@ func parseArmoryHTTPConfig(cmd *cobra.Command) ArmoryHTTPConfig {
 	}
 }
 
-// fetch armory indexes, only returns indexes that were fetched successfully
-// errors are still in the cache objects however and can be checked
 func fetchIndexes(clientConfig ArmoryHTTPConfig) []ArmoryIndex {
 	wg := &sync.WaitGroup{}
-	// Try to get a max of 10 indexes at a time
 	currentRequests := make(chan struct{}, 10)
 	currentArmories.Range(func(key, value interface{}) bool {
 		armoryEntry := value.(assets.ArmoryConfig)
@@ -626,7 +568,6 @@ func fetchIndex(armoryConfig *assets.ArmoryConfig, requestChannel chan struct{},
 		if time.Since(cached.Fetched) < cacheTime && cached.LastErr == nil && !clientConfig.IgnoreCache {
 			return
 		} else if time.Since(cached.Fetched) >= cacheTime {
-			// If an index has gone stale, remove it from the index cache
 			indexCache.Delete(armoryConfig.PublicKey)
 		}
 	}
@@ -681,12 +622,10 @@ func calculateHashesForIndex(index ArmoryIndex) []string {
 func makePackageCacheConsistent(index ArmoryIndex) {
 	packagesToRemove := []string{}
 
-	// Get the packages for the armory out of the cache
 	cacheHashesForArmory := packageHashLookupByArmory(index.ArmoryConfig.PublicKey)
 	indexHashesForArmory := calculateHashesForIndex(index)
 
 	if len(cacheHashesForArmory) > len(indexHashesForArmory) {
-		// Then there are packages in the cache that do not exist in the armory
 		if len(indexHashesForArmory) == 0 {
 			packagesToRemove = cacheHashesForArmory
 		} else {
@@ -697,9 +636,6 @@ func makePackageCacheConsistent(index ArmoryIndex) {
 			}
 		}
 	}
-	// The remaining case of there being packages in the armory that do not exist in the cache
-	// will have to be solved with fetchPackageSignatures, and that function calls this one
-	// after fetching signatures and storing them in the cache, so that case should not apply
 
 	for _, packageHash := range packagesToRemove {
 		pkgCache.Delete(packageHash)
@@ -708,8 +644,6 @@ func makePackageCacheConsistent(index ArmoryIndex) {
 
 func fetchPackageSignatures(index ArmoryIndex, clientConfig ArmoryHTTPConfig) {
 	wg := &sync.WaitGroup{}
-	// Be kind to armories and limit concurrent requests to 10
-	// This is an arbritrary number and we may have to tweak it if it causes problems
 	currentRequests := make(chan struct{}, 10)
 	for _, armoryPkg := range index.Extensions {
 		wg.Add(1)
@@ -725,7 +659,6 @@ func fetchPackageSignatures(index ArmoryIndex, clientConfig ArmoryHTTPConfig) {
 	}
 	wg.Wait()
 
-	// If packages were deleted from the index, make sure the cache is consistent
 	makePackageCacheConsistent(index)
 }
 
@@ -740,7 +673,6 @@ func fetchPackageSignature(wg *sync.WaitGroup, requestChannel chan struct{}, arm
 		if time.Since(cached.Fetched) < cacheTime && cached.LastErr == nil && !clientConfig.IgnoreCache {
 			return
 		} else if time.Since(cached.Fetched) >= cacheTime {
-			// If a package has gone stale, remove it from the package cache
 			pkgCache.Delete(armoryPkg.ID)
 		}
 	}
@@ -821,7 +753,6 @@ func clearAllCaches() {
 }
 
 func getArmoryPublicKey(armoryName string) string {
-	// Find PK for the armory name
 	armoryPK := ""
 	currentArmories.Range(func(key, value any) bool {
 		armoryEntry := value.(assets.ArmoryConfig)

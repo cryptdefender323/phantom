@@ -1,22 +1,5 @@
 package configs
 
-/*
-	Phantom Implant Framework
-	Copyright (C) 2020  Bishop Fox
-
-	This program is free software: you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation, either version 3 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*/
 
 import (
 	"encoding/json"
@@ -33,11 +16,8 @@ import (
 )
 
 const (
-	// Sqlite - SQLite protocol
 	Sqlite = "sqlite3"
-	// Postgres - Postgresql protocol
 	Postgres = "postgresql"
-	// MySQL - MySQL protocol
 	MySQL = "mysql"
 
 	databaseConfigFileName       = "database.yaml"
@@ -45,20 +25,18 @@ const (
 )
 
 var (
-	// ErrInvalidDialect - An invalid dialect was specified
 	ErrInvalidDialect = errors.New("invalid SQL Dialect")
 
 	databaseConfigLog = log.NamedLogger("config", "database")
 
 	defaultSQLitePragmas = map[string]string{
-		"journal_mode": "WAL",    // reduce writer blocking, better concurrency
-		"busy_timeout": "5000",   // wait for locks instead of failing fast (ms)
-		"synchronous":  "NORMAL", // faster WAL syncs while retaining durability
-		"temp_store":   "MEMORY", // keep temp structures off disk for quicker startup
+		"journal_mode": "WAL",
+		"busy_timeout": "5000",
+		"synchronous":  "NORMAL",
+		"temp_store":   "MEMORY",
 	}
 )
 
-// GetDatabaseConfigPath - File path to config.yaml
 func GetDatabaseConfigPath() string {
 	appDir := assets.GetRootAppDir()
 	databaseConfigPath := filepath.Join(appDir, "configs", databaseConfigFileName)
@@ -71,7 +49,6 @@ func getDatabaseLegacyConfigPath() string {
 	return filepath.Join(appDir, "configs", databaseLegacyConfigFileName)
 }
 
-// DatabaseConfig - Server config
 type DatabaseConfig struct {
 	Dialect  string `json:"dialect" yaml:"dialect"`
 	Database string `json:"database" yaml:"database"`
@@ -89,8 +66,6 @@ type DatabaseConfig struct {
 	LogLevel string `json:"log_level" yaml:"log_level"`
 }
 
-// DSN - Get the db connections string
-// https://github.com/go-sql-driver/mysql#examples
 func (c *DatabaseConfig) DSN() (string, error) {
 	switch c.Dialect {
 	case Sqlite:
@@ -133,12 +108,10 @@ func encodeSQLiteParams(rawParams map[string]string, pragmas map[string]string) 
 	}
 	params := url.Values{}
 
-	// Preserve any user-provided parameters first.
 	for key, value := range rawParams {
 		params.Add(key, value)
 	}
 
-	// Apply safer defaults only when the user has not set any custom pragma.
 	if _, ok := rawParams["_pragma"]; !ok {
 		selectedPragmas := pragmas
 		if len(selectedPragmas) == 0 {
@@ -157,7 +130,6 @@ func encodeSQLiteParams(rawParams map[string]string, pragmas map[string]string) 
 		}
 	}
 
-	// Encourage shared cache to play nicer with WAL and multiple connections.
 	if _, ok := rawParams["cache"]; !ok {
 		params.Add("cache", "shared")
 	}
@@ -165,7 +137,6 @@ func encodeSQLiteParams(rawParams map[string]string, pragmas map[string]string) 
 	return params.Encode()
 }
 
-// Save - Save config file to disk
 func (c *DatabaseConfig) Save() error {
 	configPath := GetDatabaseConfigPath()
 	configDir := filepath.Dir(configPath)
@@ -188,7 +159,6 @@ func (c *DatabaseConfig) Save() error {
 	return nil
 }
 
-// GetDatabaseConfig - Get config value
 func GetDatabaseConfig() *DatabaseConfig {
 	configPath := GetDatabaseConfigPath()
 	legacyPath := getDatabaseLegacyConfigPath()
@@ -231,7 +201,7 @@ func GetDatabaseConfig() *DatabaseConfig {
 
 	ensureSQLiteDefaults(config)
 
-	err := config.Save() // This updates the config with any missing fields
+	err := config.Save()
 	if err != nil {
 		databaseConfigLog.Errorf("Failed to save default config %s", err)
 		return config
@@ -263,7 +233,6 @@ func ensureSQLiteDefaults(c *DatabaseConfig) {
 		c.Params = map[string]string{}
 	}
 	if _, ok := c.Params["_pragma"]; ok {
-		// User provided explicit pragmas; leave Pragmas untouched to avoid confusion.
 		return
 	}
 	if len(c.Pragmas) == 0 {

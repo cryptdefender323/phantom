@@ -58,7 +58,6 @@ type listSessionsAndBeaconsResult struct {
 	BeaconsCount  int              `json:"beacons_count"`
 }
 
-// PhantomMCPServer wraps the MCP server with Phantom RPC access for handlers.
 type PhantomMCPServer struct {
 	Rpc    rpcpb.PhantomRPCClient
 	server *mcpserver.MCPServer
